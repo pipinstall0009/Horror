@@ -14,7 +14,9 @@ public partial class GameLogic
         OnAttach(() => Get<IGameRepo>().Start += OnGameStartRequested);
         OnDetach(() => Get<IGameRepo>().Start -= OnGameStartRequested);
 
-        this.OnEnter(() => Get<IGameRepo>().Pause());
+        // The main menu lives outside the paused game tree: do not freeze the
+        // scene tree here, so menu animations and world systems keep running.
+        this.OnEnter(() => Get<IGameRepo>().Resume());
       }
 
       private void OnGameStartRequested() => Input(new Input.Start());

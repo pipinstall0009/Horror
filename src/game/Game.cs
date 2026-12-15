@@ -59,7 +59,7 @@ public partial class Game : Node, IStateInfo
     {
       _state = state;
       StateLabel = state.GetType().Name;
-      Bootstrap.Instance.Logger.Log($"Game state: {StateLabel}");
+      Bootstrap.Instance.Logger.Log($"Состояние игры: {StateLabel}");
     });
 
     _logic.Set(new GameLogic.Data());
@@ -145,7 +145,6 @@ public partial class Game : Node, IStateInfo
 
   private void OnQuitGame()
   {
-    GetTree().Paused = false;
     _world.UnloadAll();
     _hud.Visible = false;
     _playerRepo.Reset();

@@ -17,10 +17,10 @@ public partial class MainMenuLogic
         this.OnEnter(() =>
         {
           Output(new Output.UpdateVisibility(true));
-          Get<IAppRepo>().ReleaseMouse();
+          Get<IAppRepo>().ReleaseMouse(nameof(MainMenuLogic));
         });
 
-        this.OnExit(() => Get<IAppRepo>().CaptureMouse());
+        this.OnExit(() => Get<IAppRepo>().CaptureMouse(nameof(MainMenuLogic)));
       }
 
       private void OnGameStarting() => Input(new Input.Hide());

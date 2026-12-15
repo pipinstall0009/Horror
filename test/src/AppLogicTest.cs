@@ -35,6 +35,27 @@ public class AppLogicTest : TestClass
     => _logic.Value.ShouldBeOfType<AppLogic.State>();
 
   [Test]
+  public void MouseReleasesAreTrackedPerOwner()
+  {
+    _repo.ReleaseMouse("menu");
+    _repo.ReleaseMouse("menu");
+    _repo.MouseReleases.Value.ShouldBe(1);
+
+    _repo.ReleaseMouse("pause");
+    _repo.MouseReleases.Value.ShouldBe(2);
+
+    _repo.CaptureMouse("pause");
+    _repo.MouseReleases.Value.ShouldBe(1);
+
+    // A repeated capture from the same owner must not steal another owner's release.
+    _repo.CaptureMouse("pause");
+    _repo.MouseReleases.Value.ShouldBe(1);
+
+    _repo.CaptureMouse("menu");
+    _repo.MouseReleases.Value.ShouldBe(0);
+  }
+
+  [Test]
   public void BlackoutInvokesCallbackAfterFinishing()
   {
     var invoked = false;

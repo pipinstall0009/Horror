@@ -18,7 +18,7 @@ public abstract class Component
     if (_manager is null)
     {
       GD.PushError(
-        $"Component '{GetType().Name}' was created before the ComponentManager autoload was ready."
+        $"Компонент '{GetType().Name}' создан до готовности автозагрузки ComponentManager."
       );
       return;
     }

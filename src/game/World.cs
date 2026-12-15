@@ -48,7 +48,7 @@ public partial class World : Node3D, IStateInfo
     _binding.When<WorldLogic.State>(state =>
     {
       StateLabel = state.GetType().Name;
-      Bootstrap.Instance.Logger.Log($"World state: {StateLabel}");
+      Bootstrap.Instance.Logger.Log($"Состояние мира: {StateLabel}");
     });
 
     _logic.Set(new WorldLogic.Data { DefaultLevel = DefaultLevel });
@@ -117,7 +117,7 @@ public partial class World : Node3D, IStateInfo
     {
       // Never leave the logic block stuck in Transitioning: report and finish
       // the transition so the game stays responsive.
-      Bootstrap.Instance.Logger.Error($"Level not found: {path}");
+      Bootstrap.Instance.Logger.Error($"Уровень не найден: {path}");
       CallDeferred(MethodName.NotifyTransitioned);
       return;
     }
@@ -130,7 +130,7 @@ public partial class World : Node3D, IStateInfo
     AddChild(_level);
 
     CurrentLevelName = levelName;
-    Bootstrap.Instance.Logger.Log($"Loaded level '{levelName}'.");
+    Bootstrap.Instance.Logger.Log($"Уровень '{levelName}' загружен.");
 
     var save = _pendingSave;
     _pendingSave = null;

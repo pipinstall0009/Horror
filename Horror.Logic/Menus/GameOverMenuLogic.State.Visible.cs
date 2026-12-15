@@ -13,10 +13,10 @@ public partial class GameOverMenuLogic
         this.OnEnter(() =>
         {
           Output(new Output.UpdateVisibility(true));
-          Get<IAppRepo>().ReleaseMouse();
+          Get<IAppRepo>().ReleaseMouse(nameof(GameOverMenuLogic));
         });
 
-        this.OnExit(() => Get<IAppRepo>().CaptureMouse());
+        this.OnExit(() => Get<IAppRepo>().CaptureMouse(nameof(GameOverMenuLogic)));
       }
 
       public Transition On(in Input.Hide input) => To<Hidden>();

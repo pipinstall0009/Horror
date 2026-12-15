@@ -42,7 +42,7 @@ public partial class App : Node, IStateInfo
     _logic.Set<IAppRepo>(_appRepo);
     _logic.Start();
 
-    Bootstrap.Instance.Logger.Log("App started.");
+    Bootstrap.Instance.Logger.Log("Приложение запущено.");
   }
 
   public override void _ExitTree()

@@ -38,7 +38,29 @@ public class GameLogicTest : TestClass
 
   [Test]
   public void StartsInStandby()
-    => _logic.Value.ShouldBeOfType<GameLogic.State.Standby>();
+  {
+    _logic.Value.ShouldBeOfType<GameLogic.State.Standby>();
+    _gameRepo.PauseMode.Value.ShouldBe(EPauseMode.NotPaused);
+  }
+
+  [Test]
+  public void ReturningToMainMenuResumesTheTree()
+  {
+    _gameRepo.RequestStart();
+    _gameRepo.BroadcastReady();
+    _logic.Input(new GameLogic.Input.OnPauseUserInput());
+    _gameRepo.PauseMode.Value.ShouldBe(EPauseMode.PausedByPlayer);
+
+    BlackoutCallback? blackout = null;
+    _appRepo.BlackoutRequested += callback => blackout = callback;
+
+    _gameRepo.RequestQuit();
+    blackout.ShouldNotBeNull();
+    blackout!.Invoke();
+
+    _logic.Value.ShouldBeOfType<GameLogic.State.Standby>();
+    _gameRepo.PauseMode.Value.ShouldBe(EPauseMode.NotPaused);
+  }
 
   [Test]
   public void StartAndReadyEnterPlaying()

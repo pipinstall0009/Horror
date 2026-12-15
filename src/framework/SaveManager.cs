@@ -40,11 +40,11 @@ public sealed class SaveManager
     {
       Directory.CreateDirectory(_root);
       File.WriteAllText(PathFor(slot), JsonSerializer.Serialize(data, JsonOptions));
-      _logger.Log($"Saved slot '{slot}'.");
+      _logger.Log($"Сохранение '{slot}' записано.");
     }
     catch (Exception exception)
     {
-      _logger.Error(exception, $"Failed to write save '{slot}'");
+      _logger.Error(exception, $"Не удалось записать сохранение '{slot}'");
     }
   }
 
@@ -53,7 +53,7 @@ public sealed class SaveManager
     var path = PathFor(slot);
     if (!File.Exists(path))
     {
-      _logger.Log($"Save slot '{slot}' does not exist.");
+      _logger.Log($"Сохранение '{slot}' не найдено.");
       return null;
     }
 
@@ -63,7 +63,7 @@ public sealed class SaveManager
     }
     catch (Exception exception)
     {
-      _logger.Error(exception, $"Failed to read save '{slot}'");
+      _logger.Error(exception, $"Не удалось прочитать сохранение '{slot}'");
       return null;
     }
   }
@@ -79,11 +79,11 @@ public sealed class SaveManager
     try
     {
       File.Delete(path);
-      _logger.Log($"Deleted save slot '{slot}'.");
+      _logger.Log($"Сохранение '{slot}' удалено.");
     }
     catch (Exception exception)
     {
-      _logger.Error(exception, $"Failed to delete save '{slot}'");
+      _logger.Error(exception, $"Не удалось удалить сохранение '{slot}'");
     }
   }
 

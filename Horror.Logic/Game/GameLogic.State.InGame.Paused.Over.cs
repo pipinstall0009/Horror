@@ -20,11 +20,11 @@ public partial class GameLogic
               var game = Get<IGameRepo>();
               game.BroadcastGameOver();
               game.Pause();
-              Get<IAppRepo>().ReleaseMouse();
+              Get<IAppRepo>().ReleaseMouse(nameof(GameLogic));
               Output(new Output.GameOver());
             });
 
-            this.OnExit(() => Get<IAppRepo>().CaptureMouse());
+            this.OnExit(() => Get<IAppRepo>().CaptureMouse(nameof(GameLogic)));
           }
         }
       }

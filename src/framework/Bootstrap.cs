@@ -35,7 +35,11 @@ public partial class Bootstrap : Node
   public BlackoutOverlay Blackout { get; private set; } = null!;
   public GameComponentManager Components { get; private set; } = null!;
 
+  private const double OPTIONS_SAVE_DELAY = 0.3;
+
   private bool _quitting;
+  private bool _optionsSavePending;
+  private double _optionsSaveElapsed;
 
   public override void _EnterTree()
   {
@@ -69,7 +73,7 @@ public partial class Bootstrap : Node
     Scenes.PreSceneChanged += OnPreSceneChanged;
     Options.Changed += OnOptionsChanged;
 
-    Logger.Log("Horror bootstrap ready.");
+    Logger.Log("Фреймворк Horror готов.");
   }
 
   /// <summary>
@@ -90,6 +94,7 @@ public partial class Bootstrap : Node
 
   public override void _Ready()
   {
+    SetProcess(true);
     Console.Initialize(Logger);
     RegisterCommands();
     GetTree().AutoAcceptQuit = false;
@@ -108,13 +113,29 @@ public partial class Bootstrap : Node
       await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
       if (Services.TryGet<IGameRepo>(out var game))
       {
-        Logger.Log("Autostart: requesting a new game.");
+        Logger.Log("Автозапуск: запрос новой игры.");
         game!.RequestStart();
         return;
       }
     }
 
-    Logger.Warn("Autostart: game repo never appeared.");
+    Logger.Warn("Автозапуск: репозиторий игры так и не появился.");
+  }
+
+  public override void _Process(double delta)
+  {
+    if (!_optionsSavePending)
+    {
+      return;
+    }
+
+    _optionsSaveElapsed += delta;
+    if (_optionsSaveElapsed < OPTIONS_SAVE_DELAY)
+    {
+      return;
+    }
+
+    FlushOptionsSave();
   }
 
   public override void _Notification(int what)
@@ -129,6 +150,11 @@ public partial class Bootstrap : Node
   {
     Scenes.PreSceneChanged -= OnPreSceneChanged;
     Options.Changed -= OnOptionsChanged;
+    if (_optionsSavePending)
+    {
+      FlushOptionsSave();
+    }
+
     Audio.Dispose();
     Options.Dispose();
   }
@@ -142,7 +168,7 @@ public partial class Bootstrap : Node
     }
 
     _quitting = true;
-    OptionsStore.Save(Options.ToSnapshot());
+    FlushOptionsSave();
     await Blackout.FadeToBlackAsync(0.35f);
     GetTree().Quit();
   }
@@ -155,9 +181,18 @@ public partial class Bootstrap : Node
 
   private void OnOptionsChanged()
   {
-    var snapshot = Options.ToSnapshot();
-    OptionsApplier.Apply(snapshot);
-    OptionsStore.Save(snapshot);
+    // Apply immediately (volumes, window mode), but debounce disk writes so
+    // dragging a slider does not rewrite options.json on every tick.
+    OptionsApplier.Apply(Options.ToSnapshot());
+    _optionsSavePending = true;
+    _optionsSaveElapsed = 0d;
+  }
+
+  private void FlushOptionsSave()
+  {
+    _optionsSavePending = false;
+    _optionsSaveElapsed = 0d;
+    OptionsStore.Save(Options.ToSnapshot());
   }
 
   private void RegisterCommands()

@@ -13,10 +13,10 @@ public partial class PauseMenuLogic
         this.OnEnter(() =>
         {
           Output(new Output.UpdateVisibility(true));
-          Get<IAppRepo>().ReleaseMouse();
+          Get<IAppRepo>().ReleaseMouse(nameof(PauseMenuLogic));
         });
 
-        this.OnExit(() => Get<IAppRepo>().CaptureMouse());
+        this.OnExit(() => Get<IAppRepo>().CaptureMouse(nameof(PauseMenuLogic)));
       }
 
       public Transition On(in Input.Hide input) => To<Hidden>();

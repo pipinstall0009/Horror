@@ -39,7 +39,7 @@ public sealed class OptionsStore
     }
     catch (Exception exception)
     {
-      _logger.Error(exception, "Failed to read options");
+      _logger.Error(exception, "Не удалось прочитать настройки");
       return new OptionsSnapshot();
     }
   }
@@ -52,7 +52,7 @@ public sealed class OptionsStore
       using var file = FileAccess.Open(FilePath, FileAccess.ModeFlags.Write);
       if (file is null)
       {
-        _logger.Error($"Cannot open {FilePath} for writing.");
+        _logger.Error($"Не удалось открыть {FilePath} для записи.");
         return;
       }
 
@@ -60,7 +60,7 @@ public sealed class OptionsStore
     }
     catch (Exception exception)
     {
-      _logger.Error(exception, "Failed to write options");
+      _logger.Error(exception, "Не удалось сохранить настройки");
     }
   }
 }
