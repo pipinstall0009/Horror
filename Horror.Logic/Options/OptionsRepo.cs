@@ -20,6 +20,15 @@ public interface IOptionsRepo : IDisposable
   IAutoProp<float> MusicVolume { get; }
   IAutoProp<float> SfxVolume { get; }
 
+  // Gameplay / video options added for the extended settings menu.
+  IAutoProp<float> FieldOfView { get; }
+  IAutoProp<bool> InvertYAxis { get; }
+  IAutoProp<bool> HeadBob { get; }
+  IAutoProp<bool> ScreenShake { get; }
+  IAutoProp<bool> ShowHud { get; }
+  IAutoProp<int> Difficulty { get; }
+  IAutoProp<bool> SpawnEnemies { get; }
+
   void SetOptionsVisible(bool visible);
   void SetFullscreen(bool fullscreen);
   void SetVSync(bool vsync);
@@ -28,6 +37,15 @@ public interface IOptionsRepo : IDisposable
   void SetMasterVolume(float volume);
   void SetMusicVolume(float volume);
   void SetSfxVolume(float volume);
+
+  void SetFieldOfView(float fieldOfView);
+  void SetInvertYAxis(bool invert);
+  void SetHeadBob(bool enabled);
+  void SetScreenShake(bool enabled);
+  void SetShowHud(bool enabled);
+  void SetDifficulty(int difficulty);
+  void SetSpawnEnemies(bool enabled);
+
   void Apply(OptionsSnapshot snapshot);
   OptionsSnapshot ToSnapshot();
 }
@@ -42,6 +60,14 @@ public sealed class OptionsSnapshot
   public float MasterVolume { get; set; } = 1f;
   public float MusicVolume { get; set; } = 0.8f;
   public float SfxVolume { get; set; } = 1f;
+
+  public float FieldOfView { get; set; } = 75f;
+  public bool InvertYAxis { get; set; }
+  public bool HeadBob { get; set; } = true;
+  public bool ScreenShake { get; set; } = true;
+  public bool ShowHud { get; set; } = true;
+  public int Difficulty { get; set; } = 1;
+  public bool SpawnEnemies { get; set; }
 }
 
 public class OptionsRepo : IOptionsRepo
@@ -55,6 +81,14 @@ public class OptionsRepo : IOptionsRepo
   private readonly AutoProp<float> _musicVolume = new(0.8f);
   private readonly AutoProp<float> _sfxVolume = new(1f);
 
+  private readonly AutoProp<float> _fieldOfView = new(75f);
+  private readonly AutoProp<bool> _invertYAxis = new(false);
+  private readonly AutoProp<bool> _headBob = new(true);
+  private readonly AutoProp<bool> _screenShake = new(true);
+  private readonly AutoProp<bool> _showHud = new(true);
+  private readonly AutoProp<int> _difficulty = new(1);
+  private readonly AutoProp<bool> _spawnEnemies = new(false);
+
   public event Action? Changed;
 
   public IAutoProp<bool> OptionsVisible => _optionsVisible;
@@ -65,6 +99,14 @@ public class OptionsRepo : IOptionsRepo
   public IAutoProp<float> MasterVolume => _masterVolume;
   public IAutoProp<float> MusicVolume => _musicVolume;
   public IAutoProp<float> SfxVolume => _sfxVolume;
+
+  public IAutoProp<float> FieldOfView => _fieldOfView;
+  public IAutoProp<bool> InvertYAxis => _invertYAxis;
+  public IAutoProp<bool> HeadBob => _headBob;
+  public IAutoProp<bool> ScreenShake => _screenShake;
+  public IAutoProp<bool> ShowHud => _showHud;
+  public IAutoProp<int> Difficulty => _difficulty;
+  public IAutoProp<bool> SpawnEnemies => _spawnEnemies;
 
   public void SetOptionsVisible(bool visible) => _optionsVisible.OnNext(visible);
 
@@ -110,6 +152,48 @@ public class OptionsRepo : IOptionsRepo
     Changed?.Invoke();
   }
 
+  public void SetFieldOfView(float fieldOfView)
+  {
+    _fieldOfView.OnNext(Math.Clamp(fieldOfView, 60f, 110f));
+    Changed?.Invoke();
+  }
+
+  public void SetInvertYAxis(bool invert)
+  {
+    _invertYAxis.OnNext(invert);
+    Changed?.Invoke();
+  }
+
+  public void SetHeadBob(bool enabled)
+  {
+    _headBob.OnNext(enabled);
+    Changed?.Invoke();
+  }
+
+  public void SetScreenShake(bool enabled)
+  {
+    _screenShake.OnNext(enabled);
+    Changed?.Invoke();
+  }
+
+  public void SetShowHud(bool enabled)
+  {
+    _showHud.OnNext(enabled);
+    Changed?.Invoke();
+  }
+
+  public void SetDifficulty(int difficulty)
+  {
+    _difficulty.OnNext(Math.Clamp(difficulty, 0, 2));
+    Changed?.Invoke();
+  }
+
+  public void SetSpawnEnemies(bool enabled)
+  {
+    _spawnEnemies.OnNext(enabled);
+    Changed?.Invoke();
+  }
+
   public void Apply(OptionsSnapshot snapshot)
   {
     _fullscreen.OnNext(snapshot.Fullscreen);
@@ -119,6 +203,13 @@ public class OptionsRepo : IOptionsRepo
     _masterVolume.OnNext(Math.Clamp(snapshot.MasterVolume, 0f, 1f));
     _musicVolume.OnNext(Math.Clamp(snapshot.MusicVolume, 0f, 1f));
     _sfxVolume.OnNext(Math.Clamp(snapshot.SfxVolume, 0f, 1f));
+    _fieldOfView.OnNext(Math.Clamp(snapshot.FieldOfView, 60f, 110f));
+    _invertYAxis.OnNext(snapshot.InvertYAxis);
+    _headBob.OnNext(snapshot.HeadBob);
+    _screenShake.OnNext(snapshot.ScreenShake);
+    _showHud.OnNext(snapshot.ShowHud);
+    _difficulty.OnNext(Math.Clamp(snapshot.Difficulty, 0, 2));
+    _spawnEnemies.OnNext(snapshot.SpawnEnemies);
     Changed?.Invoke();
   }
 
@@ -131,6 +222,13 @@ public class OptionsRepo : IOptionsRepo
     MasterVolume = _masterVolume.Value,
     MusicVolume = _musicVolume.Value,
     SfxVolume = _sfxVolume.Value,
+    FieldOfView = _fieldOfView.Value,
+    InvertYAxis = _invertYAxis.Value,
+    HeadBob = _headBob.Value,
+    ScreenShake = _screenShake.Value,
+    ShowHud = _showHud.Value,
+    Difficulty = _difficulty.Value,
+    SpawnEnemies = _spawnEnemies.Value,
   };
 
   public void Dispose()
@@ -139,6 +237,8 @@ public class OptionsRepo : IOptionsRepo
     {
       _optionsVisible, _fullscreen, _vsync, _showFps,
       _mouseSensitivity, _masterVolume, _musicVolume, _sfxVolume,
+      _fieldOfView, _invertYAxis, _headBob, _screenShake,
+      _showHud, _difficulty, _spawnEnemies,
     })
     {
       prop.Dispose();

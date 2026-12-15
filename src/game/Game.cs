@@ -30,6 +30,7 @@ public partial class Game : Node, IStateInfo
   private System.Collections.Generic.List<string> _flags = new();
   private bool _captureThumbnailOnNextFrame;
   private string _pendingThumbnailSlot = string.Empty;
+  private bool _hudRequestedVisible;
 
   public string StateLabel { get; private set; } = nameof(GameLogic.State.Standby);
 
@@ -49,7 +50,7 @@ public partial class Game : Node, IStateInfo
     _binding = _logic.Bind();
     _binding
       .Handle((in GameLogic.Output.QuitGame output) => OnQuitGame())
-      .Handle((in GameLogic.Output.UpdateVisibility output) => _hud.Visible = output.Visible)
+      .Handle((in GameLogic.Output.UpdateVisibility output) => OnHudVisibilityChanged(output.Visible))
       .Handle((in GameLogic.Output.SetPauseMode output) => OnPauseModeChanged(output.Paused))
       .Handle((in GameLogic.Output.SaveGame output) => OnSave(output.SaveName))
       .Handle((in GameLogic.Output.LoadGame output) => OnLoad(output.SaveName))
@@ -65,22 +66,35 @@ public partial class Game : Node, IStateInfo
       _state = state;
       StateLabel = state.GetType().Name;
       Bootstrap.Instance.Logger.Log($"Состояние игры: {StateLabel}");
+      DebugOutput.Log("[DEBUG] Game state changed: " + StateLabel);
     });
 
     _logic.Set(new GameLogic.Data());
     _logic.Set<IGameRepo>(_gameRepo);
     _logic.Set<IAppRepo>(Bootstrap.Instance.Services.Get<IAppRepo>());
     _logic.Start();
+
+    Bootstrap.Instance.Options.Changed += ApplyHudVisibility;
   }
 
   public override void _ExitTree()
   {
+    Bootstrap.Instance.Options.Changed -= ApplyHudVisibility;
     GetTree().Paused = false;
     _logic.Stop();
     _binding.Dispose();
     _playerRepo.Dispose();
     _gameRepo.Dispose();
   }
+
+  private void OnHudVisibilityChanged(bool visible)
+  {
+    _hudRequestedVisible = visible;
+    ApplyHudVisibility();
+  }
+
+  private void ApplyHudVisibility()
+    => _hud.Visible = _hudRequestedVisible && Bootstrap.Instance.Options.ShowHud.Value;
 
   public override void _UnhandledInput(InputEvent @event)
   {
@@ -111,6 +125,7 @@ public partial class Game : Node, IStateInfo
 
   private void OnPauseModeChanged(bool paused)
   {
+    DebugOutput.Log("[DEBUG] OnPauseModeChanged: paused=" + paused + ", GetTree().Paused=" + GetTree().Paused);
     GetTree().Paused = paused;
   }
 
@@ -248,12 +263,12 @@ public partial class Game : Node, IStateInfo
   private void OnQuitGame()
   {
     _world.UnloadAll();
-    _hud.Visible = false;
+    OnHudVisibilityChanged(false);
     _playerRepo.Reset();
   }
 
   private void OnGameOver()
   {
-    _hud.Visible = false;
+    OnHudVisibilityChanged(false);
   }
 }

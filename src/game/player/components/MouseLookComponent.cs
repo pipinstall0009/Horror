@@ -30,19 +30,24 @@ public sealed class MouseLookComponent : Component
 
     if (Godot.Input.MouseMode != Godot.Input.MouseModeEnum.Captured)
     {
+      DebugOutput.Log($"[DEBUG] MouseLookComponent: MouseMode={Godot.Input.MouseMode}, not captured, skipping");
       return;
     }
 
-    var sensitivity = 0.0022f * Bootstrap.Instance.Options.MouseSensitivity.Value;
+    var options = Bootstrap.Instance.Options;
+    var sensitivity = 0.0022f * options.MouseSensitivity.Value;
+    var vertical = options.InvertYAxis.Value ? -motion.Relative.Y : motion.Relative.Y;
 
     _player.Yaw -= motion.Relative.X * sensitivity;
     _player.Pitch = Mathf.Clamp(
-      _player.Pitch - motion.Relative.Y * sensitivity,
+      _player.Pitch - vertical * sensitivity,
       -MaxPitch,
       MaxPitch
     );
 
     _player.Rotation = new Vector3(0f, _player.Yaw, 0f);
     _player.Head.Rotation = new Vector3(_player.Pitch, 0f, 0f);
+
+    DebugOutput.Log($"[DEBUG] MouseLook: yaw={_player.Yaw}, pitch={_player.Pitch}");
   }
 }

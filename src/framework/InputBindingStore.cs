@@ -1,0 +1,146 @@
+namespace Horror.Framework;
+
+using System.Collections.Generic;
+using Godot;
+
+/// <summary>
+/// Persists user key bindings to <c>user://input_bindings.cfg</c> and applies
+/// them on top of the project defaults. Only the physical key code is stored,
+/// so rebinding never touches the shipped project.godot defaults.
+/// </summary>
+public sealed class InputBindingStore
+{
+  private const string FilePath = "user://input_bindings.cfg";
+
+  /// <summary>Actions the player can rebind from the options menu.</summary>
+  public static readonly string[] RebindableActions =
+  {
+    "move_forward", "move_back", "move_left", "move_right",
+    "jump", "sprint", "crouch", "interact", "flashlight",
+  };
+
+  private readonly GameLogger _logger;
+
+  public InputBindingStore(GameLogger logger)
+  {
+    _logger = logger;
+  }
+
+  /// <summary>Loads saved bindings and overrides the project defaults.</summary>
+  public void Apply()
+  {
+    if (!FileAccess.FileExists(FilePath))
+    {
+      return;
+    }
+
+    var config = new ConfigFile();
+    if (config.Load(FilePath) != Error.Ok)
+    {
+      _logger.Error($"Не удалось прочитать {FilePath}.");
+      return;
+    }
+
+    foreach (var action in RebindableActions)
+    {
+      var value = config.GetValue("bindings", action, Variant.From(0));
+      var keycode = value.AsInt32();
+      if (keycode <= 0)
+      {
+        continue;
+      }
+
+      InputMap.ActionEraseEvents(action);
+      InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = (Key)keycode });
+    }
+  }
+
+  /// <summary>Rebinds an action to a single key and persists the change.</summary>
+  public void Rebind(string action, Key key)
+  {
+    InputMap.ActionEraseEvents(action);
+    InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    Save();
+  }
+
+  /// <summary>Restores the shipped default binding for one action.</summary>
+  public void ResetAction(string action)
+  {
+    // Project defaults live in project.godot; erase the override and reload.
+    InputMap.ActionEraseEvents(action);
+    LoadDefaults(action);
+    Save();
+  }
+
+  /// <summary>Restores all shipped default bindings.</summary>
+  public void ResetAll()
+  {
+    foreach (var action in RebindableActions)
+    {
+      InputMap.ActionEraseEvents(action);
+      LoadDefaults(action);
+    }
+
+    Save();
+  }
+
+  /// <summary>Returns the key currently bound to an action, or null.</summary>
+  public Key? GetBoundKey(string action)
+  {
+    foreach (var godotEvent in InputMap.ActionGetEvents(action))
+    {
+      if (godotEvent is InputEventKey key && key.PhysicalKeycode != Key.None)
+      {
+        return key.PhysicalKeycode;
+      }
+    }
+
+    return null;
+  }
+
+  private void Save()
+  {
+    var config = new ConfigFile();
+
+    foreach (var action in RebindableActions)
+    {
+      var key = GetBoundKey(action);
+      if (key is { } bound)
+      {
+        config.SetValue("bindings", action, (int)bound);
+      }
+    }
+
+    if (config.Save(FilePath) != Error.Ok)
+    {
+      _logger.Error($"Не удалось сохранить {FilePath}.");
+    }
+  }
+
+  /// <summary>
+  /// Re-adds the shipped default event for an action by re-reading it from the
+  /// engine's built-in default project settings snapshot.
+  /// </summary>
+  private void LoadDefaults(string action)
+  {
+    // Defaults are encoded here so a reset does not depend on project.godot
+    // being re-imported. Values mirror the [input] section of project.godot.
+    var defaults = new Dictionary<string, Key>
+    {
+      ["move_forward"] = Key.W,
+      ["move_back"] = Key.S,
+      ["move_left"] = Key.A,
+      ["move_right"] = Key.D,
+      ["jump"] = Key.Space,
+      ["sprint"] = Key.Shift,
+      ["crouch"] = Key.Ctrl,
+      ["interact"] = Key.E,
+      ["flashlight"] = Key.F,
+    };
+
+    if (defaults.TryGetValue(action, out var key))
+    {
+      InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    }
+  }
+}

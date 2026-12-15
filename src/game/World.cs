@@ -1,5 +1,7 @@
 namespace Horror.Gameplay;
 
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
@@ -11,12 +13,16 @@ using Horror.Logic.World;
 /// <summary>
 /// Physical game world: streams levels in and out and turns the world logic
 /// block outputs into node instantiation. Player spawning lives in
-/// <see cref="PlayerProvider"/>.
+/// <see cref="PlayerProvider"/>; test enemies are spawned from markers in the
+/// "enemy_spawn" group.
 /// </summary>
-public partial class World : Node3D, IStateInfo
+public partial class World : Node3D, IStateInfo, IEnemySpawnController
 {
+  private const string ENEMY_SCENE_PATH = "res://src/game/enemy/Enemy.tscn";
+
   private readonly WorldRepo _worldRepo = new();
   private readonly WorldLogic _logic = new();
+  private readonly List<Enemy> _enemies = new();
 
   private WorldLogic.IBinding _binding = null!;
   private Node3D? _level;
@@ -32,6 +38,7 @@ public partial class World : Node3D, IStateInfo
   public override void _EnterTree()
   {
     Bootstrap.Instance.Services.Register<IWorldRepo>(_worldRepo);
+    Bootstrap.Instance.Services.Register<IEnemySpawnController>(this);
   }
 
   public override void _Ready()
@@ -58,12 +65,86 @@ public partial class World : Node3D, IStateInfo
     _logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
     _logic.Set<IAppRepo>(Bootstrap.Instance.Services.Get<IAppRepo>());
     _logic.Start();
+
+    Bootstrap.Instance.Options.Changed += OnOptionsChanged;
   }
 
   public override void _ExitTree()
   {
+    Bootstrap.Instance.Options.Changed -= OnOptionsChanged;
     _logic.Stop();
     _binding.Dispose();
+  }
+
+  private void OnOptionsChanged()
+  {
+    // Live toggle of test enemy spawning from the options menu.
+    var enabled = Bootstrap.Instance.Options.SpawnEnemies.Value;
+    if (enabled == _enemies.Count > 0)
+    {
+      return;
+    }
+
+    if (enabled)
+    {
+      SpawnEnemies();
+    }
+    else
+    {
+      ClearEnemies();
+    }
+  }
+
+  public void SetEnemiesEnabled(bool enabled)
+  {
+    Bootstrap.Instance.Options.SetSpawnEnemies(enabled);
+  }
+
+  /// <summary>Spawns test enemies at every "enemy_spawn" marker of the level.</summary>
+  public void SpawnEnemies()
+  {
+    ClearEnemies();
+
+    if (!Bootstrap.Instance.Options.SpawnEnemies.Value || _level is null)
+    {
+      return;
+    }
+
+    var scene = GD.Load<PackedScene>(ENEMY_SCENE_PATH);
+    var markers = GetTree()
+      .GetNodesInGroup("enemy_spawn")
+      .OfType<Marker3D>()
+      .Where(marker => _level.IsAncestorOf(marker) || marker == _level);
+
+    foreach (var marker in markers)
+    {
+      var enemy = scene.Instantiate<Enemy>();
+      enemy.Name = $"Enemy_{_enemies.Count + 1}";
+      AddChild(enemy);
+      enemy.GlobalPosition = marker.GlobalPosition;
+      _enemies.Add(enemy);
+    }
+
+    if (_enemies.Count > 0)
+    {
+      Bootstrap.Instance.Logger.Log($"Заспавнено врагов: {_enemies.Count}.");
+    }
+  }
+
+  public void ClearEnemies()
+  {
+    foreach (var enemy in _enemies)
+    {
+      if (enemy is null || !IsInstanceValid(enemy))
+      {
+        continue;
+      }
+
+      RemoveChild(enemy);
+      enemy.QueueFree();
+    }
+
+    _enemies.Clear();
   }
 
   /// <summary>Loads a level by short name (e.g. <c>Level_01</c>).</summary>
@@ -112,6 +193,7 @@ public partial class World : Node3D, IStateInfo
   {
     // Remove before queue-free so the node name is released immediately;
     // otherwise the next level would spawn a "Player2" and break name lookups.
+    ClearEnemies();
     _provider.Despawn();
 
     if (_level is not null)
@@ -148,6 +230,8 @@ public partial class World : Node3D, IStateInfo
 
     _provider.PendingEntrypoint = entrypoint;
     _provider.Spawn(_level);
+    DebugOutput.Log($"[DEBUG] World.TransitionLevel: spawned player into level '{levelName}', entrypoint={entrypoint ?? "null"}");
+    SpawnEnemies();
 
     CallDeferred(MethodName.NotifyTransitioned);
   }

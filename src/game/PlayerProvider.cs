@@ -31,9 +31,16 @@ public partial class PlayerProvider : Node3D
   /// </summary>
   public void Spawn(Node3D level)
   {
+    DebugOutput.Log($"[DEBUG] PlayerProvider.Spawn called. Level={level.Name}, PendingSave={(PendingSave is not null ? "yes" : "no")}, PendingEntrypoint={PendingEntrypoint ?? "null"}");
+
     Despawn();
 
     var scene = GD.Load<PackedScene>(PLAYER_SCENE_PATH);
+    if (scene is null)
+    {
+      DebugOutput.LogErr("[DEBUG] PlayerProvider.Spawn: Failed to load Player.tscn!");
+      return;
+    }
     _player = scene.Instantiate<Player>();
     _player.Name = "Player";
     AddChild(_player);
@@ -44,6 +51,8 @@ public partial class PlayerProvider : Node3D
     _player.GlobalPosition = position;
     _player.Yaw = yaw;
     _player.Rotation = new Vector3(0f, yaw, 0f);
+
+    DebugOutput.Log($"[DEBUG] Player spawned at {position}, yaw={yaw}");
   }
 
   public void Despawn()

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Horror.Framework.Components;
+using Horror.Gameplay;
 using Horror.Logic;
 using Horror.Logic.Audio;
 using Horror.Logic.Game;
@@ -32,6 +33,7 @@ public partial class Bootstrap : Node
   public AudioManager Audio { get; private set; } = null!;
   public AudioRepo AudioRepo { get; } = new();
   public GameConsole Console { get; private set; } = null!;
+  public InputBindingStore InputBindings { get; private set; } = null!;
   public DebugPanel DebugPanel { get; private set; } = null!;
   public BlackoutOverlay Blackout { get; private set; } = null!;
   public GameComponentManager Components { get; private set; } = null!;
@@ -51,6 +53,9 @@ public partial class Bootstrap : Node
     Components = GetNode<GameComponentManager>("Components");
     Scenes = new SceneManager(this);
     Saves = new SaveManager(Logger);
+
+    InputBindings = new InputBindingStore(Logger);
+    InputBindings.Apply();
 
     Options = new OptionsRepo();
     OptionsStore = new OptionsStore(Logger);
@@ -270,6 +275,35 @@ public partial class Bootstrap : Node
     Console.RegisterCommand("fps", _ =>
       Logger.Log($"FPS: {Engine.GetFramesPerSecond()}"));
 
+    Console.RegisterCommand("enemies", args =>
+    {
+      var enable = args.Length == 0
+        || args[0] is "on" or "1" or "вкл" or "true";
+
+      if (Services.TryGet<IEnemySpawnController>(out var spawner))
+      {
+        spawner!.SetEnemiesEnabled(enable);
+      }
+      else
+      {
+        Options.SetSpawnEnemies(enable);
+      }
+
+      Logger.Log(enable ? "Спавн врагов включён." : "Спавн врагов выключен.");
+    }, "enemies [on|off] — включить/выключить спавн тестовых врагов");
+
+    Console.RegisterCommand("fov", args =>
+    {
+      if (args.Length == 0 || !float.TryParse(args[0], out var fov))
+      {
+        Logger.Log($"Угол обзора: {Options.FieldOfView.Value:0}.");
+        return;
+      }
+
+      Options.SetFieldOfView(fov);
+      Logger.Log($"Угол обзора: {Options.FieldOfView.Value:0}.");
+    }, "fov <градусы> — угол обзора");
+
     Console.RegisterCommand("fullscreen", _ =>
       Options.SetFullscreen(!Options.Fullscreen.Value));
 
@@ -281,6 +315,19 @@ public partial class Bootstrap : Node
         Pressed = true,
       });
     }, "переключить отладочную панель");
+
+    Console.RegisterCommand("debug_output", args =>
+    {
+      if (args.Length > 0)
+      {
+        DebugOutput.Enabled = args[0] is "on" or "1" or "true" or "вкл";
+      }
+      else
+      {
+        DebugOutput.Enabled = !DebugOutput.Enabled;
+      }
+      Logger.Log($"Отладочный вывод: {(DebugOutput.Enabled ? "ВКЛ" : "ВЫКЛ")}");
+    }, "debug_output [on|off] — включить/выключить отладочный вывод в консоль");
 
     Console.RegisterCommand("helpme", _ =>
     {

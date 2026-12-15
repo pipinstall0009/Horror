@@ -44,6 +44,7 @@ public partial class Player : CharacterBody3D, IStateInfo
   public override void _Ready()
   {
     AddToGroup("state");
+    AddToGroup("player");
 
     Head = GetNode<Node3D>("Head");
     Camera = Head.GetNode<Camera3D>("Camera");
@@ -72,15 +73,19 @@ public partial class Player : CharacterBody3D, IStateInfo
 
     _ = new PlayerMovementComponent(this);
     _ = new MouseLookComponent(this);
+    _ = new CameraEffectsComponent(this);
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());
+
+    DebugOutput.Log($"[DEBUG] Player._Ready completed. InputEnabled={InputEnabled}, StateLabel={StateLabel}, Pos={GlobalPosition}");
   }
 
   public override void _PhysicsProcess(double delta)
   {
     if (!InputEnabled)
     {
+      DebugOutput.Log($"[DEBUG] Player._PhysicsProcess: InputEnabled=false, skipping. Pos={GlobalPosition}");
       return;
     }
 
@@ -101,6 +106,7 @@ public partial class Player : CharacterBody3D, IStateInfo
   {
     if (!InputEnabled)
     {
+      DebugOutput.Log($"[DEBUG] Player._UnhandledInput: InputEnabled=false, skipping. Event={@event}");
       return;
     }
 
@@ -122,6 +128,8 @@ public partial class Player : CharacterBody3D, IStateInfo
     var direction = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
     MoveInput = direction;
 
+    DebugOutput.Log($"[DEBUG] Player.ReadInput: direction={direction}");
+
     Logic.Input(new PlayerLogic.Input.Move(direction.X, direction.Y));
     Logic.Input(new PlayerLogic.Input.Sprint(Input.IsActionPressed("sprint")));
 
@@ -140,6 +148,7 @@ public partial class Player : CharacterBody3D, IStateInfo
   private void OnSetEnabled(bool enabled)
   {
     InputEnabled = enabled;
+    DebugOutput.Log($"[DEBUG] Player.OnSetEnabled: enabled={enabled}, InputEnabled={InputEnabled}");
     if (!enabled)
     {
       MoveInput = Vector2.Zero;
