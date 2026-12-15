@@ -109,8 +109,21 @@ public partial class MainMenu : Control
     {
       var slot = save.Name;
       var text = $"{save.Name}  ·  {save.LevelName}  ·  {save.SavedAt}";
-      _slots.AddChild(Ui.Button(text, () =>
-        _logic.Input(new MainMenuLogic.Input.OnLoadGamePressed(slot)), 16));
+      var button = Ui.Button(text, () =>
+        _logic.Input(new MainMenuLogic.Input.OnLoadGamePressed(slot)), 16);
+
+      if (save.HasThumbnail)
+      {
+        var thumbnail = Bootstrap.Instance.Saves.ReadThumbnail(slot);
+        if (thumbnail is not null)
+        {
+          button.Icon = thumbnail;
+          button.IconAlignment = HorizontalAlignment.Left;
+          button.ExpandIcon = true;
+        }
+      }
+
+      _slots.AddChild(button);
     }
   }
 }

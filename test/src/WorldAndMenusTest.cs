@@ -58,6 +58,34 @@ public class WorldAndMenusTest : TestClass
   }
 
   [Test]
+  public void WorldTransitionCarriesEntrypointToOutput()
+  {
+    var worldRepo = new WorldRepo();
+    var logic = new WorldLogic();
+    logic.Set(new WorldLogic.Data());
+    logic.Set<IWorldRepo>(worldRepo);
+    logic.Set<IGameRepo>(_gameRepo);
+    logic.Set<IAppRepo>(_appRepo);
+    logic.Start();
+
+    string? levelName = null;
+    string? entrypoint = null;
+    using var binding = logic.Bind();
+    binding.Handle((in WorldLogic.Output.TransitionLevel output) =>
+    {
+      levelName = output.LevelName;
+      entrypoint = output.Entrypoint;
+    });
+
+    worldRepo.Transition("Level_02", "Door_A");
+
+    levelName.ShouldBe("Level_02");
+    entrypoint.ShouldBe("Door_A");
+
+    logic.Stop();
+  }
+
+  [Test]
   public void RetryingAfterGameOverHidesTheGameOverMenu()
   {
     var menu = new GameOverMenuLogic();

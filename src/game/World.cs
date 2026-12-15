@@ -9,20 +9,18 @@ using Horror.Logic.Save;
 using Horror.Logic.World;
 
 /// <summary>
-/// Physical game world: streams levels in and out, spawns the player and turns
-/// the world logic block outputs into node instantiation.
+/// Physical game world: streams levels in and out and turns the world logic
+/// block outputs into node instantiation. Player spawning lives in
+/// <see cref="PlayerProvider"/>.
 /// </summary>
 public partial class World : Node3D, IStateInfo
 {
-  private const string PLAYER_SCENE_PATH = "res://src/game/player/Player.tscn";
-
   private readonly WorldRepo _worldRepo = new();
   private readonly WorldLogic _logic = new();
 
   private WorldLogic.IBinding _binding = null!;
   private Node3D? _level;
-  private Player? _player;
-  private SaveData? _pendingSave;
+  private PlayerProvider _provider = null!;
 
   [Export]
   public string DefaultLevel { get; set; } = "Level_01";
@@ -40,9 +38,13 @@ public partial class World : Node3D, IStateInfo
   {
     AddToGroup("state");
 
+    _provider = new PlayerProvider { Name = "PlayerProvider" };
+    AddChild(_provider);
+
     _binding = _logic.Bind();
     _binding
-      .Handle((in WorldLogic.Output.TransitionLevel output) => TransitionLevel(output.LevelName))
+      .Handle((in WorldLogic.Output.TransitionLevel output) =>
+        TransitionLevel(output.LevelName, output.Entrypoint))
       .Handle((in WorldLogic.Output.Clear output) => UnloadAll());
 
     _binding.When<WorldLogic.State>(state =>
@@ -65,40 +67,52 @@ public partial class World : Node3D, IStateInfo
   }
 
   /// <summary>Loads a level by short name (e.g. <c>Level_01</c>).</summary>
-  public void LoadLevel(string levelName) => _worldRepo.Transition(levelName);
+  public void LoadLevel(string levelName, string? entrypoint = null)
+    => _worldRepo.Transition(levelName, entrypoint);
 
-  /// <summary>Restores a level and the player transform from save data.</summary>
-  public void LoadFromSave(SaveData data)
+  /// <summary>Restores a level and the player transform from a save document.</summary>
+  public void LoadFromSave(SaveDocument document)
   {
-    _pendingSave = data;
-    _worldRepo.Transition(data.LevelName);
+    var worldChunk = document.GetChunk<WorldSaveChunk>("world");
+    _provider.PendingSave = document;
+    _provider.PendingEntrypoint = worldChunk?.Entrypoint;
+    _worldRepo.Transition(worldChunk?.LevelName ?? DefaultLevel, worldChunk?.Entrypoint);
   }
 
-  public SaveData CaptureSaveData()
+  /// <summary>
+  /// Captures the current world state. The player chunk is filled by the caller
+  /// (Game) because it owns the player repository.
+  /// </summary>
+  public SaveDocument CaptureSaveData()
   {
-    var data = new SaveData { LevelName = CurrentLevelName };
-    if (_player is not null)
+    var document = new SaveDocument();
+    document.SetChunk("world", new WorldSaveChunk { LevelName = CurrentLevelName });
+    return document;
+  }
+
+  /// <summary>
+  /// Reads the live player transform, or reports false when no player exists.
+  /// </summary>
+  public bool TryGetPlayerTransform(out Vector3 position, out float yaw)
+  {
+    var player = _provider.Current;
+    if (player is null)
     {
-      var position = _player.GlobalPosition;
-      data.PlayerX = position.X;
-      data.PlayerY = position.Y;
-      data.PlayerZ = position.Z;
-      data.PlayerYaw = _player.Yaw;
+      position = Vector3.Zero;
+      yaw = 0f;
+      return false;
     }
 
-    return data;
+    position = player.GlobalPosition;
+    yaw = player.Yaw;
+    return true;
   }
 
   public void UnloadAll()
   {
     // Remove before queue-free so the node name is released immediately;
     // otherwise the next level would spawn a "Player2" and break name lookups.
-    if (_player is not null)
-    {
-      RemoveChild(_player);
-      _player.QueueFree();
-      _player = null;
-    }
+    _provider.Despawn();
 
     if (_level is not null)
     {
@@ -110,7 +124,7 @@ public partial class World : Node3D, IStateInfo
     CurrentLevelName = string.Empty;
   }
 
-  private void TransitionLevel(string levelName)
+  private void TransitionLevel(string levelName, string? entrypoint)
   {
     var path = ResolveLevelPath(levelName);
     if (!ResourceLoader.Exists(path))
@@ -132,35 +146,10 @@ public partial class World : Node3D, IStateInfo
     CurrentLevelName = levelName;
     Bootstrap.Instance.Logger.Log($"Уровень '{levelName}' загружен.");
 
-    var save = _pendingSave;
-    _pendingSave = null;
-    SpawnPlayer(save);
+    _provider.PendingEntrypoint = entrypoint;
+    _provider.Spawn(_level);
 
     CallDeferred(MethodName.NotifyTransitioned);
-  }
-
-  private void SpawnPlayer(SaveData? save)
-  {
-    var scene = GD.Load<PackedScene>(PLAYER_SCENE_PATH);
-    _player = scene.Instantiate<Player>();
-    _player.Name = "Player";
-    AddChild(_player);
-
-    if (save is not null)
-    {
-      _player.GlobalPosition = new Vector3(save.PlayerX, save.PlayerY, save.PlayerZ);
-      _player.Yaw = save.PlayerYaw;
-      _player.Rotation = new Vector3(0f, save.PlayerYaw, 0f);
-      return;
-    }
-
-    var spawn = _level?.GetNodeOrNull<Marker3D>("PlayerSpawn");
-    if (spawn is not null)
-    {
-      _player.GlobalPosition = spawn.GlobalPosition;
-      _player.Yaw = spawn.Rotation.Y;
-      _player.Rotation = new Vector3(0f, spawn.Rotation.Y, 0f);
-    }
   }
 
   private void NotifyTransitioned()

@@ -17,8 +17,9 @@ public partial class WorldLogic
 
         this.OnEnter(() =>
         {
+          var data = Get<Data>();
           Get<IGameRepo>().Pause();
-          Output(new Output.TransitionLevel(Get<Data>().LevelToLoad));
+          Output(new Output.TransitionLevel(data.LevelToLoad, data.PreviousLevelName, data.Entrypoint));
         });
 
         this.OnExit(() => Get<IGameRepo>().Resume());

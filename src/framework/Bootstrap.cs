@@ -25,6 +25,7 @@ public partial class Bootstrap : Node
   public GameLogger Logger { get; private set; } = null!;
   public SceneManager Scenes { get; private set; } = null!;
   public SaveManager Saves { get; private set; } = null!;
+  public QuickSaveStore QuickSaves { get; } = new();
   public OptionsStore OptionsStore { get; private set; } = null!;
   public OptionsRepo Options { get; private set; } = null!;
   public OptionsApplier OptionsApplier { get; private set; } = null!;
@@ -85,6 +86,7 @@ public partial class Bootstrap : Node
     Services.Register(Logger);
     Services.Register(Scenes);
     Services.Register(Saves);
+    Services.Register<Horror.Logic.Save.IQuickSaveStore>(QuickSaves);
     Services.Register<IOptionsRepo>(Options);
     Services.Register(OptionsApplier);
     Services.Register(Audio);

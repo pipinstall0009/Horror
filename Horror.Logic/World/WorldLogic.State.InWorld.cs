@@ -30,14 +30,15 @@ public partial class WorldLogic
 
       private void OnGameQuitted() => Input(new Input.Exit());
 
-      private void OnWorldTransitioning(string toLevelName)
-        => Input(new Input.Transition(toLevelName, Get<Data>().PreviousLevelName));
+      private void OnWorldTransitioning(WorldTransition transition)
+        => Input(new Input.Transition(transition.LevelName, Get<Data>().PreviousLevelName, transition.Entrypoint));
 
       public Transition On(in Input.Transition input)
       {
         var data = Get<Data>();
         data.PreviousLevelName = input.FromLevelName;
         data.LevelToLoad = input.ToLevelName;
+        data.Entrypoint = input.Entrypoint;
         return To<Transitioning>();
       }
 

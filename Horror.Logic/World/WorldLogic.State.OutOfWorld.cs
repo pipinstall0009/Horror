@@ -32,14 +32,15 @@ public partial class WorldLogic
 
       // Direct level transitions (e.g. loading a save from the main menu) also
       // need to work while no level is loaded yet.
-      private void OnWorldTransitioning(string toLevelName)
-        => Input(new Input.Transition(toLevelName, null));
+      private void OnWorldTransitioning(WorldTransition transition)
+        => Input(new Input.Transition(transition.LevelName, null, transition.Entrypoint));
 
       public Transition On(in Input.Transition input)
       {
         var data = Get<Data>();
         data.PreviousLevelName = input.FromLevelName;
         data.LevelToLoad = input.ToLevelName;
+        data.Entrypoint = input.Entrypoint;
         return To<Transitioning>();
       }
     }

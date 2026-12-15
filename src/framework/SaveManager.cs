@@ -5,12 +5,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 using Horror.Logic.Save;
+
 /// <summary>
-/// JSON save slots stored under <c>user://saves</c>. Mirrors the multi-slot
-/// approach of <c>Yolk.Data</c> but keeps the serialization in the framework
-/// layer so the logic layer stays engine-free.
+/// JSON save slots stored under <c>user://saves</c> using the chunked
+/// <see cref="SaveDocument"/> format. Old flat (v1) files are detected and
+/// upgraded on load, so pre-chunk saves keep working.
 /// </summary>
 public sealed class SaveManager
 {
@@ -20,26 +22,33 @@ public sealed class SaveManager
   private static readonly JsonSerializerOptions JsonOptions = new()
   {
     WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
   };
 
   private readonly GameLogger _logger;
   private readonly string _root;
+  private readonly string _thumbnailRoot;
 
   public SaveManager(GameLogger logger)
   {
     _logger = logger;
     _root = ProjectSettings.GlobalizePath("user://saves");
+    _thumbnailRoot = Path.Combine(_root, "thumbnails");
     Directory.CreateDirectory(_root);
+    Directory.CreateDirectory(_thumbnailRoot);
   }
 
   public bool Exists(string slot) => File.Exists(PathFor(slot));
 
-  public void Write(string slot, SaveData data)
+  public bool HasThumbnail(string slot) => File.Exists(ThumbnailPathFor(slot));
+
+  public void Write(string slot, SaveDocument document)
   {
     try
     {
       Directory.CreateDirectory(_root);
-      File.WriteAllText(PathFor(slot), JsonSerializer.Serialize(data, JsonOptions));
+      document.SavedAt = DateTime.Now;
+      File.WriteAllText(PathFor(slot), JsonSerializer.Serialize(document, JsonOptions));
       _logger.Log($"Сохранение '{slot}' записано.");
     }
     catch (Exception exception)
@@ -48,7 +57,7 @@ public sealed class SaveManager
     }
   }
 
-  public SaveData? Read(string slot)
+  public SaveDocument? Read(string slot)
   {
     var path = PathFor(slot);
     if (!File.Exists(path))
@@ -59,7 +68,8 @@ public sealed class SaveManager
 
     try
     {
-      return JsonSerializer.Deserialize<SaveData>(File.ReadAllText(path), JsonOptions);
+      var json = File.ReadAllText(path);
+      return ReadDocument(json);
     }
     catch (Exception exception)
     {
@@ -79,11 +89,60 @@ public sealed class SaveManager
     try
     {
       File.Delete(path);
+      DeleteThumbnail(slot);
       _logger.Log($"Сохранение '{slot}' удалено.");
     }
     catch (Exception exception)
     {
       _logger.Error(exception, $"Не удалось удалить сохранение '{slot}'");
+    }
+  }
+
+  /// <summary>Stores a PNG thumbnail next to the save file.</summary>
+  public void WriteThumbnail(string slot, Image image)
+  {
+    try
+    {
+      Directory.CreateDirectory(_thumbnailRoot);
+      image.SavePng(ThumbnailPathFor(slot));
+    }
+    catch (Exception exception)
+    {
+      _logger.Error(exception, $"Не удалось сохранить превью '{slot}'");
+    }
+  }
+
+  /// <summary>Loads a slot thumbnail or returns null when missing.</summary>
+  public Texture2D? ReadThumbnail(string slot)
+  {
+    var path = ThumbnailPathFor(slot);
+    if (!File.Exists(path))
+    {
+      return null;
+    }
+
+    var image = new Image();
+    if (image.Load(path) != Error.Ok)
+    {
+      return null;
+    }
+
+    return ImageTexture.CreateFromImage(image);
+  }
+
+  public void DeleteThumbnail(string slot)
+  {
+    try
+    {
+      var path = ThumbnailPathFor(slot);
+      if (File.Exists(path))
+      {
+        File.Delete(path);
+      }
+    }
+    catch (Exception exception)
+    {
+      _logger.Error(exception, $"Не удалось удалить превью '{slot}'");
     }
   }
 
@@ -98,26 +157,69 @@ public sealed class SaveManager
       .EnumerateFiles(_root, "*.json")
       .Select(path => new FileInfo(path))
       .OrderByDescending(file => file.LastWriteTimeUtc)
-      .Select(file => new SaveSlotInfo
+      .Select(file =>
       {
-        Name = Path.GetFileNameWithoutExtension(file.Name),
-        LevelName = TryReadLevel(file.FullName),
-        SavedAt = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),
-        PlayedSeconds = 0d,
+        var slot = Path.GetFileNameWithoutExtension(file.Name);
+        SaveDocument? document = null;
+        try
+        {
+          document = ReadDocument(File.ReadAllText(file.FullName));
+        }
+        catch
+        {
+          // Unreadable saves still appear in the list with what we have.
+        }
+
+        return new SaveSlotInfo
+        {
+          Name = slot,
+          LevelName = document?.GetChunk<WorldSaveChunk>("world")?.LevelName ?? string.Empty,
+          SavedAt = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),
+          PlayedSeconds = document?.GetChunk<SessionSaveChunk>("session")?.PlayedSeconds ?? 0d,
+          HasThumbnail = HasThumbnail(slot),
+        };
       })
       .ToList();
   }
 
-  private static string TryReadLevel(string path)
+  private SaveDocument? ReadDocument(string json)
+  {
+    var document = JsonSerializer.Deserialize<SaveDocument>(json, JsonOptions);
+    if (document is null)
+    {
+      return null;
+    }
+
+    if (document.Version == 1)
+    {
+      document = ReadLegacyV1(json) ?? new SaveDocument();
+    }
+
+    return SaveMigrations.Upgrade(document);
+  }
+
+  /// <summary>
+  /// Parses a legacy flat v1 payload and stores it under the "legacy" chunk so
+  /// <see cref="SaveMigrations"/> can upgrade it into chunks.
+  /// </summary>
+  private SaveDocument? ReadLegacyV1(string json)
   {
     try
     {
-      var data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(path), JsonOptions);
-      return data?.LevelName ?? string.Empty;
+      using var payload = JsonDocument.Parse(json);
+      var legacy = payload.RootElement.Deserialize<SaveMigrations.LegacySaveV1>(JsonOptions);
+      if (legacy is null)
+      {
+        return null;
+      }
+
+      var document = new SaveDocument { Version = 1, SavedAt = legacy.SavedAt };
+      document.Chunks["legacy"] = JsonSerializer.SerializeToElement(legacy);
+      return document;
     }
     catch
     {
-      return string.Empty;
+      return null;
     }
   }
 
@@ -133,4 +235,16 @@ public sealed class SaveManager
 
     return Path.Combine(_root, $"{safe}.json");
   }
+
+  private string ThumbnailPathFor(string slot)
+  {
+    var safe = string.Concat(slot.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
+    if (string.IsNullOrEmpty(safe))
+    {
+      safe = "save";
+    }
+
+    return Path.Combine(_thumbnailRoot, $"{safe}.png");
+  }
+
 }

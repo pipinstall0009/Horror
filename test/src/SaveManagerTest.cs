@@ -24,28 +24,36 @@ public class SaveManagerTest : TestClass
   public void WriteReadDeleteRoundTrip()
   {
     const string slot = "unit_test_slot";
-    var data = new SaveData
+    var document = new SaveDocument();
+    document.SetChunk("player", new PlayerSaveChunk
     {
-      LevelName = "Level_01",
-      PlayerX = 1.5f,
-      PlayerY = 2f,
-      PlayerZ = 3f,
+      X = 1.5f,
+      Y = 2f,
+      Z = 3f,
       Health = 42,
       Battery = 88f,
-    };
+    });
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "Level_01" });
 
     try
     {
       _saves.Exists(slot).ShouldBeFalse();
 
-      _saves.Write(slot, data);
+      _saves.Write(slot, document);
       _saves.Exists(slot).ShouldBeTrue();
 
       var loaded = _saves.Read(slot);
       loaded.ShouldNotBeNull();
-      loaded!.LevelName.ShouldBe("Level_01");
-      loaded.Health.ShouldBe(42);
-      loaded.Battery.ShouldBe(88f);
+      loaded!.Version.ShouldBe(SaveDocument.CurrentVersion);
+
+      var world = loaded.GetChunk<WorldSaveChunk>("world");
+      world.ShouldNotBeNull();
+      world!.LevelName.ShouldBe("Level_01");
+
+      var player = loaded.GetChunk<PlayerSaveChunk>("player");
+      player.ShouldNotBeNull();
+      player!.Health.ShouldBe(42);
+      player.Battery.ShouldBe(88f);
 
       _saves.Delete(slot);
       _saves.Exists(slot).ShouldBeFalse();
@@ -62,4 +70,71 @@ public class SaveManagerTest : TestClass
   [Test]
   public void MissingSlotReadsNull()
     => _saves.Read("definitely_missing_slot").ShouldBeNull();
+
+  [Test]
+  public void LegacyV1SaveIsUpgradedToChunks()
+  {
+    const string slot = "unit_test_legacy";
+    const string legacyJson = """
+    {
+      "Version": 1,
+      "LevelName": "Level_01",
+      "PlayerX": 4.5,
+      "PlayerY": 1.0,
+      "PlayerZ": -2.0,
+      "PlayerYaw": 90.0,
+      "Health": 55,
+      "Battery": 30.0,
+      "PlayedSeconds": 120.0,
+      "Flags": ["door_open"]
+    }
+    """;
+
+    var path = System.IO.Path.Combine(
+      ProjectSettings.GlobalizePath("user://saves"), $"{slot}.json");
+    System.IO.File.WriteAllText(path, legacyJson);
+
+    try
+    {
+      var loaded = _saves.Read(slot);
+      loaded.ShouldNotBeNull();
+      loaded!.Version.ShouldBe(SaveDocument.CurrentVersion);
+
+      var player = loaded.GetChunk<PlayerSaveChunk>("player");
+      player.ShouldNotBeNull();
+      player!.Health.ShouldBe(55);
+      player.Battery.ShouldBe(30f);
+      player.Yaw.ShouldBe(90f);
+
+      var world = loaded.GetChunk<WorldSaveChunk>("world");
+      world!.LevelName.ShouldBe("Level_01");
+
+      var session = loaded.GetChunk<SessionSaveChunk>("session");
+      session!.Flags.ShouldContain("door_open");
+    }
+    finally
+    {
+      if (_saves.Exists(slot))
+      {
+        _saves.Delete(slot);
+      }
+    }
+  }
+
+  [Test]
+  public void QuickSaveStoreIsInMemoryOnly()
+  {
+    var store = new QuickSaveStore();
+    store.HasQuicksave.ShouldBeFalse();
+
+    var document = new SaveDocument();
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "Level_01" });
+    store.Store(document);
+
+    store.HasQuicksave.ShouldBeTrue();
+    store.Document!.GetChunk<WorldSaveChunk>("world")!.LevelName.ShouldBe("Level_01");
+
+    store.Clear();
+    store.HasQuicksave.ShouldBeFalse();
+  }
 }
