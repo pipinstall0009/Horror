@@ -1,0 +1,15 @@
+@startuml AppLogic
+state "AppLogic State" as Horror_Logic_AppLogic_State {
+  state "BlackingOut" as Horror_Logic_AppLogic_State_BlackingOut
+}
+
+Horror_Logic_AppLogic_State --> Horror_Logic_AppLogic_State_BlackingOut : BlackoutRequested
+Horror_Logic_AppLogic_State_BlackingOut --> Horror_Logic_AppLogic_State : BlackoutFinished
+
+Horror_Logic_AppLogic_State : OnAppMouseReleasesSync() → SetMouseCaptured
+Horror_Logic_AppLogic_State : OnAppQuitRequested() → QuitApp
+Horror_Logic_AppLogic_State_BlackingOut : OnEnter → SetBlackout
+Horror_Logic_AppLogic_State_BlackingOut : OnExit → SetBlackout
+
+[*] --> Horror_Logic_AppLogic_State
+@enduml

@@ -1,0 +1,19 @@
+@startuml WorldLogic
+state "WorldLogic State" as Horror_Logic_World_WorldLogic_State {
+  state "InWorld" as Horror_Logic_World_WorldLogic_State_InWorld
+  state "OutOfWorld" as Horror_Logic_World_WorldLogic_State_OutOfWorld
+  state "Transitioning" as Horror_Logic_World_WorldLogic_State_Transitioning
+}
+
+Horror_Logic_World_WorldLogic_State_InWorld --> Horror_Logic_World_WorldLogic_State_OutOfWorld : Exit
+Horror_Logic_World_WorldLogic_State_InWorld --> Horror_Logic_World_WorldLogic_State_Transitioning : Transition
+Horror_Logic_World_WorldLogic_State_OutOfWorld --> Horror_Logic_World_WorldLogic_State_Transitioning : Transition
+Horror_Logic_World_WorldLogic_State_Transitioning --> Horror_Logic_World_WorldLogic_State_InWorld : OnTransitioned
+Horror_Logic_World_WorldLogic_State_Transitioning --> Horror_Logic_World_WorldLogic_State_OutOfWorld : Exit
+
+Horror_Logic_World_WorldLogic_State_InWorld : OnExit → Clear
+Horror_Logic_World_WorldLogic_State_OutOfWorld : OnEnter → Clear
+Horror_Logic_World_WorldLogic_State_Transitioning : OnEnter → TransitionLevel
+
+[*] --> Horror_Logic_World_WorldLogic_State_OutOfWorld
+@enduml

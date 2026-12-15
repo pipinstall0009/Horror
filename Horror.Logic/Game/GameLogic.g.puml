@@ -1,0 +1,43 @@
+@startuml GameLogic
+state "GameLogic State" as Horror_Logic_Game_GameLogic_State {
+  state "InGame" as Horror_Logic_Game_GameLogic_State_InGame {
+    state "Paused" as Horror_Logic_Game_GameLogic_State_InGame_Paused {
+      state "Over" as Horror_Logic_Game_GameLogic_State_InGame_Paused_Over
+      state "Quitting" as Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting
+    }
+    state "Playing" as Horror_Logic_Game_GameLogic_State_InGame_Playing
+  }
+  state "Loading" as Horror_Logic_Game_GameLogic_State_Loading
+  state "Standby" as Horror_Logic_Game_GameLogic_State_Standby
+  state "Starting" as Horror_Logic_Game_GameLogic_State_Starting
+}
+
+Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State : DeleteSave
+Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State : OnSaved
+Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State_Loading : Load
+Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_InGame_Paused_Over : OnGameOverTriggered
+Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting : OnQuitRequested
+Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_Loading : Autoload
+Horror_Logic_Game_GameLogic_State_InGame_Paused --> Horror_Logic_Game_GameLogic_State_InGame_Playing : OnPauseUserInput
+Horror_Logic_Game_GameLogic_State_InGame_Paused_Over --> Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting : OnQuitRequested
+Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting --> Horror_Logic_Game_GameLogic_State_Standby : QuittingTransitionFinished
+Horror_Logic_Game_GameLogic_State_InGame_Playing --> Horror_Logic_Game_GameLogic_State_InGame_Paused : OnPauseUserInput
+Horror_Logic_Game_GameLogic_State_InGame_Playing --> Horror_Logic_Game_GameLogic_State_InGame_Playing : Quicksave
+Horror_Logic_Game_GameLogic_State_InGame_Playing --> Horror_Logic_Game_GameLogic_State_Loading : Quickload
+Horror_Logic_Game_GameLogic_State_Loading --> Horror_Logic_Game_GameLogic_State_InGame_Playing : Ready
+Horror_Logic_Game_GameLogic_State_Standby --> Horror_Logic_Game_GameLogic_State_Starting : Start
+Horror_Logic_Game_GameLogic_State_Starting --> Horror_Logic_Game_GameLogic_State_InGame_Playing : Ready
+
+Horror_Logic_Game_GameLogic_State : OnDeleteSave → DeleteSave
+Horror_Logic_Game_GameLogic_State : OnGamePausedSync() → SetPauseMode
+Horror_Logic_Game_GameLogic_State_InGame : OnGameAutosaveRequested() → Autosave
+Horror_Logic_Game_GameLogic_State_InGame : OnGameSaveRequested() → SaveGame
+Horror_Logic_Game_GameLogic_State_InGame_Paused : OnEnter → UpdateVisibility
+Horror_Logic_Game_GameLogic_State_InGame_Paused_Over : OnEnter → GameOver
+Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting : OnEnter → QuitGame
+Horror_Logic_Game_GameLogic_State_InGame_Playing : OnEnter → UpdateVisibility
+Horror_Logic_Game_GameLogic_State_InGame_Playing : OnQuicksave → Quicksave
+Horror_Logic_Game_GameLogic_State_Loading : OnBlackoutFinished() → Autoload, LoadGame, Quickload
+
+[*] --> Horror_Logic_Game_GameLogic_State_Standby
+@enduml

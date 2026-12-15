@@ -1,0 +1,63 @@
+namespace Horror.Gameplay.Components;
+
+using Godot;
+using Horror.Framework;
+using Horror.Framework.Components;
+using Horror.Logic.Player;
+
+/// <summary>
+/// Character movement: gravity, jumping, crouch speed and ground detection.
+/// Reports grounded state back into <see cref="PlayerLogic"/>.
+/// </summary>
+public sealed class PlayerMovementComponent : Component
+{
+  private readonly Player _player;
+
+  public PlayerMovementComponent(Player player) : base(player)
+  {
+    _player = player;
+  }
+
+  protected override void Ready() => SetPhysicsProcess(true);
+
+  protected override void PhysicsProcess(double delta)
+  {
+    var player = _player;
+
+    if (!player.InputEnabled)
+    {
+      return;
+    }
+
+    var velocity = player.Velocity;
+    var grounded = player.IsOnFloor();
+
+    if (!grounded)
+    {
+      velocity.Y -= player.Gravity * (float)delta;
+    }
+    else if (player.WantsToJump)
+    {
+      velocity.Y = player.JumpVelocity;
+      player.WantsToJump = false;
+      Bootstrap.Instance.AudioRepo.PlaySfx("jump", -10f);
+    }
+    else if (velocity.Y < 0f)
+    {
+      velocity.Y = 0f;
+    }
+
+    var input = player.MoveInput;
+    var direction = (player.GlobalTransform.Basis * new Vector3(input.X, 0f, input.Y)).Normalized();
+
+    var exhausted = player.Repo.Stamina.Value <= 1f;
+    var speed = player.WalkSpeed * player.SpeedMultiplier * (exhausted ? 0.55f : 1f);
+
+    velocity.X = direction.X * speed;
+    velocity.Z = direction.Z * speed;
+    player.Velocity = velocity;
+    player.MoveAndSlide();
+
+    player.Logic.Input(new PlayerLogic.Input.OnGrounded(player.IsOnFloor()));
+  }
+}

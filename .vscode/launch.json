@@ -1,0 +1,73 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    // Godot 4.8 mono executable and the .NET 10 runtime location. Adjust if your
+    // installation paths differ.
+    {
+      "name": "Debug Game",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-without-tests",
+      "program": "D:\\Godot\\Godot_v4.8-stable_mono_win64.exe",
+      "env": {
+        "DOTNET_ROOT": "C:\\Program Files\\dotnet"
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal"
+    },
+    // Debug the scene that matches the name of the currently open *.cs file.
+    {
+      "name": "Debug Current Scene",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-without-tests",
+      "program": "D:\\Godot\\Godot_v4.8-stable_mono_win64.exe",
+      "env": {
+        "DOTNET_ROOT": "C:\\Program Files\\dotnet"
+      },
+      "args": [
+        "${fileDirname}/${fileBasenameNoExtension}.tscn"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Debug Tests",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "D:\\Godot\\Godot_v4.8-stable_mono_win64.exe",
+      "env": {
+        "DOTNET_ROOT": "C:\\Program Files\\dotnet"
+      },
+      "args": [
+        // Command line flags used by GoDotTest to run tests.
+        "--run-tests",
+        "--quit-on-finish"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Debug Current Test",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "D:\\Godot\\Godot_v4.8-stable_mono_win64.exe",
+      "env": {
+        "DOTNET_ROOT": "C:\\Program Files\\dotnet"
+      },
+      "args": [
+        "--run-tests=${fileBasenameNoExtension}",
+        "--quit-on-finish"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal"
+    }
+  ]
+}

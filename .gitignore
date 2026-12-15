@@ -1,0 +1,26 @@
+# Godot 4+ specific ignores
+.godot/
+.android/
+.ios/
+.gradle/
+local.properties
+*.translation
+export_presets.cfg
+
+# C# / .NET
+bin/
+obj/
+.generated/
+nupkg/
+coverage/*
+!coverage/.gdignore
+
+# Local reference clones / scratch
+_references/
+_scratch/
+
+# Editors / OS
+.vs/
+.idea/
+.DS_Store
+*.old

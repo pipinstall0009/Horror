@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pure .NET layer: no Godot references at all.
+
+    Everything in here (state machines, repositories, save data) can be unit
+    tested and reasoned about without a running engine, which mirrors the
+    `Yolk.Logic` module of the yolk template.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Horror.Logic</RootNamespace>
+    <!-- CS0618: AutoProp is deprecated in favour of Chickensoft.Sync's AutoValue;
+         kept for parity with the yolk template until the migration lands. -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Chickensoft.Introspection" Version="2.2.0" />
+    <PackageReference Include="Chickensoft.Introspection.Generator" Version="2.2.0" PrivateAssets="all" OutputItemType="analyzer" />
+    <PackageReference Include="Chickensoft.LogicBlocks" Version="5.16.0" />
+    <PackageReference Include="Chickensoft.LogicBlocks.DiagramGenerator" Version="5.16.0" PrivateAssets="all" OutputItemType="analyzer" />
+  </ItemGroup>
+
+</Project>

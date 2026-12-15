@@ -1,0 +1,23 @@
+namespace Horror.Logic.World;
+
+using Chickensoft.Introspection;
+using Chickensoft.LogicBlocks;
+
+public interface IWorldLogic : ILogicBlock<WorldLogic.State>;
+
+/// <summary>
+/// Owns level streaming: which level is loaded, transitions and clearing.
+/// </summary>
+[Meta]
+[LogicBlock(typeof(State), Diagram = true)]
+public partial class WorldLogic : LogicBlock<WorldLogic.State>, IWorldLogic
+{
+  public override Transition GetInitialState() => To<State.OutOfWorld>();
+
+  public class Data
+  {
+    public string? PreviousLevelName { get; set; }
+    public string LevelToLoad { get; set; } = "Level_01";
+    public string DefaultLevel { get; set; } = "Level_01";
+  }
+}

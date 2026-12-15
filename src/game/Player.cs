@@ -1,0 +1,183 @@
+namespace Horror.Gameplay;
+
+using Chickensoft.LogicBlocks;
+using Godot;
+using Horror.Framework;
+using Horror.Gameplay.Components;
+using Horror.Logic.Game;
+using Horror.Logic.Player;
+
+/// <summary>
+/// First-person player: a thin Godot shell around <see cref="PlayerLogic"/>.
+/// Movement and mouse look live in components (see
+/// <see cref="PlayerMovementComponent"/> and <see cref="MouseLookComponent"/>).
+/// </summary>
+public partial class Player : CharacterBody3D, IStateInfo
+{
+  [Export] public float WalkSpeed { get; set; } = 3.4f;
+  [Export] public float JumpVelocity { get; set; } = 4.6f;
+  [Export] public float Gravity { get; set; } = 14f;
+  [Export] public float StandHeight { get; set; } = 1.65f;
+  [Export] public float CrouchHeight { get; set; } = 0.95f;
+  [Export] public float BatteryDrainPerSecond { get; set; } = 0.5f;
+
+  public PlayerLogic Logic { get; } = new();
+  public IPlayerRepo Repo { get; private set; } = null!;
+  public Node3D Head { get; private set; } = null!;
+  public Camera3D Camera { get; private set; } = null!;
+  public SpotLight3D Flashlight { get; private set; } = null!;
+
+  public float SpeedMultiplier { get; set; } = 1f;
+  public bool InputEnabled { get; private set; }
+  public Vector2 MoveInput { get; set; }
+  public bool WantsToJump { get; set; }
+  public float Yaw { get; set; }
+  public float Pitch { get; set; }
+  public bool FlashlightOn { get; private set; }
+
+  public string StateLabel { get; private set; } = nameof(PlayerLogic.State.Disabled);
+
+  private PlayerLogic.IBinding _binding = null!;
+  private CapsuleShape3D? _capsule;
+  private bool _crouched;
+
+  public override void _Ready()
+  {
+    AddToGroup("state");
+
+    Head = GetNode<Node3D>("Head");
+    Camera = Head.GetNode<Camera3D>("Camera");
+    Flashlight = Head.GetNode<SpotLight3D>("Flashlight");
+    _capsule = GetNode<CollisionShape3D>("Collision").Shape as CapsuleShape3D;
+
+    Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
+    Yaw = Rotation.Y;
+
+    _binding = Logic.Bind();
+    _binding
+      .Handle((in PlayerLogic.Output.SetEnabled output) => OnSetEnabled(output.Enabled))
+      .Handle((in PlayerLogic.Output.SetSpeedMultiplier output) => SpeedMultiplier = output.Multiplier)
+      .Handle((in PlayerLogic.Output.SetCrouched output) => OnSetCrouched(output.Crouched))
+      .Handle((in PlayerLogic.Output.SetFlashlight output) => OnSetFlashlight(output.On))
+      .Handle((in PlayerLogic.Output.PlayFootstep output) => OnFootstep())
+      .Handle((in PlayerLogic.Output.Damaged output) => OnDamaged())
+      .Handle((in PlayerLogic.Output.Died output) => OnDied());
+
+    _binding.When<PlayerLogic.State>(state => StateLabel = state.GetType().Name);
+
+    Logic.Set(new PlayerLogic.Data());
+    Logic.Set<IPlayerRepo>(Repo);
+    Logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
+    Logic.Start();
+
+    _ = new PlayerMovementComponent(this);
+    _ = new MouseLookComponent(this);
+
+    Flashlight.Visible = false;
+    Logic.Input(new PlayerLogic.Input.Enable());
+  }
+
+  public override void _PhysicsProcess(double delta)
+  {
+    if (!InputEnabled)
+    {
+      return;
+    }
+
+    ReadInput();
+    Logic.Input(new PlayerLogic.Input.PhysicsTick(delta));
+
+    if (FlashlightOn)
+    {
+      Repo.DrainBattery(BatteryDrainPerSecond * (float)delta);
+      if (Repo.Battery.Value <= 0f)
+      {
+        Logic.Input(new PlayerLogic.Input.ToggleFlashlight());
+      }
+    }
+  }
+
+  public override void _UnhandledInput(InputEvent @event)
+  {
+    if (!InputEnabled)
+    {
+      return;
+    }
+
+    if (@event.IsActionPressed("flashlight"))
+    {
+      Logic.Input(new PlayerLogic.Input.ToggleFlashlight());
+      GetViewport().SetInputAsHandled();
+    }
+  }
+
+  public override void _ExitTree()
+  {
+    Logic.Stop();
+    _binding.Dispose();
+  }
+
+  private void ReadInput()
+  {
+    var direction = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
+    MoveInput = direction;
+
+    Logic.Input(new PlayerLogic.Input.Move(direction.X, direction.Y));
+    Logic.Input(new PlayerLogic.Input.Sprint(Input.IsActionPressed("sprint")));
+
+    if (Input.IsActionJustPressed("crouch"))
+    {
+      _crouched = !_crouched;
+      Logic.Input(new PlayerLogic.Input.Crouch(_crouched));
+    }
+
+    if (Input.IsActionJustPressed("jump"))
+    {
+      WantsToJump = true;
+    }
+  }
+
+  private void OnSetEnabled(bool enabled)
+  {
+    InputEnabled = enabled;
+    if (!enabled)
+    {
+      MoveInput = Vector2.Zero;
+      WantsToJump = false;
+      Velocity = Vector3.Zero;
+    }
+  }
+
+  private void OnSetCrouched(bool crouched)
+  {
+    _crouched = crouched;
+    var height = crouched ? CrouchHeight : StandHeight;
+
+    if (_capsule is not null)
+    {
+      _capsule.Height = height + 0.1f;
+    }
+
+    var tween = CreateTween();
+    tween.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+    tween.TweenProperty(Head, "position:y", height, 0.15f);
+  }
+
+  private void OnSetFlashlight(bool on)
+  {
+    FlashlightOn = on;
+    Flashlight.Visible = on;
+  }
+
+  private void OnFootstep()
+    => Bootstrap.Instance.AudioRepo.PlaySfx("footstep", -14f);
+
+  private void OnDamaged()
+    => Bootstrap.Instance.AudioRepo.PlaySfx("hurt", -8f);
+
+  private void OnDied()
+  {
+    InputEnabled = false;
+    MoveInput = Vector2.Zero;
+  }
+}

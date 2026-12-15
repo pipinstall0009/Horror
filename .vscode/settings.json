@@ -1,0 +1,35 @@
+{
+  "[csharp]": {
+    "editor.codeActionsOnSave": {
+      "source.addMissingImports": "explicit",
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    },
+    "editor.formatOnPaste": true,
+    "editor.formatOnSave": true,
+    "editor.formatOnType": false
+  },
+  "emeraldwalk.runonsave": {
+    "commands": [
+      {
+        // Run clang-format on Godot shader files when saving.
+        "match": "\\.gdshader|\\.gdshaderinc$",
+        "cmd": "clang-format -i '${file}'"
+      }
+    ]
+  },
+  "csharp.debug.justMyCode": false,
+  "csharp.debug.suppressJITOptimizations": true,
+  "csharp.semanticHighlighting.enabled": true,
+  "dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "fullSolution",
+  "dotnet.backgroundAnalysis.compilerDiagnosticsScope": "fullSolution",
+  "dotnet.preferCSharpExtension": true,
+  "editor.semanticHighlighting.enabled": true,
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "*": "$(capture).import, $(capture).uid"
+  },
+  "omnisharp.enableEditorConfigSupport": true,
+  "omnisharp.useModernNet": true
+}

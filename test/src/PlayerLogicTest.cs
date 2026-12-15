@@ -1,0 +1,120 @@
+namespace Horror.Tests;
+
+using Chickensoft.GoDotTest;
+using Godot;
+using Horror.Logic.Game;
+using Horror.Logic.Player;
+using Shouldly;
+
+/// <summary>Verifies player locomotion states and stamina rules.</summary>
+public class PlayerLogicTest : TestClass
+{
+  private PlayerRepo _playerRepo = null!;
+  private GameRepo _gameRepo = null!;
+  private PlayerLogic _logic = null!;
+
+  public PlayerLogicTest(Node testScene) : base(testScene) { }
+
+  [Setup]
+  public void Setup()
+  {
+    _playerRepo = new PlayerRepo();
+    _gameRepo = new GameRepo();
+    _logic = new PlayerLogic();
+
+    _logic.Set(new PlayerLogic.Data());
+    _logic.Set<IPlayerRepo>(_playerRepo);
+    _logic.Set<IGameRepo>(_gameRepo);
+    _logic.Start();
+  }
+
+  [Cleanup]
+  public void Cleanup()
+  {
+    _logic.Stop();
+    _playerRepo.Dispose();
+    _gameRepo.Dispose();
+  }
+
+  [Test]
+  public void StartsDisabled()
+    => _logic.Value.ShouldBeOfType<PlayerLogic.State.Disabled>();
+
+  [Test]
+  public void EnableStartsIdleWhenGrounded()
+  {
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Enabled.Idle>();
+  }
+
+  [Test]
+  public void MovingOnGroundWalks()
+  {
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+    _logic.Input(new PlayerLogic.Input.Move(1f, 0f));
+
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Enabled.Walking>();
+
+    _logic.Input(new PlayerLogic.Input.Move(0f, 0f));
+
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Enabled.Idle>();
+  }
+
+  [Test]
+  public void LeavingGroundGoesAirborne()
+  {
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(false));
+
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Enabled.Airborne>();
+  }
+
+  [Test]
+  public void SprintingDrainsStamina()
+  {
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+    _logic.Input(new PlayerLogic.Input.Move(1f, 0f));
+    _logic.Input(new PlayerLogic.Input.Sprint(true));
+
+    var before = _playerRepo.Stamina.Value;
+    _logic.Input(new PlayerLogic.Input.PhysicsTick(0.5));
+
+    _playerRepo.Stamina.Value.ShouldBeLessThan(before);
+  }
+
+  [Test]
+  public void RunningOutOfHealthKillsThePlayer()
+  {
+    _logic.Input(new PlayerLogic.Input.Enable());
+
+    _playerRepo.Damage(_playerRepo.MaxHealth.Value);
+
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Dead>();
+  }
+
+  [Test]
+  public void WalkingEmitsFootstepsAndStaysWalking()
+  {
+    var footsteps = 0;
+    using var binding = _logic.Bind();
+    binding.Handle((in PlayerLogic.Output.PlayFootstep _) => footsteps++);
+
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+    _logic.Input(new PlayerLogic.Input.Move(1f, 0f));
+
+    for (var i = 0; i < 12; i++)
+    {
+      _logic.Input(new PlayerLogic.Input.Move(1f, 0f));
+      _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+      _logic.Input(new PlayerLogic.Input.PhysicsTick(0.1));
+    }
+
+    footsteps.ShouldBeGreaterThan(0);
+    _logic.Value.ShouldBeOfType<PlayerLogic.State.Enabled.Walking>();
+  }
+}

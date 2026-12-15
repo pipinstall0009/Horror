@@ -1,0 +1,43 @@
+@startuml PlayerLogic
+state "PlayerLogic State" as Horror_Logic_Player_PlayerLogic_State {
+  state "Dead" as Horror_Logic_Player_PlayerLogic_State_Dead
+  state "Disabled" as Horror_Logic_Player_PlayerLogic_State_Disabled
+  state "Enabled" as Horror_Logic_Player_PlayerLogic_State_Enabled {
+    state "Airborne" as Horror_Logic_Player_PlayerLogic_State_Enabled_Airborne
+    state "Idle" as Horror_Logic_Player_PlayerLogic_State_Enabled_Idle
+    state "Walking" as Horror_Logic_Player_PlayerLogic_State_Enabled_Walking
+  }
+}
+
+Horror_Logic_Player_PlayerLogic_State --> Horror_Logic_Player_PlayerLogic_State : Heal
+Horror_Logic_Player_PlayerLogic_State --> Horror_Logic_Player_PlayerLogic_State : TakeDamage
+Horror_Logic_Player_PlayerLogic_State --> Horror_Logic_Player_PlayerLogic_State_Dead : Die
+Horror_Logic_Player_PlayerLogic_State_Dead --> Horror_Logic_Player_PlayerLogic_State_Enabled : Enable
+Horror_Logic_Player_PlayerLogic_State_Disabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : Enable
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Disabled : Disable
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : Crouch
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : Move
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : OnGrounded
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : PhysicsTick
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : Sprint
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled : ToggleFlashlight
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled_Airborne : OnGrounded
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled_Idle : Move
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled_Idle : OnGrounded
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled_Walking : Move
+Horror_Logic_Player_PlayerLogic_State_Enabled --> Horror_Logic_Player_PlayerLogic_State_Enabled_Walking : OnGrounded
+
+Horror_Logic_Player_PlayerLogic_State : OnRepoDamaged() → Damaged
+Horror_Logic_Player_PlayerLogic_State : OnRepoHealed() → Healed
+Horror_Logic_Player_PlayerLogic_State_Dead : OnEnter → Died, SetEnabled
+Horror_Logic_Player_PlayerLogic_State_Disabled : OnEnter → SetEnabled
+Horror_Logic_Player_PlayerLogic_State_Enabled : OnCrouch → SetCrouched
+Horror_Logic_Player_PlayerLogic_State_Enabled : OnEnter → SetEnabled
+Horror_Logic_Player_PlayerLogic_State_Enabled : OnPhysicsTick → PlayFootstep
+Horror_Logic_Player_PlayerLogic_State_Enabled : OnToggleFlashlight → SetFlashlight
+Horror_Logic_Player_PlayerLogic_State_Enabled_Airborne : OnEnter → SetSpeedMultiplier
+Horror_Logic_Player_PlayerLogic_State_Enabled_Idle : OnEnter → SetSpeedMultiplier
+Horror_Logic_Player_PlayerLogic_State_Enabled_Walking : OnEnter → SetSpeedMultiplier
+
+[*] --> Horror_Logic_Player_PlayerLogic_State_Disabled
+@enduml

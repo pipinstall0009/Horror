@@ -1,0 +1,71 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Horror</RootNamespace>
+    <!-- Catch compiler/mismatch issues with the Introspection generator as early as possible. -->
+    <WarningsAsErrors>CS9057</WarningsAsErrors>
+    <!-- Required for some nuget packages to work (godotengine/godot#42271). -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <Title>Horror</Title>
+    <Version>0.1.0</Version>
+    <Description>Horror game built on the Chickensoft / Yolk / CSharpGodotTools architecture.</Description>
+    <!-- CS0618: AutoProp is deprecated in favour of Chickensoft.Sync's AutoValue;
+         kept for parity with the yolk template until the migration lands. -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+
+    <SkipTests Condition="'$(SKIP_TESTS)' != ''">true</SkipTests>
+    <RunTests>false</RunTests>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="('$(Configuration)' == 'Debug' or '$(Configuration)' == 'ExportDebug') and '$(SkipTests)' != 'true' ">
+    <RunTests>true</RunTests>
+    <DefineConstants>$(DefineConstants);RUN_TESTS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Production dependencies. -->
+    <PackageReference Include="Chickensoft.Introspection" Version="2.2.0" />
+    <PackageReference Include="Chickensoft.Introspection.Generator" Version="2.2.0" PrivateAssets="all" OutputItemType="analyzer" />
+    <PackageReference Include="Chickensoft.LogicBlocks" Version="5.16.0" />
+    <PackageReference Include="Chickensoft.LogicBlocks.DiagramGenerator" Version="5.16.0" PrivateAssets="all" OutputItemType="analyzer" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RunTests)' == 'true'">
+    <!-- Test dependencies are excluded from release builds. -->
+    <PackageReference Include="Chickensoft.GoDotTest" Version="1.6.1" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RunTests)' != 'true'">
+    <Compile Remove="test/**/*.cs" />
+    <None Remove="test/**/*" />
+    <EmbeddedResource Remove="test/**/*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Horror.Logic/Horror.Logic.csproj" />
+    <ProjectReference Include="_references\DeBroglie\DeBroglie\DeBroglie.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reference checkouts, the nested logic project and generated Godot
+         intermediates are not part of the game assembly. -->
+    <Compile Remove="Horror.Logic/**" />
+    <Compile Remove=".godot/**" />
+    <Compile Remove="_references/**" />
+    <Compile Remove="_scratch/**" />
+    <None Remove=".godot/**" />
+    <None Remove="Horror.Logic/**" />
+    <None Remove="_references/**" />
+    <None Remove="_scratch/**" />
+    <EmbeddedResource Remove=".godot/**" />
+    <EmbeddedResource Remove="_references/**" />
+    <EmbeddedResource Remove="_scratch/**" />
+  </ItemGroup>
+</Project>

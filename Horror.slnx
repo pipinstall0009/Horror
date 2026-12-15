@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Horror.csproj" />
+  <Project Path="Horror.Logic/Horror.Logic.csproj" />
+</Solution>

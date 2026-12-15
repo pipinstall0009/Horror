@@ -1,0 +1,18 @@
+@startuml GameOverMenuLogic
+state "GameOverMenuLogic State" as Horror_Logic_Menus_GameOverMenuLogic_State {
+  state "Hidden" as Horror_Logic_Menus_GameOverMenuLogic_State_Hidden
+  state "Visible" as Horror_Logic_Menus_GameOverMenuLogic_State_Visible
+}
+
+Horror_Logic_Menus_GameOverMenuLogic_State --> Horror_Logic_Menus_GameOverMenuLogic_State : OnQuitToMenuPressed
+Horror_Logic_Menus_GameOverMenuLogic_State --> Horror_Logic_Menus_GameOverMenuLogic_State_Hidden : OnRetryPressed
+Horror_Logic_Menus_GameOverMenuLogic_State_Hidden --> Horror_Logic_Menus_GameOverMenuLogic_State_Hidden : Hide
+Horror_Logic_Menus_GameOverMenuLogic_State_Hidden --> Horror_Logic_Menus_GameOverMenuLogic_State_Visible : Show
+Horror_Logic_Menus_GameOverMenuLogic_State_Visible --> Horror_Logic_Menus_GameOverMenuLogic_State_Hidden : Hide
+Horror_Logic_Menus_GameOverMenuLogic_State_Visible --> Horror_Logic_Menus_GameOverMenuLogic_State_Visible : Show
+
+Horror_Logic_Menus_GameOverMenuLogic_State_Hidden : OnEnter → UpdateVisibility
+Horror_Logic_Menus_GameOverMenuLogic_State_Visible : OnEnter → UpdateVisibility
+
+[*] --> Horror_Logic_Menus_GameOverMenuLogic_State_Hidden
+@enduml
