@@ -4,8 +4,15 @@ using System;
 using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
+using Horror.Gameplay.Objectives;
+using Horror.Gameplay.Save;
 using Horror.Logic;
+using Horror.Logic.Combat;
+using Horror.Logic.Events;
 using Horror.Logic.Game;
+using Horror.Logic.Interaction;
+using Horror.Logic.Items;
+using Horror.Logic.Objectives;
 using Horror.Logic.Player;
 using Horror.Logic.Save;
 using Horror.Ui;
@@ -13,6 +20,11 @@ using Horror.Ui;
 /// <summary>
 /// Owns the game repositories and the <see cref="GameLogic"/> state machine, and
 /// wires its outputs to the world, menus and save system.
+/// <para>
+/// Saving is delegated to a <see cref="SaveSystem"/> filled with chunk providers,
+/// so gameplay systems persist their own state without this node knowing about
+/// them.
+/// </para>
 /// </summary>
 public partial class Game : Node, IStateInfo
 {
@@ -21,6 +33,19 @@ public partial class Game : Node, IStateInfo
   private readonly GameRepo _gameRepo = new();
   private readonly PlayerRepo _playerRepo = new();
   private readonly GameLogic _logic = new();
+  private readonly SaveSystem _saveSystem = new();
+  private readonly SessionChunkProvider _sessionChunk = new();
+
+  private InventoryRepo _inventoryRepo = null!;
+  private ObjectiveRepo _objectiveRepo = null!;
+  private InteractionRepo _interactionRepo = null!;
+  private WeaponRepo _weaponRepo = null!;
+
+  private PlayerChunkProvider _playerChunk = null!;
+  private WorldChunkProvider _worldChunk = null!;
+  private InventoryChunkProvider _inventoryChunk = null!;
+  private ObjectiveChunkProvider _objectiveChunk = null!;
+  private WeaponChunkProvider _weaponChunk = null!;
 
   private GameLogic.IBinding _binding = null!;
   private GameLogic.State _state = null!;
@@ -28,9 +53,7 @@ public partial class Game : Node, IStateInfo
   private World _world = null!;
   private Hud _hud = null!;
 
-  private double _playedSeconds;
   private double _stuckSeconds;
-  private System.Collections.Generic.List<string> _flags = new();
   private bool _captureThumbnailOnNextFrame;
   private string _pendingThumbnailSlot = string.Empty;
   private bool _hudRequestedVisible;
@@ -39,8 +62,22 @@ public partial class Game : Node, IStateInfo
 
   public override void _EnterTree()
   {
-    Bootstrap.Instance.Services.Register<IGameRepo>(_gameRepo);
-    Bootstrap.Instance.Services.Register<IPlayerRepo>(_playerRepo);
+    var services = Bootstrap.Instance.Services;
+    services.Register<IGameRepo>(_gameRepo);
+    services.Register<IPlayerRepo>(_playerRepo);
+    services.Register<ISaveSystem>(_saveSystem);
+
+    // Session systems: created here so every child scene can resolve them, and
+    // registered in the scene scope so they are dropped with the scene.
+    _interactionRepo = new InteractionRepo();
+    _inventoryRepo = new InventoryRepo(Bootstrap.Instance.Events);
+    _objectiveRepo = new ObjectiveRepo(Bootstrap.Instance.Events, _sessionChunk);
+    _weaponRepo = new WeaponRepo();
+
+    services.Register<IInteractionRepo>(_interactionRepo);
+    services.Register<IInventoryRepo>(_inventoryRepo);
+    services.Register<IObjectiveRepo>(_objectiveRepo);
+    services.Register<IWeaponRepo>(_weaponRepo);
   }
 
   public override void _Ready()
@@ -49,6 +86,8 @@ public partial class Game : Node, IStateInfo
 
     _world = GetNode<World>("World");
     _hud = GetNode<Hud>("UI/Hud");
+
+    RegisterSaveChunks();
 
     _binding = _logic.Bind();
     _binding
@@ -78,14 +117,80 @@ public partial class Game : Node, IStateInfo
     _logic.Start();
 
     Bootstrap.Instance.Options.Changed += ApplyHudVisibility;
+    _gameRepo.Starting += OnNewRunStarting;
+  }
+
+  /// <summary>
+  /// Wires the session's save chunks. Add a new saveable system by registering
+  /// one more provider here (or from the system itself), never by editing the
+  /// capture/restore logic below.
+  /// </summary>
+  private void RegisterSaveChunks()
+  {
+    _playerChunk = new PlayerChunkProvider(_playerRepo, _world);
+    _worldChunk = new WorldChunkProvider(_world);
+    _inventoryChunk = new InventoryChunkProvider(_inventoryRepo);
+    _objectiveChunk = new ObjectiveChunkProvider(_objectiveRepo);
+    _weaponChunk = new WeaponChunkProvider(_weaponRepo);
+
+    _saveSystem.Register(_playerChunk);
+    _saveSystem.Register(_sessionChunk);
+    _saveSystem.Register(_worldChunk);
+    _saveSystem.Register(_inventoryChunk);
+    _saveSystem.Register(_objectiveChunk);
+    _saveSystem.Register(_weaponChunk);
+
+    InstallObjectives();
+  }
+
+  /// <summary>
+  /// Registers the objectives from the content catalog and activates the ones
+  /// marked as auto-start.
+  /// </summary>
+  private void InstallObjectives()
+  {
+    if (!Bootstrap.Instance.Services.TryGet<ObjectiveCatalog>(out var catalog) || catalog is null)
+    {
+      return;
+    }
+
+    foreach (var definition in catalog.Objectives)
+    {
+      if (definition is null)
+      {
+        continue;
+      }
+
+      _objectiveRepo.Register(definition.ToInfo());
+
+      if (definition.AutoActivate)
+      {
+        _objectiveRepo.Activate(definition.Id);
+      }
+    }
+  }
+
+  /// <summary>Resets the session systems when a brand-new run starts.</summary>
+  private void OnNewRunStarting()
+  {
+    _sessionChunk.ResetForNewGame();
+    _inventoryRepo.Clear();
+    _objectiveRepo.ResetAll();
+    _weaponRepo.Reset();
+    _playerRepo.Reset();
   }
 
   public override void _ExitTree()
   {
     Bootstrap.Instance.Options.Changed -= ApplyHudVisibility;
+    _gameRepo.Starting -= OnNewRunStarting;
     GetTree().Paused = false;
     _logic.Stop();
     _binding.Dispose();
+    _interactionRepo.Dispose();
+    _inventoryRepo.Dispose();
+    _objectiveRepo.Dispose();
+    _weaponRepo.Dispose();
     _playerRepo.Dispose();
     _gameRepo.Dispose();
   }
@@ -134,7 +239,7 @@ public partial class Game : Node, IStateInfo
 
   private void OnSave(string slot)
   {
-    var document = CaptureDocument();
+    var document = _saveSystem.Capture();
     Bootstrap.Instance.Saves.Write(slot, document);
 
     // The thumbnail is grabbed on the next idle frame: the viewport texture is
@@ -152,18 +257,17 @@ public partial class Game : Node, IStateInfo
     {
       // Nothing to load: start a fresh run instead of leaving the player stuck.
       Bootstrap.Instance.Logger.Warn($"Сохранение '{slot}' не найдено — начинаем новую игру.");
-      _playerRepo.Reset();
-      _world.LoadLevel("Level_01");
+      StartNewGame();
     }
     else
     {
-      RestoreFromDocument(document);
+      _saveSystem.Restore(document);
     }
   }
 
   private void OnQuicksave()
   {
-    Bootstrap.Instance.QuickSaves.Store(CaptureDocument());
+    Bootstrap.Instance.QuickSaves.Store(_saveSystem.Capture());
     Bootstrap.Instance.Logger.Log("Быстрое сохранение создано.");
   }
 
@@ -173,72 +277,21 @@ public partial class Game : Node, IStateInfo
     if (document is null)
     {
       Bootstrap.Instance.Logger.Warn("Быстрое сохранение отсутствует — начинаем новую игру.");
-      _playerRepo.Reset();
-      _world.LoadLevel("Level_01");
+      StartNewGame();
       return;
     }
 
-    RestoreFromDocument(document);
+    _saveSystem.Restore(document);
   }
+
+  /// <summary>Resets every registered system and streams the default level in.</summary>
+  private void StartNewGame() => _saveSystem.ResetForNewGame();
 
   private void OnDelete(string slot) => Bootstrap.Instance.Saves.Delete(slot);
 
-  /// <summary>Builds the chunked save document from the current run.</summary>
-  private SaveDocument CaptureDocument()
-  {
-    var document = _world.CaptureSaveData();
-
-    var playerChunk = new PlayerSaveChunk
-    {
-      Health = _playerRepo.Health.Value,
-      Battery = _playerRepo.Battery.Value,
-      Stamina = _playerRepo.Stamina.Value,
-    };
-
-    if (_world.TryGetPlayerTransform(out var position, out var yaw))
-    {
-      playerChunk.X = position.X;
-      playerChunk.Y = position.Y;
-      playerChunk.Z = position.Z;
-      playerChunk.Yaw = yaw;
-    }
-
-    document.SetChunk("player", playerChunk);
-    document.SetChunk("session", new SessionSaveChunk
-    {
-      PlayedSeconds = _playedSeconds,
-      Flags = _flags,
-    });
-
-    return document;
-  }
-
-  /// <summary>Applies a save document to the repositories and the world.</summary>
-  private void RestoreFromDocument(SaveDocument document)
-  {
-    var playerChunk = document.GetChunk<PlayerSaveChunk>("player");
-    var sessionChunk = document.GetChunk<SessionSaveChunk>("session");
-
-    _playerRepo.Reset();
-    if (playerChunk is not null)
-    {
-      _playerRepo.SetHealth(playerChunk.Health);
-      var missingBattery = Math.Max(_playerRepo.MaxBattery.Value - playerChunk.Battery, 0f);
-      if (missingBattery > 0f)
-      {
-        _playerRepo.DrainBattery(missingBattery);
-      }
-    }
-
-    _playedSeconds = sessionChunk?.PlayedSeconds ?? 0d;
-    _flags = sessionChunk?.Flags ?? new();
-
-    _world.LoadFromSave(document);
-  }
-
   public override void _Process(double delta)
   {
-    _playedSeconds += delta;
+    _sessionChunk.PlayedSeconds += delta;
     TrackStuckLoading(delta);
 
     if (!_captureThumbnailOnNextFrame)
@@ -295,8 +348,5 @@ public partial class Game : Node, IStateInfo
     _playerRepo.Reset();
   }
 
-  private void OnGameOver()
-  {
-    OnHudVisibilityChanged(false);
-  }
+  private void OnGameOver() => OnHudVisibilityChanged(false);
 }

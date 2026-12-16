@@ -1,0 +1,131 @@
+namespace Horror.Framework.Modules;
+
+using Horror.Logic.Options;
+
+/// <summary>
+/// Owns the options repository, its disk store and the applier that pushes
+/// values into the engine. Applies immediately, but debounces disk writes so
+/// dragging a slider does not rewrite options.json on every tick.
+/// </summary>
+public sealed class OptionsModule : GameModule
+{
+  private const double SAVE_DELAY = 0.3;
+
+  private OptionsRepo? _options;
+  private OptionsStore? _store;
+  private OptionsApplier? _applier;
+
+  private bool _savePending;
+  private double _elapsed;
+
+  public override string Name => "Настройки";
+
+  public override int Order => 40;
+
+  public override void RegisterServices(ModuleContext context)
+  {
+    var options = new OptionsRepo();
+    var store = new OptionsStore(context.Logger);
+    var applier = new OptionsApplier(context.Bootstrap.Audio);
+
+    context.Bootstrap.Options = options;
+    context.Bootstrap.OptionsStore = store;
+    context.Bootstrap.OptionsApplier = applier;
+
+    context.Services.RegisterApp<IOptionsRepo>(options);
+    context.Services.RegisterApp(store);
+    context.Services.RegisterApp(applier);
+  }
+
+  public override void Initialize(ModuleContext context)
+  {
+    _options = context.Bootstrap.Options;
+    _store = context.Bootstrap.OptionsStore;
+    _applier = context.Bootstrap.OptionsApplier;
+
+    _options.Apply(_store.Load());
+    _applier.Apply(_options.ToSnapshot());
+    _options.Changed += OnChanged;
+  }
+
+  public override void RegisterCommands(GameConsole console, ModuleContext context)
+  {
+    console.RegisterCommand("fov", args =>
+    {
+      if (_options is null)
+      {
+        return;
+      }
+
+      if (args.Length == 0 || !float.TryParse(args[0], out var fov))
+      {
+        context.Logger.Log($"Угол обзора: {_options.FieldOfView.Value:0}.");
+        return;
+      }
+
+      _options.SetFieldOfView(fov);
+      context.Logger.Log($"Угол обзора: {_options.FieldOfView.Value:0}.");
+    }, "fov <градусы> — угол обзора");
+
+    console.RegisterCommand("fullscreen", _ =>
+    {
+      if (_options is not null)
+      {
+        _options.SetFullscreen(!_options.Fullscreen.Value);
+      }
+    });
+  }
+
+  public override void Process(double delta)
+  {
+    if (!_savePending)
+    {
+      return;
+    }
+
+    _elapsed += delta;
+    if (_elapsed >= SAVE_DELAY)
+    {
+      Flush();
+    }
+  }
+
+  /// <summary>Writes the current options to disk immediately.</summary>
+  public void Flush()
+  {
+    _savePending = false;
+    _elapsed = 0d;
+
+    if (_options is not null && _store is not null)
+    {
+      _store.Save(_options.ToSnapshot());
+    }
+  }
+
+  private void OnChanged()
+  {
+    if (_options is null || _applier is null)
+    {
+      return;
+    }
+
+    // Apply immediately (volumes, window mode); persist later.
+    _applier.Apply(_options.ToSnapshot());
+    _savePending = true;
+    _elapsed = 0d;
+  }
+
+  public override void Dispose()
+  {
+    if (_options is not null)
+    {
+      _options.Changed -= OnChanged;
+    }
+
+    Flush();
+    _options?.Dispose();
+    _options = null;
+    _store = null;
+    _applier = null;
+  }
+}

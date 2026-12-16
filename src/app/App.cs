@@ -5,6 +5,9 @@ using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Logic;
+using Horror.Logic.Game;
+using Horror.Logic.Player;
+using Horror.Logic.World;
 
 /// <summary>
 /// Application root: owns the <see cref="AppRepo"/>, drives the app logic block
@@ -23,7 +26,14 @@ public partial class App : Node, IStateInfo
 
   public override void _EnterTree()
   {
-    Bootstrap.Instance.Services.Register<IAppRepo>(_appRepo);
+    // Declare the session dependencies owned by the child scenes. They are
+    // registered by Game/World as those nodes enter the tree (children enter
+    // before their parent), then checked once in _Ready.
+    var services = Bootstrap.Instance.Services;
+    services.Require<IGameRepo>();
+    services.Require<IPlayerRepo>();
+    services.Require<IWorldRepo>();
+    services.Register<IAppRepo>(_appRepo);
   }
 
   public override void _Ready()
@@ -43,6 +53,7 @@ public partial class App : Node, IStateInfo
     _logic.Start();
 
     Bootstrap.Instance.Logger.Log("Приложение запущено.");
+    Bootstrap.Instance.ValidateServices();
   }
 
   public override void _ExitTree()

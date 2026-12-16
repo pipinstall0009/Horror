@@ -19,6 +19,9 @@ coverage/*
 _references/
 _scratch/
 
+# Editor tooling (large local addon with binaries, not part of the game)
+addons/ziva_agent/
+
 # Editors / OS
 .vs/
 .idea/

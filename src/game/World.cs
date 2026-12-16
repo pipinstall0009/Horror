@@ -1,11 +1,14 @@
 namespace Horror.Gameplay;
 
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
+using Horror.Gameplay.Enemies;
+using Horror.Gameplay.Levels;
 using Horror.Logic;
+using Horror.Logic.Events;
 using Horror.Logic.Game;
 using Horror.Logic.Save;
 using Horror.Logic.World;
@@ -13,23 +16,33 @@ using Horror.Logic.World;
 /// <summary>
 /// Physical game world: streams levels in and out and turns the world logic
 /// block outputs into node instantiation. Player spawning lives in
-/// <see cref="PlayerProvider"/>; test enemies are spawned from markers in the
-/// "enemy_spawn" group.
+/// <see cref="PlayerProvider"/>; enemies are spawned by <see cref="SpawnDirector"/>
+/// from <c>enemy_spawn</c> markers, and level paths come from the
+/// <see cref="LevelCatalog"/>.
 /// </summary>
 public partial class World : Node3D, IStateInfo, IEnemySpawnController
 {
-  private const string ENEMY_SCENE_PATH = "res://src/game/enemy/Enemy.tscn";
+  private const string FALLBACK_ENEMY_SCENE_PATH = "res://src/game/enemy/Enemy.tscn";
 
   private readonly WorldRepo _worldRepo = new();
   private readonly WorldLogic _logic = new();
-  private readonly List<Enemy> _enemies = new();
+  private readonly EnemyFactory _enemyFactory = new();
 
   private WorldLogic.IBinding _binding = null!;
   private Node3D? _level;
   private PlayerProvider _provider = null!;
+  private SpawnDirector _spawnDirector = null!;
 
   [Export]
   public string DefaultLevel { get; set; } = "Level_01";
+
+  /// <summary>Optional registry of levels; falls back to the path convention.</summary>
+  [Export]
+  public LevelCatalog? Catalog { get; set; }
+
+  /// <summary>Scene used for the default enemy kind. Also registered for <c>enemy_type</c>.</summary>
+  [Export]
+  public PackedScene? EnemyScene { get; set; }
 
   public string CurrentLevelName { get; private set; } = string.Empty;
 
@@ -39,6 +52,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   {
     Bootstrap.Instance.Services.Register<IWorldRepo>(_worldRepo);
     Bootstrap.Instance.Services.Register<IEnemySpawnController>(this);
+    Bootstrap.Instance.Services.Register<IEnemyFactory>(_enemyFactory);
   }
 
   public override void _Ready()
@@ -47,6 +61,11 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
     _provider = new PlayerProvider { Name = "PlayerProvider" };
     AddChild(_provider);
+
+    _spawnDirector = new SpawnDirector { Name = "SpawnDirector", Factory = _enemyFactory };
+    AddChild(_spawnDirector);
+
+    RegisterDefaultEnemy();
 
     _binding = _logic.Bind();
     _binding
@@ -76,11 +95,27 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     _binding.Dispose();
   }
 
+  /// <summary>
+  /// Registers the scene used when a spawn marker does not name an enemy kind.
+  /// Falls back to the conventional path so a level without explicit setup works.
+  /// </summary>
+  private void RegisterDefaultEnemy()
+  {
+    var scene = EnemyScene ?? GD.Load<PackedScene>(FALLBACK_ENEMY_SCENE_PATH);
+    if (scene is null)
+    {
+      Bootstrap.Instance.Logger.Error($"Сцена врага не найдена: {FALLBACK_ENEMY_SCENE_PATH}");
+      return;
+    }
+
+    _enemyFactory.Register(EnemyFactory.DefaultKind, scene);
+  }
+
   private void OnOptionsChanged()
   {
     // Live toggle of test enemy spawning from the options menu.
     var enabled = Bootstrap.Instance.Options.SpawnEnemies.Value;
-    if (enabled == _enemies.Count > 0)
+    if (enabled == _spawnDirector.Count > 0)
     {
       return;
     }
@@ -96,70 +131,22 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   }
 
   public void SetEnemiesEnabled(bool enabled)
-  {
-    Bootstrap.Instance.Options.SetSpawnEnemies(enabled);
-  }
+    => Bootstrap.Instance.Options.SetSpawnEnemies(enabled);
 
-  /// <summary>Spawns test enemies at every "enemy_spawn" marker of the level.</summary>
+  /// <summary>Spawns enemies at every "enemy_spawn" marker of the current level.</summary>
   public void SpawnEnemies()
   {
-    ClearEnemies();
-
-    if (!Bootstrap.Instance.Options.SpawnEnemies.Value || _level is null)
+    if (_level is null)
     {
+      _spawnDirector.Clear();
       return;
     }
 
-    var scene = GD.Load<PackedScene>(ENEMY_SCENE_PATH);
-    if (scene is null)
-    {
-      Bootstrap.Instance.Logger.Error($"Сцена врага не найдена: {ENEMY_SCENE_PATH}");
-      return;
-    }
-
-    var markers = GetTree()
-      .GetNodesInGroup("enemy_spawn")
-      .OfType<Marker3D>()
-      .Where(marker => _level.IsAncestorOf(marker) || marker == _level);
-
-    foreach (var marker in markers)
-    {
-      try
-      {
-        var enemy = scene.Instantiate<Enemy>();
-        enemy.Name = $"Enemy_{_enemies.Count + 1}";
-        AddChild(enemy);
-        enemy.GlobalPosition = marker.GlobalPosition;
-        _enemies.Add(enemy);
-      }
-      catch (System.Exception exception)
-      {
-        // One broken marker must not abort the level load.
-        Bootstrap.Instance.Logger.Error(exception, "Не удалось заспавнить врага.");
-      }
-    }
-
-    if (_enemies.Count > 0)
-    {
-      Bootstrap.Instance.Logger.Log($"Заспавнено врагов: {_enemies.Count}.");
-    }
+    _spawnDirector.Enabled = Bootstrap.Instance.Options.SpawnEnemies.Value;
+    _spawnDirector.SpawnInto(_level);
   }
 
-  public void ClearEnemies()
-  {
-    foreach (var enemy in _enemies)
-    {
-      if (enemy is null || !IsInstanceValid(enemy))
-      {
-        continue;
-      }
-
-      RemoveChild(enemy);
-      enemy.QueueFree();
-    }
-
-    _enemies.Clear();
-  }
+  public void ClearEnemies() => _spawnDirector.Clear();
 
   /// <summary>Loads a level by short name (e.g. <c>Level_01</c>).</summary>
   public void LoadLevel(string levelName, string? entrypoint = null)
@@ -172,17 +159,6 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     _provider.PendingSave = document;
     _provider.PendingEntrypoint = worldChunk?.Entrypoint;
     _worldRepo.Transition(worldChunk?.LevelName ?? DefaultLevel, worldChunk?.Entrypoint);
-  }
-
-  /// <summary>
-  /// Captures the current world state. The player chunk is filled by the caller
-  /// (Game) because it owns the player repository.
-  /// </summary>
-  public SaveDocument CaptureSaveData()
-  {
-    var document = new SaveDocument();
-    document.SetChunk("world", new WorldSaveChunk { LevelName = CurrentLevelName });
-    return document;
   }
 
   /// <summary>
@@ -255,8 +231,12 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
       _provider.Spawn(_level);
       DebugOutput.Log($"[DEBUG] World.TransitionLevel: spawned player into level '{levelName}', entrypoint={entrypoint ?? "null"}");
       SpawnEnemies();
+
+      // Announce the finished load so any system can react without the world
+      // knowing about it.
+      Bootstrap.Instance.Events.Publish(new GameEvents.LevelLoaded(levelName));
     }
-    catch (System.Exception exception)
+    catch (Exception exception)
     {
       // A broken level must not leave the game frozen in Loading: log it and
       // finish the transition anyway.
@@ -269,8 +249,20 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   private void NotifyTransitioned()
     => _logic.Input(new WorldLogic.Input.OnTransitioned(null));
 
-  private static string ResolveLevelPath(string levelName)
-    => levelName.StartsWith("res://", System.StringComparison.Ordinal)
-      ? levelName
-      : $"res://src/game/level/{levelName}.tscn";
+  /// <summary>Resolves a level id through the catalog, then the path convention.</summary>
+  private string ResolveLevelPath(string levelName)
+  {
+    if (levelName.StartsWith("res://", StringComparison.Ordinal))
+    {
+      return levelName;
+    }
+
+    var fromCatalog = Catalog?.ResolvePath(levelName);
+    if (!string.IsNullOrEmpty(fromCatalog))
+    {
+      return fromCatalog;
+    }
+
+    return $"{LevelCatalog.ConventionRoot}/{levelName}.tscn";
+  }
 }

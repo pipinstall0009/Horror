@@ -1,4 +1,4 @@
-﻿namespace Horror.Ui;
+namespace Horror.Ui;
 
 using System;
 using System.Collections.Generic;
@@ -215,11 +215,14 @@ public partial class OptionsMenu : Control
       ["crouch"] = "Присесть",
       ["interact"] = "Взаимодействие",
       ["flashlight"] = "Фонарь",
+      ["reload"] = "Перезарядка",
     };
 
     foreach (var action in InputBindingStore.RebindableActions)
     {
-      var label = labels[action];
+      // Fall back to the raw action name so adding a rebindable action without a
+      // translation here can never break the menu.
+      var label = labels.TryGetValue(action, out var translated) ? translated : action;
       var button = new Button
       {
         CustomMinimumSize = new Vector2(180, 40),

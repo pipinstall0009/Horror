@@ -26,7 +26,11 @@ public sealed class PlayerMovementComponent : Component
 
     if (!player.InputEnabled)
     {
-      DebugOutput.Log($"[DEBUG] PlayerMovementComponent: InputEnabled=false, skipping physics. Player pos={player.GlobalPosition}");
+      if (DebugOutput.Verbose)
+      {
+        DebugOutput.Trace($"[DEBUG] PlayerMovementComponent: InputEnabled=false, skipping physics. Player pos={player.GlobalPosition}");
+      }
+
       return;
     }
 
@@ -59,7 +63,10 @@ public sealed class PlayerMovementComponent : Component
     player.Velocity = velocity;
     player.MoveAndSlide();
 
-    DebugOutput.Log($"[DEBUG] PlayerMovement: input={input}, direction={direction}, speed={speed}, grounded={grounded}, vel={player.Velocity}");
+    if (DebugOutput.Verbose)
+    {
+      DebugOutput.Trace($"[DEBUG] PlayerMovement: input={input}, direction={direction}, speed={speed}, grounded={grounded}, vel={player.Velocity}");
+    }
 
     player.Logic.Input(new PlayerLogic.Input.OnGrounded(player.IsOnFloor()));
   }

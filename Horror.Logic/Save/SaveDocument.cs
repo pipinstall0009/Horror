@@ -65,6 +65,26 @@ public sealed class SessionSaveChunk
   public List<string> Flags { get; set; } = new();
 }
 
+/// <summary>Inventory contents.</summary>
+public sealed class InventorySaveChunk
+{
+  public List<Items.ItemStack> Items { get; set; } = new();
+}
+
+/// <summary>Objective progress.</summary>
+public sealed class ObjectiveSaveChunk
+{
+  public List<string> Active { get; set; } = new();
+  public List<string> Completed { get; set; } = new();
+}
+
+/// <summary>Weapon ammo.</summary>
+public sealed class WeaponSaveChunk
+{
+  public int Ammo { get; set; }
+  public int Reserve { get; set; }
+}
+
 /// <summary>
 /// Migrates documents written by older versions to <see cref="SaveDocument.CurrentVersion"/>.
 /// Version 1 was a flat payload (LevelName, PlayerX, ..., Health, Battery);

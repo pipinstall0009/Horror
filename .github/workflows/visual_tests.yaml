@@ -44,6 +44,15 @@ jobs:
       - name: 📦 Restore Dependencies
         run: dotnet restore
 
+      # Compile before touching Godot so a plain compiler error fails fast with a
+      # readable message, and verify the shipping configuration too (the Release
+      # build excludes test/** from the assembly).
+      - name: 🏗 Build (Debug, with tests)
+        run: dotnet build
+
+      - name: 🏗 Build (Release, tests excluded)
+        run: dotnet build -c Release
+
       - name: 💾 Add Graphics Driver Emulators Source
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list

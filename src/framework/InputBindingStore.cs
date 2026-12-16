@@ -16,7 +16,7 @@ public sealed class InputBindingStore
   public static readonly string[] RebindableActions =
   {
     "move_forward", "move_back", "move_left", "move_right",
-    "jump", "sprint", "crouch", "interact", "flashlight",
+    "jump", "sprint", "crouch", "interact", "flashlight", "reload",
   };
 
   private readonly GameLogger _logger;
@@ -136,6 +136,7 @@ public sealed class InputBindingStore
       ["crouch"] = Key.Ctrl,
       ["interact"] = Key.E,
       ["flashlight"] = Key.F,
+      ["reload"] = Key.R,
     };
 
     if (defaults.TryGetValue(action, out var key))

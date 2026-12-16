@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemCatalog" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/game/items/ItemCatalog.cs" id="1_catalog"]
+[ext_resource type="Script" path="res://src/game/items/ItemDefinition.cs" id="2_item"]
+
+[sub_resource type="Resource" id="ItemDefinition_battery"]
+script = ExtResource("2_item")
+Id = "battery"
+DisplayName = "Батарейка"
+Description = "Заряжает фонарь."
+MaxStack = 4
+
+[sub_resource type="Resource" id="ItemDefinition_keycard"]
+script = ExtResource("2_item")
+Id = "keycard"
+DisplayName = "Ключ-карта"
+Description = "Открывает служебную дверь."
+MaxStack = 1
+
+[resource]
+script = ExtResource("1_catalog")
+Items = Array[ItemDefinition]([SubResource("ItemDefinition_battery"), SubResource("ItemDefinition_keycard")])

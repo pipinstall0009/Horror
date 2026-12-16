@@ -1,0 +1,33 @@
+@startuml WeaponLogic
+state "WeaponLogic State" as Horror_Logic_Combat_WeaponLogic_State {
+  state "Idle" as Horror_Logic_Combat_WeaponLogic_State_Idle
+  state "Cooldown" as Horror_Logic_Combat_WeaponLogic_State_Cooldown
+  state "Reloading" as Horror_Logic_Combat_WeaponLogic_State_Reloading
+  state "Empty" as Horror_Logic_Combat_WeaponLogic_State_Empty
+}
+
+Horror_Logic_Combat_WeaponLogic_State --> Horror_Logic_Combat_WeaponLogic_State : Reload
+Horror_Logic_Combat_WeaponLogic_State --> Horror_Logic_Combat_WeaponLogic_State : Tick
+Horror_Logic_Combat_WeaponLogic_State --> Horror_Logic_Combat_WeaponLogic_State : TriggerDown
+Horror_Logic_Combat_WeaponLogic_State_Cooldown --> Horror_Logic_Combat_WeaponLogic_State_Cooldown : Tick
+Horror_Logic_Combat_WeaponLogic_State_Cooldown --> Horror_Logic_Combat_WeaponLogic_State_Idle : Tick
+Horror_Logic_Combat_WeaponLogic_State_Cooldown --> Horror_Logic_Combat_WeaponLogic_State_Reloading : Reload
+Horror_Logic_Combat_WeaponLogic_State_Empty --> Horror_Logic_Combat_WeaponLogic_State_Empty : Tick
+Horror_Logic_Combat_WeaponLogic_State_Empty --> Horror_Logic_Combat_WeaponLogic_State_Empty : TriggerDown
+Horror_Logic_Combat_WeaponLogic_State_Empty --> Horror_Logic_Combat_WeaponLogic_State_Idle : Tick
+Horror_Logic_Combat_WeaponLogic_State_Empty --> Horror_Logic_Combat_WeaponLogic_State_Reloading : Reload
+Horror_Logic_Combat_WeaponLogic_State_Idle --> Horror_Logic_Combat_WeaponLogic_State_Cooldown : TriggerDown
+Horror_Logic_Combat_WeaponLogic_State_Idle --> Horror_Logic_Combat_WeaponLogic_State_Empty : TriggerDown
+Horror_Logic_Combat_WeaponLogic_State_Idle --> Horror_Logic_Combat_WeaponLogic_State_Reloading : Reload
+Horror_Logic_Combat_WeaponLogic_State_Reloading --> Horror_Logic_Combat_WeaponLogic_State_Idle : Tick
+Horror_Logic_Combat_WeaponLogic_State_Reloading --> Horror_Logic_Combat_WeaponLogic_State_Reloading : Tick
+
+Horror_Logic_Combat_WeaponLogic_State_Cooldown : OnReload → ReloadStarted
+Horror_Logic_Combat_WeaponLogic_State_Empty : OnEnter → DryFire
+Horror_Logic_Combat_WeaponLogic_State_Empty : OnReload → ReloadStarted
+Horror_Logic_Combat_WeaponLogic_State_Idle : OnReload → ReloadStarted
+Horror_Logic_Combat_WeaponLogic_State_Idle : OnTriggerDown → DryFire, Fire
+Horror_Logic_Combat_WeaponLogic_State_Reloading : OnTick → ReloadFinished
+
+[*] --> Horror_Logic_Combat_WeaponLogic_State_Idle
+@enduml

@@ -2,39 +2,106 @@ namespace Horror.Framework;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>
-/// Scene-scoped service registry. Services are registered by nodes that enter
-/// the tree and are cleared whenever the active scene changes, which prevents
-/// stale references between levels.
+/// Scoped service registry used by the framework and by scene-scoped systems.
+/// <para>
+/// Two scopes exist:
+/// <list type="bullet">
+/// <item><b>App scope</b> — registered by <see cref="IGameModule"/>s at boot and
+/// kept for the whole process (logging, audio, saves, options…).</item>
+/// <item><b>Scene scope</b> — registered by nodes that enter the tree (repos owned
+/// by App/Game/World). Cleared automatically when the active scene changes so a
+/// stale repo can never leak into the next scene.</item>
+/// </list>
+/// </para>
+/// Dependencies can be declared with <see cref="Require{T}"/> and checked with
+/// <see cref="Validate"/> so a missing registration is reported once, by name,
+/// instead of throwing in the middle of gameplay.
 /// </summary>
-public sealed class Services
+public interface IServiceRegistry
 {
-  private readonly Dictionary<Type, object> _services = new();
+  /// <summary>Registers a service that lives for the whole application run.</summary>
+  void RegisterApp<T>(T service) where T : class;
 
-  public void Register<T>(T service) where T : class
-    => _services[typeof(T)] = service;
+  /// <summary>Registers a service owned by the current scene.</summary>
+  void RegisterScene<T>(T service) where T : class;
 
-  public void Unregister<T>() where T : class
-    => _services.Remove(typeof(T));
+  /// <summary>Back-compat alias for <see cref="RegisterScene{T}"/>.</summary>
+  void Register<T>(T service) where T : class;
+
+  void UnregisterScene<T>() where T : class;
+
+  /// <summary>Resolves from the scene scope, then the app scope.</summary>
+  T Get<T>() where T : class;
+
+  /// <summary>Resolves from the scene scope, then the app scope.</summary>
+  bool TryGet<T>(out T? service) where T : class;
+
+  /// <summary>Resolves strictly from the app scope.</summary>
+  T GetApp<T>() where T : class;
+
+  bool Contains<T>() where T : class;
+
+  /// <summary>Declares a dependency that must be present before the scene runs.</summary>
+  void Require<T>() where T : class;
+
+  void ClearScene();
+
+  void ClearAll();
+
+  /// <summary>Names of every required service that is currently missing.</summary>
+  IReadOnlyList<string> Validate();
+
+  IEnumerable<Type> RegisteredTypes { get; }
+}
+
+public sealed class Services : IServiceRegistry
+{
+  private readonly Dictionary<Type, object> _app = new();
+  private readonly Dictionary<Type, object> _scene = new();
+  private readonly HashSet<Type> _required = new();
+
+  public void RegisterApp<T>(T service) where T : class
+  {
+    ArgumentNullException.ThrowIfNull(service);
+    _app[typeof(T)] = service;
+  }
+
+  public void RegisterScene<T>(T service) where T : class
+  {
+    ArgumentNullException.ThrowIfNull(service);
+    _scene[typeof(T)] = service;
+  }
+
+  public void Register<T>(T service) where T : class => RegisterScene(service);
+
+  public void UnregisterScene<T>() where T : class => _scene.Remove(typeof(T));
 
   public T Get<T>() where T : class
   {
-    if (_services.TryGetValue(typeof(T), out var service))
+    if (TryGet<T>(out var service))
     {
-      return (T)service;
+      return service!;
     }
 
     throw new InvalidOperationException(
-      $"Service '{typeof(T).Name}' is not registered for the current scene."
+      $"Сервис '{typeof(T).Name}' не зарегистрирован (ни в области сцены, ни в области приложения)."
     );
   }
 
   public bool TryGet<T>(out T? service) where T : class
   {
-    if (_services.TryGetValue(typeof(T), out var found))
+    if (_scene.TryGetValue(typeof(T), out var sceneService))
     {
-      service = (T)found;
+      service = (T)sceneService;
+      return true;
+    }
+
+    if (_app.TryGetValue(typeof(T), out var appService))
+    {
+      service = (T)appService;
       return true;
     }
 
@@ -42,5 +109,37 @@ public sealed class Services
     return false;
   }
 
-  public void Clear() => _services.Clear();
+  public T GetApp<T>() where T : class
+  {
+    if (_app.TryGetValue(typeof(T), out var service))
+    {
+      return (T)service;
+    }
+
+    throw new InvalidOperationException(
+      $"Сервис приложения '{typeof(T).Name}' не зарегистрирован."
+    );
+  }
+
+  public bool Contains<T>() where T : class => TryGet<T>(out _);
+
+  public void Require<T>() where T : class => _required.Add(typeof(T));
+
+  public void ClearScene() => _scene.Clear();
+
+  public void ClearAll()
+  {
+    _app.Clear();
+    _scene.Clear();
+    _required.Clear();
+  }
+
+  public IReadOnlyList<string> Validate()
+    => _required
+      .Where(type => !_scene.ContainsKey(type) && !_app.ContainsKey(type))
+      .Select(type => type.Name)
+      .OrderBy(name => name, StringComparer.Ordinal)
+      .ToList();
+
+  public IEnumerable<Type> RegisteredTypes => _app.Keys.Concat(_scene.Keys);
 }

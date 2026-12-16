@@ -3,7 +3,11 @@ namespace Horror.Gameplay;
 using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
+using Horror.Gameplay.Combat;
 using Horror.Gameplay.Components;
+using Horror.Gameplay.Interaction;
+using Horror.Gameplay.Weapons;
+using Horror.Logic.Events;
 using Horror.Logic.Game;
 using Horror.Logic.Player;
 
@@ -11,8 +15,10 @@ using Horror.Logic.Player;
 /// First-person player: a thin Godot shell around <see cref="PlayerLogic"/>.
 /// Movement and mouse look live in components (see
 /// <see cref="PlayerMovementComponent"/> and <see cref="MouseLookComponent"/>).
+/// Damage arrives through <see cref="IDamageable"/> and is forwarded to the
+/// player repository, which keeps the logic block in charge of death.
 /// </summary>
-public partial class Player : CharacterBody3D, IStateInfo
+public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 {
   [Export] public float WalkSpeed { get; set; } = 3.4f;
   [Export] public float JumpVelocity { get; set; } = 4.6f;
@@ -62,6 +68,7 @@ public partial class Player : CharacterBody3D, IStateInfo
 
     Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
     Yaw = Rotation.Y;
+    Repo.OutOfHealth += OnOutOfHealth;
 
     _binding = Logic.Bind();
     _binding
@@ -83,6 +90,8 @@ public partial class Player : CharacterBody3D, IStateInfo
     _ = new PlayerMovementComponent(this);
     _ = new MouseLookComponent(this);
     _ = new CameraEffectsComponent(this);
+    _ = new InteractionComponent(this);
+    _ = new WeaponComponent(this);
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());
@@ -94,7 +103,11 @@ public partial class Player : CharacterBody3D, IStateInfo
   {
     if (Camera is null || !InputEnabled)
     {
-      DebugOutput.Log($"[DEBUG] Player._PhysicsProcess: InputEnabled={InputEnabled}, skipping. Pos={GlobalPosition}");
+      if (Camera is not null && DebugOutput.Verbose)
+      {
+        DebugOutput.Trace($"[DEBUG] Player._PhysicsProcess: InputEnabled={InputEnabled}, skipping. Pos={GlobalPosition}");
+      }
+
       return;
     }
 
@@ -115,7 +128,11 @@ public partial class Player : CharacterBody3D, IStateInfo
   {
     if (!InputEnabled)
     {
-      DebugOutput.Log($"[DEBUG] Player._UnhandledInput: InputEnabled=false, skipping. Event={@event}");
+      if (DebugOutput.Verbose)
+      {
+        DebugOutput.Trace($"[DEBUG] Player._UnhandledInput: InputEnabled=false, skipping. Event={@event}");
+      }
+
       return;
     }
 
@@ -128,16 +145,42 @@ public partial class Player : CharacterBody3D, IStateInfo
 
   public override void _ExitTree()
   {
+    if (Repo is not null)
+    {
+      Repo.OutOfHealth -= OnOutOfHealth;
+    }
+
     Logic.Stop();
     _binding.Dispose();
   }
+
+  public bool IsAlive => Repo is not null && Repo.Health.Value > 0;
+
+  /// <summary>Applies incoming damage and announces it on the event bus.</summary>
+  public void ApplyDamage(in DamageInfo info)
+  {
+    if (Repo is null || !IsAlive)
+    {
+      return;
+    }
+
+    Repo.Damage(info.Amount);
+    Bootstrap.Instance.Events.Publish(
+      new GameEvents.PlayerDamaged(info.Amount, Repo.Health.Value, info.Source));
+  }
+
+  private void OnOutOfHealth()
+    => Bootstrap.Instance.Events.Publish(new GameEvents.PlayerDied());
 
   private void ReadInput()
   {
     var direction = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
     MoveInput = direction;
 
-    DebugOutput.Log($"[DEBUG] Player.ReadInput: direction={direction}");
+    if (DebugOutput.Verbose)
+    {
+      DebugOutput.Trace($"[DEBUG] Player.ReadInput: direction={direction}");
+    }
 
     Logic.Input(new PlayerLogic.Input.Move(direction.X, direction.Y));
     Logic.Input(new PlayerLogic.Input.Sprint(Input.IsActionPressed("sprint")));

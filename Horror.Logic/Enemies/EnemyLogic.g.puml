@@ -1,0 +1,54 @@
+@startuml EnemyLogic
+state "EnemyLogic State" as Horror_Logic_Enemies_EnemyLogic_State {
+  state "Alive" as Horror_Logic_Enemies_EnemyLogic_State_Alive {
+    state "Alert" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert
+    state "Attack" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack
+    state "Chase" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase
+    state "Idle" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle
+    state "Search" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Search
+  }
+  state "Dead" as Horror_Logic_Enemies_EnemyLogic_State_Dead
+}
+
+Horror_Logic_Enemies_EnemyLogic_State --> Horror_Logic_Enemies_EnemyLogic_State : OnDied
+Horror_Logic_Enemies_EnemyLogic_State --> Horror_Logic_Enemies_EnemyLogic_State_Dead : OnDied
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Aggro
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : PatrolTarget
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Aggro
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : Aggro
+Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : PatrolTarget
+Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : Tick
+
+Horror_Logic_Enemies_EnemyLogic_State_Alive : OnPatrolTarget → MoveTo
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert : OnEnter → Alerted, FaceTo, Stop
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : OnEnter → Stop
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : OnPerception → FaceTo
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : OnTick → Attack
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : OnPerception → FaceTo, MoveTo
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : OnEnter → RequestPatrolTarget, Stop
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : OnTick → RequestPatrolTarget
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : OnEnter → LostPlayer
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : OnTick → MoveTo, RequestPatrolTarget, Stop
+Horror_Logic_Enemies_EnemyLogic_State_Dead : OnEnter → Died, Stop
+
+[*] --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle
+@enduml

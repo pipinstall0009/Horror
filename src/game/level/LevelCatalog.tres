@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelCatalog" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/game/level/LevelCatalog.cs" id="1_catalog"]
+[ext_resource type="Script" path="res://src/game/level/LevelDefinition.cs" id="2_definition"]
+
+[sub_resource type="Resource" id="LevelDefinition_level_01"]
+script = ExtResource("2_definition")
+Id = "Level_01"
+ScenePath = "res://src/game/level/Level_01.tscn"
+DisplayName = "Заброшенный корпус"
+
+[resource]
+script = ExtResource("1_catalog")
+Levels = Array[LevelDefinition]([SubResource("LevelDefinition_level_01")])
+DefaultLevelId = "Level_01"

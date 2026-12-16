@@ -30,7 +30,11 @@ public sealed class MouseLookComponent : Component
 
     if (Godot.Input.MouseMode != Godot.Input.MouseModeEnum.Captured)
     {
-      DebugOutput.Log($"[DEBUG] MouseLookComponent: MouseMode={Godot.Input.MouseMode}, not captured, skipping");
+      if (DebugOutput.Verbose)
+      {
+        DebugOutput.Trace($"[DEBUG] MouseLookComponent: MouseMode={Godot.Input.MouseMode}, not captured, skipping");
+      }
+
       return;
     }
 
@@ -48,6 +52,9 @@ public sealed class MouseLookComponent : Component
     _player.Rotation = new Vector3(0f, _player.Yaw, 0f);
     _player.Head.Rotation = new Vector3(_player.Pitch, 0f, 0f);
 
-    DebugOutput.Log($"[DEBUG] MouseLook: yaw={_player.Yaw}, pitch={_player.Pitch}");
+    if (DebugOutput.Verbose)
+    {
+      DebugOutput.Trace($"[DEBUG] MouseLook: yaw={_player.Yaw}, pitch={_player.Pitch}");
+    }
   }
 }
