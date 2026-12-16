@@ -166,7 +166,6 @@ public partial class OptionsMenu : Control
   private ScrollContainer BuildVideoTab()
   {
     var box = Ui.VBox(12);
-    box.Name = "Видео";
 
     _fovSlider = SliderRow(box, "Угол обзора", 60, 110, 1, _options.FieldOfView.Value,
       value => _options.SetFieldOfView((float)value));
@@ -177,13 +176,12 @@ public partial class OptionsMenu : Control
     _showFpsCheck = ToggleRow(box, "Показывать FPS", _options.ShowFps.Value,
       value => _options.SetShowFps(value));
 
-    return WrapScroll(box);
+    return WrapScroll(box, "Видео");
   }
 
   private ScrollContainer BuildAudioTab()
   {
     var box = Ui.VBox(12);
-    box.Name = "Аудио";
 
     _masterSlider = SliderRow(box, "Общая громкость", 0, 1, 0.01, _options.MasterVolume.Value,
       value => _options.SetMasterVolume((float)value));
@@ -192,13 +190,12 @@ public partial class OptionsMenu : Control
     _sfxSlider = SliderRow(box, "Громкость эффектов", 0, 1, 0.01, _options.SfxVolume.Value,
       value => _options.SetSfxVolume((float)value));
 
-    return WrapScroll(box);
+    return WrapScroll(box, "Аудио");
   }
 
   private ScrollContainer BuildControlsTab()
   {
     var box = Ui.VBox(12);
-    box.Name = "Управление";
 
     _sensitivitySlider = SliderRow(box, "Чувствительность мыши", 0.2, 3, 0.05,
       _options.MouseSensitivity.Value, value => _options.SetMouseSensitivity((float)value));
@@ -257,13 +254,12 @@ public partial class OptionsMenu : Control
     }, 16));
     box.AddChild(resetRow);
 
-    return WrapScroll(box);
+    return WrapScroll(box, "Управление");
   }
 
   private ScrollContainer BuildGameplayTab()
   {
     var box = Ui.VBox(12);
-    box.Name = "Геймплей";
 
     var difficultyRow = new HBoxContainer();
     difficultyRow.AddThemeConstantOverride("separation", 16);
@@ -288,14 +284,19 @@ public partial class OptionsMenu : Control
     _spawnEnemiesCheck = ToggleRow(box, "Спавн врагов (тест)", _options.SpawnEnemies.Value,
       value => _options.SetSpawnEnemies(value));
 
-    return WrapScroll(box);
+    return WrapScroll(box, "Геймплей");
   }
 
-  private static ScrollContainer WrapScroll(Control content)
+  /// <summary>
+  /// Wraps a tab's content in a scroll container. The container's node name is
+  /// used as the tab title, so it must be the human readable label.
+  /// </summary>
+  private static ScrollContainer WrapScroll(Control content, string title)
   {
     content.SizeFlagsHorizontal = SizeFlags.ExpandFill;
     var scroll = new ScrollContainer
     {
+      Name = title,
       HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
       VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
     };
