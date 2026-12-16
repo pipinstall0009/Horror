@@ -150,6 +150,10 @@ and registering it — `Game.CaptureDocument`/`RestoreFromDocument` no longer ex
 and nothing else changes. Chunk ids and the document version are unchanged, so
 saves written before this refactor still load (v1 legacy files are upgraded).
 
+The `weapon` chunk stores the whole loadout: the current slot plus ammo per slot
+(`WeaponSlotSaveChunk`). The old single-weapon fields are still written and read,
+so a save from before the combat system loads with its weapon and ammo intact.
+
 ## Content catalogs
 
 Content is data. `ContentModule` loads these and registers them app-scoped:
@@ -159,7 +163,11 @@ Content is data. `ContentModule` loads these and registers them app-scoped:
 | `LevelCatalog` | `src/game/level/LevelCatalog.tres` | `World.ResolveLevelPath` |
 | `ItemCatalog` | `src/game/items/ItemCatalog.tres` | `PickupItem`, `Hud` |
 | `ObjectiveCatalog` | `src/game/objectives/ObjectiveCatalog.tres` | `Game.InstallObjectives` |
-| `WeaponDefinition` | `src/game/weapons/WeaponDefinition.tres` | `WeaponComponent` |
+| `WeaponCatalog` | `src/game/weapons/WeaponCatalog.tres` | `ContentModule`, `WeaponComponent` |
+
+`WeaponCatalog` is the player's loadout: an ordered list of `WeaponDefinition`s
+(a firearm profile plus its melee profile) and the bare-hands `MeleeDefinition`
+used as a fallback. Adding a weapon is a `.tres` and one array entry.
 
 `World` also accepts a `LevelCatalog` export and falls back to the
 `res://src/game/level/<id>.tscn` convention, so old level ids keep working.
@@ -168,14 +176,49 @@ Enemies are spawned by `SpawnDirector` from `enemy_spawn` markers; a marker may
 carry `enemy_type` metadata to select a kind from `IEnemyFactory`, which defaults
 to the scene exported on `World`.
 
+## Combat
+
+One system covers firearms and hand-to-hand, split along the usual line:
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `WeaponStats`, `MeleeStats` | `Horror.Logic/Combat/CombatTypes.cs` | All tuning: fire mode, spread, falloff, damage, combo, guard. |
+| `Ballistics` | `Horror.Logic/Combat/Ballistics.cs` | The maths: spread and bloom, damage falloff, hit-zone multipliers, combo damage, knockback impulse. |
+| `CombatRules` | `Horror.Logic/Combat/CombatRules.cs` | What an incoming hit does through a guard (block, parry, stamina). |
+| `CombatLogic` | `Horror.Logic/Combat/CombatLogic*.cs` | States: `Idle`, `Firing`, `Reloading`, `Blocking`, `Staggered`, `Dead`, `Meleeing.Windup`/`Recovery`. |
+| `CombatRepo` | `Horror.Logic/Combat/CombatRepo.cs` | Slots and per-slot ammo, bloom, stance. Registered by `Game`. |
+| `WeaponComponent` | `src/game/weapons/WeaponComponent.cs` | The driver: reads input, feeds `CombatLogic`, fires `HitscanResolver`, drives viewmodel and events. |
+| `HitscanResolver` | `src/game/combat/HitscanResolver.cs` | Traces pellets, sweeps melee arcs, applies the numbers `Ballistics` produced. |
+| `Hitbox` | `src/game/combat/Hitbox.cs` | One hit zone (`Body`/`Head`/`Limbs`) on a damageable body. |
+| `ImpactEffects`, `WeaponView` | `src/game/combat/` | Pooled flashes, marks, tracers and blood; the procedural viewmodel. |
+
+Rules that matter when extending it:
+
+* **Bullets resolve against hitboxes, not the body capsule.** `HitMask` is
+  `1 (World) | 32 (layer 6, hitbox)`. Give a damageable scene `Hitbox` areas on
+  layer 6; a scene without any gets a body hitbox added by `Enemy.EnsureHitboxes`,
+  so custom enemies are hurtable out of the box.
+* **One input stream drives the fight**: `CombatLogic.Input.Tick(delta,
+  triggerHeld, stamina)` plus discrete inputs (`LightAttack`, `HeavyAttack`,
+  `Reload`, `Aim`, `Block`, `EquipSlot`, `Stagger`, `Die`). Nothing reads input
+  more than once, so combat is deterministic and testable without the engine.
+* **One button, two meanings**: `secondary` aims with a firearm and raises the
+  guard with a melee slot (a parry when it is raised in time). `melee`/`heavy`
+  swing the current slot's melee profile; mashing light attacks chains the combo.
+* **Every weapon carries a melee profile**, so a rifle butt or a pistol whip is
+  the same system with different numbers.
+* Combat talks through `IEventBus`: `ShotFired`, `HitLanded`, `EnemyDied`,
+  `PlayerDamaged`, `WeaponChanged`, `ReloadStarted`, `ReloadFinished`. The HUD
+  listens to those and never polls the weapon.
+
 ## Gameplay systems and where they live
 
 | System | Logic | Repository / service | Shell |
 | --- | --- | --- | --- |
 | Player locomotion | `PlayerLogic` | `IPlayerRepo` | `Player` + components |
 | Enemy AI | `EnemyLogic` (Idle → Alert → Chase → Search → Attack → Dead) | `IEnemyRepo` | `Enemy` |
-| Damage | — | `IDamageable`, `DamageInfo` | `Player`, `Enemy` |
-| Weapon | `WeaponLogic` (Idle → Cooldown → Reloading → Empty) | `IWeaponRepo` | `WeaponComponent` |
+| Damage | — | `IDamageable`, `DamageInfo` | `Player`, `Enemy`, `Hitbox` |
+| Combat | `CombatLogic`, `Ballistics`, `CombatRules` | `ICombatRepo`, `IWeaponRepo` | `WeaponComponent`, `HitscanResolver`, `WeaponView` |
 | Interaction | — | `IInteractionRepo` | `InteractionComponent`, `IInteractable` |
 | Inventory | — | `IInventoryRepo` | `PickupItem`, `Hud` |
 | Objectives / flags | — | `IObjectiveRepo`, `ISessionFlags` | `Hud`, `SimpleInteractable` |

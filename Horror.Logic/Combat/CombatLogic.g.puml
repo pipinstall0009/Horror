@@ -1,0 +1,44 @@
+@startuml CombatLogic
+state "CombatLogic State" as Horror_Logic_Combat_CombatLogic_State {
+  state "Idle" as Horror_Logic_Combat_CombatLogic_State_Idle
+  state "Firing" as Horror_Logic_Combat_CombatLogic_State_Firing
+  state "Reloading" as Horror_Logic_Combat_CombatLogic_State_Reloading
+  state "Blocking" as Horror_Logic_Combat_CombatLogic_State_Blocking
+  state "Staggered" as Horror_Logic_Combat_CombatLogic_State_Staggered
+  state "Dead" as Horror_Logic_Combat_CombatLogic_State_Dead
+  state "Meleeing" as Horror_Logic_Combat_CombatLogic_State_Meleeing {
+    state "Windup" as Horror_Logic_Combat_CombatLogic_State_Meleeing_Windup
+    state "Recovery" as Horror_Logic_Combat_CombatLogic_State_Meleeing_Recovery
+  }
+}
+
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : Aim
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : Die
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : Equipped
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : HeavyAttack
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : LightAttack
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : Reload
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State : Stagger
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State_Dead : Die
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State_Idle : Equipped
+Horror_Logic_Combat_CombatLogic_State --> Horror_Logic_Combat_CombatLogic_State_Staggered : Stagger
+Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Blocking : Aim
+Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Blocking : Block
+Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Idle : Aim
+Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Idle : Block
+Horror_Logic_Combat_CombatLogic_State_Meleeing_Recovery --> Horror_Logic_Combat_CombatLogic_State_Meleeing_Recovery : LightAttack
+Horror_Logic_Combat_CombatLogic_State_Reloading --> Horror_Logic_Combat_CombatLogic_State_Reloading : Reload
+
+Horror_Logic_Combat_CombatLogic_State : OnEquipped → WeaponEquipped
+Horror_Logic_Combat_CombatLogic_State : StartMelee() → MeleeStarted, StaminaDenied
+Horror_Logic_Combat_CombatLogic_State : TryFire() → DryFire, Fire
+Horror_Logic_Combat_CombatLogic_State_Blocking : OnEnter → BlockChanged
+Horror_Logic_Combat_CombatLogic_State_Blocking : OnExit → BlockChanged
+Horror_Logic_Combat_CombatLogic_State_Dead : OnEnter → Died
+Horror_Logic_Combat_CombatLogic_State_Meleeing : Land() → MeleeSwing, StaminaSpent
+Horror_Logic_Combat_CombatLogic_State_Reloading : OnEnter → ReloadStarted
+Horror_Logic_Combat_CombatLogic_State_Reloading : OnTick() → ReloadFinished
+Horror_Logic_Combat_CombatLogic_State_Staggered : OnEnter → Staggered
+
+[*] --> Horror_Logic_Combat_CombatLogic_State_Idle
+@enduml

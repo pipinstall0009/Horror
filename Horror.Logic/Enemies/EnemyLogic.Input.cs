@@ -18,5 +18,11 @@ public partial class EnemyLogic
 
     /// <summary>Health reached zero in the repository.</summary>
     public readonly record struct OnDied;
+
+    /// <summary>
+    /// The enemy was hit hard enough to be knocked about: it stops acting for the
+    /// given time. Heavy attacks and point-blank shots send this.
+    /// </summary>
+    public readonly record struct Stagger(double Seconds);
   }
 }

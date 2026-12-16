@@ -78,11 +78,30 @@ public sealed class ObjectiveSaveChunk
   public List<string> Completed { get; set; } = new();
 }
 
-/// <summary>Weapon ammo.</summary>
-public sealed class WeaponSaveChunk
+/// <summary>Ammo of one carried weapon.</summary>
+public sealed class WeaponSlotSaveChunk
 {
+  public string Id { get; set; } = string.Empty;
   public int Ammo { get; set; }
   public int Reserve { get; set; }
+}
+
+/// <summary>Weapon loadout state: which weapon is equipped and its ammo.</summary>
+public sealed class WeaponSaveChunk
+{
+  /// <summary>
+  /// Ammo of the equipped weapon. Kept for saves written before the player could
+  /// carry several weapons; those are folded into the matching slot on load.
+  /// </summary>
+  public int Ammo { get; set; }
+
+  public int Reserve { get; set; }
+
+  /// <summary>Id of the equipped weapon.</summary>
+  public string? CurrentId { get; set; }
+
+  /// <summary>Ammo of every carried weapon.</summary>
+  public List<WeaponSlotSaveChunk> Slots { get; set; } = new();
 }
 
 /// <summary>

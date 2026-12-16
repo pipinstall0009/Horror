@@ -17,6 +17,7 @@ public sealed class InputBindingStore
   {
     "move_forward", "move_back", "move_left", "move_right",
     "jump", "sprint", "crouch", "interact", "flashlight", "reload",
+    "melee", "heavy", "weapon_next",
   };
 
   private readonly GameLogger _logger;
@@ -137,6 +138,9 @@ public sealed class InputBindingStore
       ["interact"] = Key.E,
       ["flashlight"] = Key.F,
       ["reload"] = Key.R,
+      ["melee"] = Key.V,
+      ["heavy"] = Key.G,
+      ["weapon_next"] = Key.Q,
     };
 
     if (defaults.TryGetValue(action, out var key))

@@ -15,6 +15,12 @@ public sealed class AudioManager : IDisposable
   private const string MUSIC_ROOT = "res://assets/audio/music";
   private const string SFX_ROOT = "res://assets/audio/sfx";
 
+  /// <summary>
+  /// Formats a sound file may use. Content can be dropped in as .wav, .ogg or
+  /// .mp3 without touching code; the first one that exists wins.
+  /// </summary>
+  private static readonly string[] SoundExtensions = { "wav", "ogg", "mp3" };
+
   private readonly Node _host;
   private readonly GameLogger _logger;
   private readonly IAudioRepo _audioRepo;
@@ -56,7 +62,7 @@ public sealed class AudioManager : IDisposable
 
   public void PlayMusic(string trackName, float fadeSeconds = 1f)
   {
-    var stream = LoadStream($"{MUSIC_ROOT}/{trackName}", "ogg");
+    var stream = LoadStream($"{MUSIC_ROOT}/{trackName}");
     if (stream is null)
     {
       return;
@@ -106,7 +112,7 @@ public sealed class AudioManager : IDisposable
 
   public void PlaySfx(string soundName, float volumeDb = 0f)
   {
-    var stream = LoadStream($"{SFX_ROOT}/{soundName}", "wav");
+    var stream = LoadStream($"{SFX_ROOT}/{soundName}");
     if (stream is null)
     {
       return;
@@ -119,31 +125,44 @@ public sealed class AudioManager : IDisposable
     player.Play();
   }
 
-  private AudioStream? LoadStream(string path, string extension)
+  /// <summary>
+  /// Loads a sound by name, trying every supported format. A name that exists in
+  /// no format is reported once and then ignored, so missing content never breaks
+  /// gameplay.
+  /// </summary>
+  private AudioStream? LoadStream(string path)
   {
-    var fullPath = path.EndsWith($".{extension}", StringComparison.OrdinalIgnoreCase)
-      ? path
-      : $"{path}.{extension}";
-
-    if (_cache.TryGetValue(fullPath, out var cached))
+    foreach (var extension in SoundExtensions)
     {
-      return cached;
-    }
+      var fullPath = $"{path}.{extension}";
 
-    if (!ResourceLoader.Exists(fullPath))
-    {
-      if (_missing.Add(fullPath))
+      if (_cache.TryGetValue(fullPath, out var cached))
       {
-        _logger.Warn($"Аудиофайл не найден: {fullPath}");
+        if (cached is not null)
+        {
+          return cached;
+        }
+
+        continue;
       }
 
-      _cache[fullPath] = null;
-      return null;
+      if (!ResourceLoader.Exists(fullPath))
+      {
+        _cache[fullPath] = null;
+        continue;
+      }
+
+      var stream = GD.Load<AudioStream>(fullPath);
+      _cache[fullPath] = stream;
+      return stream;
     }
 
-    var stream = GD.Load<AudioStream>(fullPath);
-    _cache[fullPath] = stream;
-    return stream;
+    if (_missing.Add(path))
+    {
+      _logger.Warn($"Звук не найден: {path} (.wav/.ogg/.mp3)");
+    }
+
+    return null;
   }
 
   private void SetBusVolume(string busName, float linear)

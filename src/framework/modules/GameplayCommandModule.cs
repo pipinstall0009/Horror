@@ -1,6 +1,8 @@
 namespace Horror.Framework.Modules;
 
 using Horror.Gameplay;
+using Horror.Gameplay.Combat;
+using Horror.Logic.Combat;
 using Horror.Logic.Game;
 using Horror.Logic.Player;
 using Horror.Logic.World;
@@ -76,6 +78,66 @@ public sealed class GameplayCommandModule : GameModule
       }
 
       context.Logger.Log(enable ? "Спавн врагов включён." : "Спавн врагов выключен.");
-    }, "enemies [on|off] — включить/выключить спавн тестовых врагов");
+    }, "enemies [on|off] — включить/выключить врагов в уровне");
+
+    console.RegisterCommand("weapon", args =>
+    {
+      if (!context.Services.TryGet<ICombatRepo>(out var combat) || combat is null)
+      {
+        return;
+      }
+
+      if (args.Length == 0)
+      {
+        foreach (var slot in combat.Slots)
+        {
+          var marker = slot == combat.Current ? "*" : " ";
+          context.Logger.Log(
+            $"{marker} {slot.Stats.Id} — {slot.Stats.DisplayName} ({slot.Ammo.Ammo.Value}/{slot.Ammo.Reserve.Value})"
+          );
+        }
+
+        return;
+      }
+
+      context.Logger.Log(
+        combat.Equip(args[0]) ? $"Взято оружие: {args[0]}" : $"Такого оружия нет: {args[0]}"
+      );
+    }, "weapon [id] — показать список оружия или взять оружие по id");
+
+    console.RegisterCommand("ammo", args =>
+    {
+      if (!context.Services.TryGet<ICombatRepo>(out var combat) || combat?.Current is null)
+      {
+        return;
+      }
+
+      var reserve = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 999;
+      var magazine = combat.Current.Ammo.MagazineSize.Value;
+      combat.Current.Ammo.Configure(magazine, magazine, reserve);
+      context.Logger.Log($"Патроны выданы: {magazine} + {reserve}.");
+    }, "ammo [запас] — полный магазин и запас патронов");
+
+    console.RegisterCommand("kill", _ =>
+    {
+      var tree = context.Bootstrap.GetTree();
+      if (tree is null)
+      {
+        return;
+      }
+
+      var killed = 0;
+
+      foreach (var node in tree.GetNodesInGroup("enemy"))
+      {
+        if (node is IDamageable { IsAlive: true } target)
+        {
+          target.ApplyDamage(new DamageInfo(9999, "console", Godot.Vector3.Zero));
+          killed++;
+        }
+      }
+
+      context.Logger.Log($"Убито врагов: {killed}.");
+    }, "убить всех врагов на уровне");
   }
 }

@@ -1,14 +1,51 @@
-[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/game/weapons/WeaponDefinition.cs" id="1_weapon"]
+[ext_resource type="Script" path="res://src/game/weapons/MeleeDefinition.cs" id="2_melee"]
+
+[sub_resource type="Resource" id="MeleeDefinition_pistol_whip"]
+script = ExtResource("2_melee")
+Id = "pistol_whip"
+DisplayName = "Рукоять пистолета"
+LightDamage = 12
+HeavyDamage = 26
+Range = 1.9
+ArcDegrees = 90.0
+LightWindup = 0.12
+LightRecovery = 0.26
+HeavyWindup = 0.35
+HeavyRecovery = 0.6
+ComboWindow = 0.5
+ComboSteps = 2
+ComboFinisherMultiplier = 1.5
+StaminaLight = 6.0
+StaminaHeavy = 18.0
+Knockback = 4.0
+HeavyKnockback = 9.0
 
 [resource]
 script = ExtResource("1_weapon")
 Id = "sidearm"
 DisplayName = "Пистолет"
+Mode = 1
+BurstCount = 3
 Damage = 24
 Range = 60.0
 FireInterval = 0.22
 ReloadSeconds = 1.6
 MagazineSize = 12
 ReserveAmmo = 36
+SpreadHip = 2.2
+SpreadAim = 0.5
+SpreadPerShot = 1.1
+SpreadMax = 8.0
+SpreadRecovery = 8.0
+Pellets = 1
+FalloffStart = 20.0
+MinDamageFactor = 0.45
+CriticalMultiplier = 2.6
+LimbsMultiplier = 0.75
+Recoil = 1.0
+AimFovScale = 0.72
+EquipSeconds = 0.45
+Melee = SubResource("MeleeDefinition_pistol_whip")

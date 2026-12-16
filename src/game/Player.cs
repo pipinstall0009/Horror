@@ -7,6 +7,7 @@ using Horror.Gameplay.Combat;
 using Horror.Gameplay.Components;
 using Horror.Gameplay.Interaction;
 using Horror.Gameplay.Weapons;
+using Horror.Logic.Combat;
 using Horror.Logic.Events;
 using Horror.Logic.Game;
 using Horror.Logic.Player;
@@ -42,6 +43,16 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
   public bool FlashlightOn { get; private set; }
 
   public string StateLabel { get; private set; } = nameof(PlayerLogic.State.Disabled);
+
+  /// <summary>
+  /// The components this player owns. Held as properties so systems can talk to
+  /// each other through the node that owns them instead of searching the tree.
+  /// </summary>
+  public PlayerMovementComponent? Movement { get; private set; }
+  public MouseLookComponent? Look { get; private set; }
+  public CameraEffectsComponent? CameraEffects { get; private set; }
+  public InteractionComponent? Interaction { get; private set; }
+  public WeaponComponent? Combat { get; private set; }
 
   private PlayerLogic.IBinding _binding = null!;
   private CapsuleShape3D? _capsule;
@@ -87,11 +98,11 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
     Logic.Start();
 
-    _ = new PlayerMovementComponent(this);
-    _ = new MouseLookComponent(this);
-    _ = new CameraEffectsComponent(this);
-    _ = new InteractionComponent(this);
-    _ = new WeaponComponent(this);
+    Movement = new PlayerMovementComponent(this);
+    Look = new MouseLookComponent(this);
+    CameraEffects = new CameraEffectsComponent(this);
+    Interaction = new InteractionComponent(this);
+    Combat = new WeaponComponent(this);
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());
@@ -156,7 +167,11 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 
   public bool IsAlive => Repo is not null && Repo.Health.Value > 0;
 
-  /// <summary>Applies incoming damage and announces it on the event bus.</summary>
+  /// <summary>
+  /// Applies incoming damage and announces it on the event bus. A raised guard
+  /// reduces frontal hits — and negates them outright when raised in time, which
+  /// is the parry.
+  /// </summary>
   public void ApplyDamage(in DamageInfo info)
   {
     if (Repo is null || !IsAlive)
@@ -164,9 +179,71 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
       return;
     }
 
-    Repo.Damage(info.Amount);
-    Bootstrap.Instance.Events.Publish(
-      new GameEvents.PlayerDamaged(info.Amount, Repo.Health.Value, info.Source));
+    var amount = info.Amount;
+
+    if (Bootstrap.Instance.Services.TryGet<ICombatRepo>(out var combat)
+      && combat is not null
+      && combat.Blocking.Value)
+    {
+      // The guard rule itself lives in the logic layer; the engine only supplies
+      // the facts it alone can know.
+      var result = CombatRules.Resolve(
+        amount,
+        true,
+        IsFrontal(info.Origin),
+        combat.BlockSeconds,
+        combat.Melee
+      );
+
+      amount = result.Amount;
+
+      if (result.StaminaCost > 0f)
+      {
+        Repo.DrainStamina(result.StaminaCost);
+      }
+
+      if (result.Parried)
+      {
+        Bootstrap.Instance.AudioRepo.PlaySfx("parry", -4f);
+      }
+      else if (result.Blocked)
+      {
+        Bootstrap.Instance.AudioRepo.PlaySfx("block_hit", -6f);
+      }
+    }
+
+    // A heavy blow interrupts whatever the player was doing.
+    Combat?.OnOwnerHit(info);
+
+    if (amount > 0)
+    {
+      Repo.Damage(amount);
+    }
+
+    Bootstrap.Instance.Events.Publish(new GameEvents.PlayerDamaged(
+      amount,
+      Repo.Health.Value,
+      info.Source,
+      info.Origin.X,
+      info.Origin.Z
+    ));
+  }
+
+  /// <summary>True when the blow came from the half-space the player is facing.</summary>
+  private bool IsFrontal(Vector3 origin)
+  {
+    var toAttacker = origin - GlobalPosition;
+    toAttacker.Y = 0f;
+
+    if (toAttacker.LengthSquared() < 0.0001f)
+    {
+      return true;
+    }
+
+    var forward = -GlobalTransform.Basis.Z;
+    forward.Y = 0f;
+
+    return forward.Normalized().Dot(toAttacker.Normalized()) > 0f;
   }
 
   private void OnOutOfHealth()

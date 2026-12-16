@@ -55,7 +55,13 @@ the behaviour was seen in the running game — not when the code compiles.
 Horror.Logic/        pure C# logic: logic blocks, repos, events, saves
 src/framework/       Bootstrap, modules, engine managers, component manager
 src/game/            node shells, components, interactables, content, save providers
+src/game/combat/     hitscan resolver, hitboxes, impact effects, weapon viewmodel
+src/game/weapons/    weapon/melee definitions, catalogs, the combat driver
 src/ui/              menus and HUD (repository-driven)
 test/src/            GoDotTest suites
 docs/                architecture and how-to guides
 ```
+
+Damageable scenes put `Hitbox` areas on physics layer 6 (value 32); bullets and
+melee trace layers 1 and 6 only, so zones are exact. Combat content is data: a new
+weapon or melee style is a `.tres` entry, not code.

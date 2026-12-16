@@ -43,6 +43,55 @@ public class EnemyLogicTest : TestClass
   }
 
   [Test]
+  public void HeavyHitStaggersThenResumesTheChase()
+  {
+    // The enemy is in a chase when it takes a heavy blow.
+    _logic.Input(new EnemyLogic.Input.Perception(true, 5f, 1f, 2f));
+    _logic.Input(new EnemyLogic.Input.Tick(0.5));
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Chase>();
+
+    _logic.Input(new EnemyLogic.Input.Stagger(0.3));
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Staggered>();
+
+    // While staggered it does nothing: no movement, no attack.
+    _logic.Input(new EnemyLogic.Input.Perception(true, 1f, 1f, 2f));
+    _logic.Input(new EnemyLogic.Input.Tick(0.1));
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Staggered>();
+
+    // Once the reaction is over it comes back for the player.
+    _logic.Input(new EnemyLogic.Input.Perception(true, 1f, 1f, 2f));
+    _logic.Input(new EnemyLogic.Input.Tick(0.3));
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Chase>();
+
+    _logic.Input(new EnemyLogic.Input.Perception(true, 1f, 1f, 2f));
+
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Attack>();
+  }
+
+  [Test]
+  public void StaggeredEnemyWithoutASightingGoesBackToPatrolling()
+  {
+    _logic.Input(new EnemyLogic.Input.Stagger(0.2));
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Staggered>();
+
+    _logic.Input(new EnemyLogic.Input.Tick(0.3));
+
+    _logic.Value.ShouldBeOfType<EnemyLogic.State.Alive.Idle>();
+  }
+
+  [Test]
+  public void StaggerEmitsAStopSoTheViewDropsItsMovement()
+  {
+    var stops = 0;
+    using var binding = _logic.Bind();
+    binding.Handle((in EnemyLogic.Output.Stop output) => stops++);
+
+    _logic.Input(new EnemyLogic.Input.Stagger(0.2));
+
+    stops.ShouldBeGreaterThan(0);
+  }
+
+  [Test]
   public void AlertBecomesChaseAfterBeat()
   {
     _logic.Input(new EnemyLogic.Input.Perception(true, 5f, 1f, 2f));

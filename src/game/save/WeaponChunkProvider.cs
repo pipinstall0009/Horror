@@ -1,16 +1,23 @@
 namespace Horror.Gameplay.Save;
 
+using System.Collections.Generic;
+using System.Linq;
 using Horror.Logic.Combat;
 using Horror.Logic.Save;
 
-/// <summary>Persists weapon ammo as its own save chunk.</summary>
+/// <summary>
+/// Persists the loadout: which weapon is equipped and the ammo of every carried
+/// weapon. Saves written before the player could carry more than one weapon only
+/// have the equipped weapon's ammo, which is folded into the matching slot here —
+/// the chunk id and its old fields are kept, so those saves still load.
+/// </summary>
 public sealed class WeaponChunkProvider : ISaveChunkProvider
 {
-  private readonly IWeaponRepo _weapon;
+  private readonly ICombatRepo _combat;
 
-  public WeaponChunkProvider(IWeaponRepo weapon)
+  public WeaponChunkProvider(ICombatRepo combat)
   {
-    _weapon = weapon;
+    _combat = combat;
   }
 
   public string ChunkId => "weapon";
@@ -18,19 +25,50 @@ public sealed class WeaponChunkProvider : ISaveChunkProvider
   public int Order => 60;
 
   public void Capture(SaveDocument document)
-    => document.SetChunk(ChunkId, new WeaponSaveChunk
+  {
+    var current = _combat.Current;
+
+    document.SetChunk(ChunkId, new WeaponSaveChunk
     {
-      Ammo = _weapon.Ammo.Value,
-      Reserve = _weapon.Reserve.Value,
+      Ammo = current?.Ammo.Ammo.Value ?? 0,
+      Reserve = current?.Ammo.Reserve.Value ?? 0,
+      CurrentId = _combat.CurrentId.Value,
+      Slots = _combat
+        .SnapshotAmmo()
+        .Select(state => new WeaponSlotSaveChunk
+        {
+          Id = state.Id,
+          Ammo = state.Ammo,
+          Reserve = state.Reserve,
+        })
+        .ToList(),
     });
+  }
 
   public void Restore(SaveDocument document)
   {
-    if (document.GetChunk<WeaponSaveChunk>(ChunkId) is { } chunk)
+    if (document.GetChunk<WeaponSaveChunk>(ChunkId) is not { } chunk)
     {
-      _weapon.Restore(chunk.Ammo, chunk.Reserve);
+      return;
     }
+
+    var slots = chunk.Slots.Count > 0
+      ? chunk.Slots.Select(state => new WeaponAmmoState(state.Id, state.Ammo, state.Reserve))
+      : LegacyAmmo(chunk);
+
+    _combat.RestoreAmmo(chunk.CurrentId ?? string.Empty, slots);
   }
 
-  public void ResetForNewGame() => _weapon.Reset();
+  public void ResetForNewGame() => _combat.Reset();
+
+  /// <summary>Ammo of the single weapon of a pre-loadout save.</summary>
+  private static IEnumerable<WeaponAmmoState> LegacyAmmo(WeaponSaveChunk chunk)
+  {
+    if (string.IsNullOrEmpty(chunk.CurrentId))
+    {
+      yield break;
+    }
+
+    yield return new WeaponAmmoState(chunk.CurrentId, chunk.Ammo, chunk.Reserve);
+  }
 }

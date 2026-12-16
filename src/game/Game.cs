@@ -39,7 +39,7 @@ public partial class Game : Node, IStateInfo
   private InventoryRepo _inventoryRepo = null!;
   private ObjectiveRepo _objectiveRepo = null!;
   private InteractionRepo _interactionRepo = null!;
-  private WeaponRepo _weaponRepo = null!;
+  private CombatRepo _combatRepo = null!;
 
   private PlayerChunkProvider _playerChunk = null!;
   private WorldChunkProvider _worldChunk = null!;
@@ -72,12 +72,12 @@ public partial class Game : Node, IStateInfo
     _interactionRepo = new InteractionRepo();
     _inventoryRepo = new InventoryRepo(Bootstrap.Instance.Events);
     _objectiveRepo = new ObjectiveRepo(Bootstrap.Instance.Events, _sessionChunk);
-    _weaponRepo = new WeaponRepo();
+    _combatRepo = new CombatRepo();
 
     services.Register<IInteractionRepo>(_interactionRepo);
     services.Register<IInventoryRepo>(_inventoryRepo);
     services.Register<IObjectiveRepo>(_objectiveRepo);
-    services.Register<IWeaponRepo>(_weaponRepo);
+    services.Register<ICombatRepo>(_combatRepo);
   }
 
   public override void _Ready()
@@ -131,7 +131,7 @@ public partial class Game : Node, IStateInfo
     _worldChunk = new WorldChunkProvider(_world);
     _inventoryChunk = new InventoryChunkProvider(_inventoryRepo);
     _objectiveChunk = new ObjectiveChunkProvider(_objectiveRepo);
-    _weaponChunk = new WeaponChunkProvider(_weaponRepo);
+    _weaponChunk = new WeaponChunkProvider(_combatRepo);
 
     _saveSystem.Register(_playerChunk);
     _saveSystem.Register(_sessionChunk);
@@ -176,7 +176,7 @@ public partial class Game : Node, IStateInfo
     _sessionChunk.ResetForNewGame();
     _inventoryRepo.Clear();
     _objectiveRepo.ResetAll();
-    _weaponRepo.Reset();
+    _combatRepo.Reset();
     _playerRepo.Reset();
   }
 
@@ -190,7 +190,7 @@ public partial class Game : Node, IStateInfo
     _interactionRepo.Dispose();
     _inventoryRepo.Dispose();
     _objectiveRepo.Dispose();
-    _weaponRepo.Dispose();
+    _combatRepo.Dispose();
     _playerRepo.Dispose();
     _gameRepo.Dispose();
   }

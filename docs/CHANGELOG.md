@@ -38,7 +38,8 @@ were missing.
   v2 saves still load.
 * **Data-driven content.** `LevelCatalog`, `ItemCatalog`, `ObjectiveCatalog`,
   `WeaponDefinition` are `.tres` resources loaded by `ContentModule`; `World` uses
-  `IEnemyFactory` + `SpawnDirector` instead of a hard-coded enemy path.
+  `IEnemyFactory` + `SpawnDirector` instead of a hard-coded enemy path. (The single
+  weapon definition later became `WeaponCatalog` — see the combat section.)
 
 ### New systems
 
@@ -72,3 +73,67 @@ were missing.
   The full suite is 81 tests, all passing.
 * `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ADD_A_SYSTEM.md`; CI now builds both
   Debug and Release before running the suite.
+
+## Combat: firearms and hand-to-hand
+
+The single-weapon hitscan of the first pass became one combat system covering
+shooting and melee, with the rules in `Horror.Logic` and thin engine shells.
+
+### Added
+
+* **`Horror.Logic/Combat/`** — `WeaponStats`/`MeleeStats` (all tuning as data),
+  `Ballistics` (spread and bloom, recovery, damage falloff, hit-zone multipliers,
+  melee combo damage, knockback impulse), `CombatRules` (block, parry, stamina),
+  `CombatRepo` (slots, per-slot ammo, bloom, stance) and `CombatLogic` (`Idle`,
+  `Firing`, `Reloading`, `Blocking`, `Staggered`, `Dead`, `Meleeing.Windup`/
+  `Recovery`). Fire modes are semi, auto and burst; a press that lands inside the
+  fire interval is remembered instead of swallowed, the last round starts a
+  reload, a melee swing cancels a reload, and attacks cost stamina.
+* **Engine layer** — `HitscanResolver` (multi-pellet spread traces and melee
+  sweeps that resolve against hitboxes), `Hitbox` (Body/Head/Limbs zones on
+  physics layer 6), `ImpactEffects` (pooled flashes, bullet marks, tracers, blood
+  and spark bursts, impact light), `WeaponView` (procedural viewmodel with sway,
+  bob, recoil, ADS, magazine drop and swing animations).
+* **Loadout content** — `WeaponCatalog.tres` holds the carried weapons. The pistol
+  (`sidearm`), a shotgun (8 pellets) and a knife ship with it, each carrying its
+  own melee profile (pistol whip, butt stroke, knife) plus a bare-hands fallback,
+  so a new weapon is a `.tres` and one array entry.
+* **Player and HUD** — guard and parry in `Player.ApplyDamage` (frontal hits
+  only), camera recoil and aim FOV, `Crosshair` (opens with bloom, shows a
+  hitmarker), weapon status widget (name, fire mode, magazine and reserve) and a
+  directional damage indicator.
+* **Input and console** — `secondary` (aim with a firearm, guard with a melee
+  slot), `melee`, `heavy`, `weapon_next`, `weapon_1..3`, rebindable from the
+  options menu; console commands `weapon`, `ammo` and `kill`.
+* **Enemy reactions** — knockback impulse, flinch squash, a `Staggered` state
+  whose length depends on where the hit landed, and head/torso/legs hitboxes.
+* **Save compatibility** — the `weapon` chunk now stores the loadout and the ammo
+  of every slot while still reading the old single-weapon fields. Chunk ids and
+  the document version are unchanged, so older saves load.
+* **Audio plumbing** — `AudioManager.LoadStream` resolves `.wav`, then `.ogg`,
+  then `.mp3`, and warns once per missing name, so sound files can be dropped into
+  `res://assets/audio/sfx/` without touching code.
+
+### Fixed while doing it (the new tests found both)
+
+* **A trigger press during the fire cooldown was swallowed**, so a semi-automatic
+  weapon dropped clicks. `Firing` now buffers the press and fires as soon as the
+  interval is over.
+* **`EnemyLogic.Input.Stagger` ignored the duration it was given**, so every
+  stagger used the default 0.55 s lockout.
+* **Melee picked the wrong zone**: a chest-height stab counted as a head hit
+  because the sweep volume also brushed the head. The zone now comes from the
+  hitbox most along the swing direction, and vulnerability only breaks a tie.
+
+### Tests and verification
+
+* New suites: `CombatLogicTest`, `BallisticsTest`, `CombatRulesTest`,
+  `CombatRepoTest`, `WeaponCatalogTest` and `CombatIntegrationTest` — the last one
+  runs against the real enemy scene and real physics (torso and head shots,
+  distance falloff, a scene without hitboxes, melee reach and arc, killing an
+  enemy). Plus enemy stagger cases. The full suite is **157 tests, 0 failures**.
+* In the running game: four enemies spawned, one alerted, the shotgun killed it
+  with a head hit, the player took damage and the death screen appeared — the
+  whole loop, not just the maths.
+* `WeaponLogic`/`IWeaponRepo` survive only as the ammo store the combat system
+  reuses; the old single-weapon state machine is superseded.

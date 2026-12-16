@@ -10,7 +10,14 @@ public static class GameEvents
   public readonly record struct LevelLoaded(string LevelName);
 
   /// <summary>Damage was dealt to the player.</summary>
-  public readonly record struct PlayerDamaged(int Amount, int HealthAfter, string Source);
+  /// <param name="OriginX">Where the hit came from, for the damage indicator.</param>
+  /// <param name="OriginZ">Where the hit came from, for the damage indicator.</param>
+  public readonly record struct PlayerDamaged(
+    int Amount,
+    int HealthAfter,
+    string Source,
+    float OriginX = 0f,
+    float OriginZ = 0f);
 
   /// <summary>The player's health reached zero.</summary>
   public readonly record struct PlayerDied;
@@ -32,4 +39,23 @@ public static class GameEvents
 
   /// <summary>A session flag was set (used by progression and objectives).</summary>
   public readonly record struct FlagSet(string Flag);
+
+  /// <summary>A shot was fired (muzzle flash, and noise enemies could react to).</summary>
+  public readonly record struct ShotFired(string WeaponId, int AmmoLeft);
+
+  /// <summary>
+  /// A shot or swing connected. The HUD turns this into a hitmarker; anything else
+  /// that cares about "the player landed a hit" can listen without knowing about
+  /// the weapon or the target.
+  /// </summary>
+  public readonly record struct HitLanded(bool Flesh, bool Critical, bool Killed, bool Melee);
+
+  /// <summary>The player switched weapons.</summary>
+  public readonly record struct WeaponChanged(string WeaponId);
+
+  /// <summary>A reload started: the HUD runs its progress bar from it.</summary>
+  public readonly record struct ReloadStarted(string WeaponId, double Seconds);
+
+  /// <summary>A reload finished.</summary>
+  public readonly record struct ReloadFinished(string WeaponId);
 }

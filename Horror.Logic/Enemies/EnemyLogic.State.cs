@@ -41,7 +41,8 @@ public partial class EnemyLogic
       IGet<Input.Tick>,
       IGet<Input.Perception>,
       IGet<Input.PatrolTarget>,
-      IGet<Input.Aggro>
+      IGet<Input.Aggro>,
+      IGet<Input.Stagger>
     {
       /// <summary>Patrolling is deliberately slower than chasing.</summary>
       protected const float PatrolSpeedFactor = 0.5f;
@@ -81,6 +82,13 @@ public partial class EnemyLogic
 
       public virtual Transition On(in Input.Aggro input)
         => this is Chase or Attack ? ToSelf() : To<Chase>();
+
+      /// <summary>Taking a heavy hit interrupts whatever the enemy was doing.</summary>
+      public virtual Transition On(in Input.Stagger input)
+      {
+        Get<Data>().StaggerSeconds = input.Seconds;
+        return this is Staggered ? ToSelf() : To<Staggered>();
+      }
     }
   }
 }

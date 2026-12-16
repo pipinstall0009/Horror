@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/game/weapons/WeaponDefinition.cs" id="1_weapon"]
+[ext_resource type="Script" path="res://src/game/weapons/MeleeDefinition.cs" id="2_melee"]
+
+[sub_resource type="Resource" id="MeleeDefinition_butt_stroke"]
+script = ExtResource("2_melee")
+Id = "butt_stroke"
+DisplayName = "Приклад"
+LightDamage = 16
+HeavyDamage = 32
+Range = 2.2
+ArcDegrees = 110.0
+LightWindup = 0.16
+LightRecovery = 0.34
+HeavyWindup = 0.5
+HeavyRecovery = 0.75
+ComboWindow = 0.45
+ComboSteps = 2
+ComboFinisherMultiplier = 1.6
+StaminaLight = 9.0
+StaminaHeavy = 24.0
+Knockback = 6.0
+HeavyKnockback = 13.0
+
+[resource]
+script = ExtResource("1_weapon")
+Id = "shotgun"
+DisplayName = "Дробовик"
+Mode = 1
+BurstCount = 3
+Damage = 11
+Range = 30.0
+FireInterval = 0.85
+ReloadSeconds = 2.4
+MagazineSize = 6
+ReserveAmmo = 24
+SpreadHip = 4.5
+SpreadAim = 3.2
+SpreadPerShot = 2.5
+SpreadMax = 12.0
+SpreadRecovery = 10.0
+Pellets = 8
+FalloffStart = 6.0
+MinDamageFactor = 0.3
+CriticalMultiplier = 1.8
+LimbsMultiplier = 0.85
+Recoil = 2.6
+AimFovScale = 0.9
+EquipSeconds = 0.6
+Melee = SubResource("MeleeDefinition_butt_stroke")

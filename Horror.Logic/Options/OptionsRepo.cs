@@ -87,7 +87,13 @@ public class OptionsRepo : IOptionsRepo
   private readonly AutoProp<bool> _screenShake = new(true);
   private readonly AutoProp<bool> _showHud = new(true);
   private readonly AutoProp<int> _difficulty = new(1);
-  private readonly AutoProp<bool> _spawnEnemies = new(false);
+
+  /// <summary>
+  /// Enemies spawn in the level by default: they are the game's content, and the
+  /// combat system needs something to fight. The option stays for players who want
+  /// to explore without being hunted.
+  /// </summary>
+  private readonly AutoProp<bool> _spawnEnemies = new(true);
 
   public event Action? Changed;
 

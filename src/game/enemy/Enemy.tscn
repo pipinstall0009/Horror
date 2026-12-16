@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/game/enemy/Enemy.cs" id="1_enemy"]
+[ext_resource type="Script" path="res://src/game/combat/Hitbox.cs" id="2_hitbox"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_enemy"]
 radius = 0.45
@@ -13,6 +14,15 @@ height = 1.8
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_enemy"]
 albedo_color = Color(0.22, 0.05, 0.05, 1)
 roughness = 0.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_head"]
+radius = 0.26
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_torso"]
+size = Vector3(0.8, 0.85, 0.54)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_legs"]
+size = Vector3(0.64, 0.6, 0.5)
 
 [node name="Enemy" type="CharacterBody3D"]
 collision_layer = 16
@@ -33,3 +43,39 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.35)
 light_color = Color(1, 0.15, 0.1, 1)
 light_energy = 1.4
 omni_range = 5.0
+
+[node name="HitboxHead" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("2_hitbox")
+Zone = 1
+KnockbackMultiplier = 0.7
+StaggerMultiplier = 1.8
+
+[node name="Shape" type="CollisionShape3D" parent="HitboxHead"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0)
+shape = SubResource("SphereShape3D_head")
+
+[node name="HitboxTorso" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("2_hitbox")
+Zone = 0
+KnockbackMultiplier = 1.0
+StaggerMultiplier = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="HitboxTorso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("BoxShape3D_torso")
+
+[node name="HitboxLegs" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("2_hitbox")
+Zone = 2
+KnockbackMultiplier = 0.55
+StaggerMultiplier = 0.7
+
+[node name="Shape" type="CollisionShape3D" parent="HitboxLegs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_legs")

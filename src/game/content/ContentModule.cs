@@ -7,7 +7,7 @@ using Horror.Gameplay.Objectives;
 using Horror.Gameplay.Weapons;
 
 /// <summary>
-/// Loads the data-driven content catalogs (items, objectives, weapon) and
+/// Loads the data-driven content catalogs (items, objectives, weapons) and
 /// registers them as app services. Adding content is a new entry in a .tres file;
 /// no code here changes.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed class ContentModule : GameModule
 {
   public const string ITEM_CATALOG_PATH = "res://src/game/items/ItemCatalog.tres";
   public const string OBJECTIVE_CATALOG_PATH = "res://src/game/objectives/ObjectiveCatalog.tres";
-  public const string WEAPON_PATH = "res://src/game/weapons/WeaponDefinition.tres";
+  public const string WEAPON_CATALOG_PATH = "res://src/game/weapons/WeaponCatalog.tres";
 
   public override string Name => "Контент";
 
@@ -43,14 +43,14 @@ public sealed class ContentModule : GameModule
       context.Logger.Warn($"Каталог целей не найден: {OBJECTIVE_CATALOG_PATH}");
     }
 
-    var weapon = GD.Load<WeaponDefinition>(WEAPON_PATH);
-    if (weapon is not null)
+    var weapons = GD.Load<WeaponCatalog>(WEAPON_CATALOG_PATH);
+    if (weapons is not null)
     {
-      context.Services.RegisterApp(weapon);
+      context.Services.RegisterApp(weapons);
     }
     else
     {
-      context.Logger.Warn($"Описание оружия не найдено: {WEAPON_PATH}");
+      context.Logger.Warn($"Каталог оружия не найден: {WEAPON_CATALOG_PATH}");
     }
   }
 }

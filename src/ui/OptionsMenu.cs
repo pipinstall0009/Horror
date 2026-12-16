@@ -216,6 +216,9 @@ public partial class OptionsMenu : Control
       ["interact"] = "Взаимодействие",
       ["flashlight"] = "Фонарь",
       ["reload"] = "Перезарядка",
+      ["melee"] = "Быстрый удар",
+      ["heavy"] = "Тяжёлая атака",
+      ["weapon_next"] = "Сменить оружие",
     };
 
     foreach (var action in InputBindingStore.RebindableActions)
@@ -284,7 +287,7 @@ public partial class OptionsMenu : Control
       value => _options.SetScreenShake(value));
     _showHudCheck = ToggleRow(box, "Показывать HUD", _options.ShowHud.Value,
       value => _options.SetShowHud(value));
-    _spawnEnemiesCheck = ToggleRow(box, "Спавн врагов (тест)", _options.SpawnEnemies.Value,
+    _spawnEnemiesCheck = ToggleRow(box, "Враги в уровне", _options.SpawnEnemies.Value,
       value => _options.SetSpawnEnemies(value));
 
     return WrapScroll(box, "Геймплей");

@@ -3,6 +3,7 @@ namespace Horror.Gameplay;
 using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Combat;
+using Horror.Logic.Combat;
 using Horror.Logic.Enemies;
 using Horror.Logic.Events;
 
@@ -15,6 +16,12 @@ using Horror.Logic.Events;
 public partial class Enemy : CharacterBody3D, IDamageable
 {
   private const uint WORLD_MASK = 1;
+
+  /// <summary>How long a heavy hit knocks the enemy's AI out.</summary>
+  private const double HIT_REACTION_SECONDS = 0.32d;
+
+  /// <summary>How fast a knockback impulse bleeds off, in m/s².</summary>
+  private const float KNOCKBACK_DECAY = 26f;
 
   [Export] public string Kind { get; set; } = "default";
   [Export] public int MaxHealth { get; set; } = 100;
@@ -31,8 +38,10 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
   private EnemyLogic.IBinding _binding = null!;
   private Player? _target;
+  private MeshInstance3D? _mesh;
   private Vector3 _home;
   private Vector3 _moveTarget;
+  private Vector3 _knockback;
   private float _moveSpeed;
   private bool _moving;
 
@@ -44,6 +53,8 @@ public partial class Enemy : CharacterBody3D, IDamageable
   {
     AddToGroup("enemy");
     _home = GlobalPosition;
+    _mesh = GetNodeOrNull<MeshInstance3D>("Mesh");
+    EnsureHitboxes();
 
     _binding = _logic.Bind();
     _binding
@@ -93,6 +104,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
     if (_repo.IsAlive)
     {
       FeedPerception(delta);
+      ApplyKnockback(ref velocity, delta);
 
       var speed = _moveSpeed * DifficultySpeedMultiplier();
       var toTarget = _moveTarget - GlobalPosition;
@@ -120,6 +132,11 @@ public partial class Enemy : CharacterBody3D, IDamageable
     MoveAndSlide();
   }
 
+  /// <summary>
+  /// Takes a hit, reacts to it and keeps fighting: the impulse becomes knockback,
+  /// a heavy or critical hit staggers the AI, and every hit plays a flinch. The
+  /// amount and the zone were decided by <c>Ballistics</c> before it got here.
+  /// </summary>
   public void ApplyDamage(in DamageInfo info)
   {
     if (!_repo.IsAlive)
@@ -128,6 +145,129 @@ public partial class Enemy : CharacterBody3D, IDamageable
     }
 
     _repo.Damage(info.Amount);
+
+    if (!_repo.IsAlive)
+    {
+      return;
+    }
+
+    if (info.Impulse > 0f && !info.Direction.IsZeroApprox())
+    {
+      _knockback += info.Direction.Normalized() * info.Impulse;
+    }
+
+    Flinch(info.Zone);
+
+    if (info.IsHeavy)
+    {
+      _logic.Input(new EnemyLogic.Input.Stagger(
+        info.Zone == EHitZone.Head
+          ? HIT_REACTION_SECONDS * 1.8
+          : HIT_REACTION_SECONDS
+      ));
+    }
+  }
+
+  /// <summary>Carries the knockback impulse and bleeds it off.</summary>
+  private void ApplyKnockback(ref Vector3 velocity, double delta)
+  {
+    if (_knockback.LengthSquared() <= 0.0001f)
+    {
+      return;
+    }
+
+    velocity += _knockback;
+
+    var decay = KNOCKBACK_DECAY * (float)delta;
+    _knockback = _knockback.Length() <= decay ? Vector3.Zero : _knockback - (_knockback.Normalized() * decay);
+  }
+
+  /// <summary>A short squash so a hit reads even when the enemy does not flinch.</summary>
+  private void Flinch(EHitZone zone)
+  {
+    PlaySfx(zone == EHitZone.Head ? "enemy_head_hit" : "enemy_hurt", -9f);
+
+    if (_mesh is null)
+    {
+      return;
+    }
+
+    var strength = zone == EHitZone.Head ? 0.22f : 0.12f;
+    var tween = CreateTween();
+    tween.SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+    tween.TweenProperty(_mesh, "scale", new Vector3(1f + strength, 1f - strength, 1f + strength), 0.05f);
+    tween.TweenProperty(_mesh, "scale", Vector3.One, 0.2f);
+  }
+
+  /// <summary>
+  /// Bullets resolve against <see cref="Hitbox"/> nodes, which the enemy scene
+  /// provides. A scene without any still has to be hurtable, so a body hitbox
+  /// mirroring the collision shape is added here.
+  /// </summary>
+  private void EnsureHitboxes()
+  {
+    foreach (var child in GetChildren())
+    {
+      if (child is Hitbox)
+      {
+        return;
+      }
+    }
+
+    var collision = GetNodeOrNull<CollisionShape3D>("Collision");
+    if (collision?.Shape is null)
+    {
+      return;
+    }
+
+    var hitbox = new Hitbox
+    {
+      Name = "HitboxBody",
+      Zone = EHitZone.Body,
+      CollisionLayer = HitscanResolver.HitboxLayer,
+      CollisionMask = 0,
+    };
+
+    hitbox.AddChild(new CollisionShape3D
+    {
+      Name = "Shape",
+      Shape = (Shape3D)collision.Shape.Duplicate(),
+      Transform = collision.Transform,
+    });
+
+    AddChild(hitbox);
+  }
+
+  private void OnDied()
+  {
+    Bootstrap.Instance.Events.Publish(new GameEvents.EnemyDied(
+      Kind,
+      GlobalPosition.X,
+      GlobalPosition.Y,
+      GlobalPosition.Z
+    ));
+    PlaySfx("enemy_death", -10f);
+
+    CollisionLayer = 0;
+    CollisionMask = 0;
+    SetPhysicsProcess(false);
+    _target = null;
+
+    // Collapse instead of vanishing: the fight needs to read as finished.
+    if (_mesh is null)
+    {
+      QueueFree();
+      return;
+    }
+
+    var tween = CreateTween();
+    tween.SetParallel(true);
+    tween.TweenProperty(_mesh, "rotation_degrees:z", 86f, 0.45f);
+    tween.TweenProperty(_mesh, "position:y", 0.22f, 0.45f);
+    tween.TweenProperty(_mesh, "scale", new Vector3(1.1f, 0.3f, 1.1f), 0.45f);
+    tween.SetParallel(false);
+    tween.TweenInterval(1.1f);
+    tween.TweenCallback(Callable.From(QueueFree));
   }
 
   private void FeedPerception(double delta)
@@ -229,23 +369,6 @@ public partial class Enemy : CharacterBody3D, IDamageable
 
     var amount = (int)(damage * DifficultyDamageMultiplier());
     target.ApplyDamage(new DamageInfo(amount, Kind, GlobalPosition));
-  }
-
-  private void OnDied()
-  {
-    Bootstrap.Instance.Events.Publish(new GameEvents.EnemyDied(
-      Kind,
-      GlobalPosition.X,
-      GlobalPosition.Y,
-      GlobalPosition.Z
-    ));
-    PlaySfx("enemy_death", -10f);
-
-    CollisionLayer = 0;
-    CollisionMask = 0;
-    SetPhysicsProcess(false);
-    _target = null;
-    QueueFree();
   }
 
   private static void PlaySfx(string name, float volumeDb)

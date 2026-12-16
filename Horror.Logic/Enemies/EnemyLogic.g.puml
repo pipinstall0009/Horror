@@ -6,6 +6,7 @@ state "EnemyLogic State" as Horror_Logic_Enemies_EnemyLogic_State {
     state "Chase" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase
     state "Idle" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle
     state "Search" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Search
+    state "Staggered" as Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered
   }
   state "Dead" as Horror_Logic_Enemies_EnemyLogic_State_Dead
 }
@@ -15,8 +16,10 @@ Horror_Logic_Enemies_EnemyLogic_State --> Horror_Logic_Enemies_EnemyLogic_State_
 Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Aggro
 Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : PatrolTarget
 Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Perception
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Stagger
 Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive : Tick
 Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Aggro
+Horror_Logic_Enemies_EnemyLogic_State_Alive --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered : Stagger
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert : Tick
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Alert --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Tick
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Attack : Perception
@@ -33,6 +36,9 @@ Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_Enem
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : Tick
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Perception
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Search --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Chase : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : Tick
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered : Tick
 Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : Aggro
 Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : PatrolTarget
 Horror_Logic_Enemies_EnemyLogic_State_Dead --> Horror_Logic_Enemies_EnemyLogic_State_Dead : Perception
@@ -48,6 +54,7 @@ Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : OnEnter → RequestPatrolTarg
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle : OnTick → RequestPatrolTarget
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : OnEnter → LostPlayer
 Horror_Logic_Enemies_EnemyLogic_State_Alive_Search : OnTick → MoveTo, RequestPatrolTarget, Stop
+Horror_Logic_Enemies_EnemyLogic_State_Alive_Staggered : OnEnter → Stop
 Horror_Logic_Enemies_EnemyLogic_State_Dead : OnEnter → Died, Stop
 
 [*] --> Horror_Logic_Enemies_EnemyLogic_State_Alive_Idle

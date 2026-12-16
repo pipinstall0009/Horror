@@ -102,6 +102,12 @@ Content is a `.tres` entry, not code.
   from gameplay events.
 * **Enemy kind** — register a `PackedScene` in `IEnemyFactory` (the default kind
   comes from `World.EnemyScene`) and set `enemy_type` metadata on a spawn marker.
+* **Weapon** — add a `WeaponDefinition.tres` next to the others, then add it to the
+  weapons array in `WeaponCatalog.tres`. Its `Melee` field is the profile used
+  while it is equipped (a pistol whip, a bayonet), so a new firearm is one file.
+* **Melee style** — a `MeleeDefinition.tres`: damage, reach, swing arc, windup and
+  recovery, combo length and finisher, stamina cost, guard numbers. Reference it
+  from a weapon's `Melee` or from `WeaponCatalog.Unarmed` (bare hands).
 
 ## 5. A console command
 
@@ -142,6 +148,34 @@ public sealed class AnalyticsModule : GameModule
 
 Then add one line to `src/framework/modules/ModuleCatalog.cs`. That file is the
 only boot-path list in the project.
+
+## 7. A damageable body with hit zones
+
+Anything implementing `IDamageable` can be hit; hits land on zones when the body
+carries hitboxes:
+
+1. Add `Hitbox` (`Area3D`, script `src/game/combat/Hitbox.cs`) nodes as children of
+   the body and set `Zone` (`Body`, `Head` or `Limbs`).
+2. Set each hitbox's **collision layer to 6** (bit value 32). Bullets and melee
+   sweeps trace layers 1 and 6 only — the body capsule stays out of the way, so
+   the zone is exact instead of guessed from how high the ray hit.
+3. Put one `CollisionShape3D` inside each hitbox, placed on that part of the body.
+4. Optional: `KnockbackMultiplier` and `StaggerMultiplier` tune how that zone
+   reacts (head hits push less and ring the bell longer, by default).
+
+A body without hitboxes is still hurtable — `Enemy.EnsureHitboxes` adds a body
+hitbox mirroring the collision shape at spawn. Reacting to a hit (knockback,
+flinch, stagger, death) is up to the body: see `Enemy.ApplyDamage`.
+
+## 8. Sounds
+
+`AudioManager.LoadStream` looks for `res://assets/audio/sfx/<name>.wav`, then
+`.ogg`, then `.mp3`, and warns once per missing name — so an empty project simply
+stays silent. Combat asks for `gunshot`, `shotgun`, `dry_fire`, `reload`,
+`reload_end`, `weapon_switch`, `melee_swing`, `melee_heavy_swing`, `melee_hit`,
+`hurt`, `parry`, `block`, `block_hit`, `no_stamina`, `enemy_hurt`,
+`enemy_head_hit`, `enemy_death`. Drop files with those names in and they play;
+nothing needs wiring.
 
 ---
 

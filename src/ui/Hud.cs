@@ -10,6 +10,7 @@ using Horror.Logic.Interaction;
 using Horror.Logic.Items;
 using Horror.Logic.Objectives;
 using Horror.Logic.Player;
+using Horror.Ui.Combat;
 
 /// <summary>
 /// Heads-up display: vitals, crosshair, interaction prompt, objective tracker and
@@ -22,14 +23,12 @@ public partial class Hud : Control
   private IInteractionRepo _interaction = null!;
   private IInventoryRepo _inventory = null!;
   private IObjectiveRepo _objectives = null!;
-  private IWeaponRepo _weapon = null!;
   private ItemCatalog? _catalog;
 
   private ProgressBar _health = null!;
   private ProgressBar _stamina = null!;
   private ProgressBar _battery = null!;
   private Label _batteryLabel = null!;
-  private Label _ammoLabel = null!;
   private Label _prompt = null!;
   private Label _tracker = null!;
   private Label _inventoryLabel = null!;
@@ -58,10 +57,6 @@ public partial class Hud : Control
     _objectives = services.Get<IObjectiveRepo>();
     _objectives.Changed += OnObjectivesChanged;
 
-    _weapon = services.Get<IWeaponRepo>();
-    _weapon.Ammo.Sync += OnAmmoChanged;
-    _weapon.Reserve.Sync += OnAmmoChanged;
-
     services.TryGet<ItemCatalog>(out _catalog);
 
     RefreshHealth();
@@ -70,7 +65,6 @@ public partial class Hud : Control
     RefreshPrompt();
     RefreshInventory();
     RefreshObjectives();
-    RefreshAmmo();
   }
 
   public override void _ExitTree()
@@ -97,34 +91,22 @@ public partial class Hud : Control
     {
       _objectives.Changed -= OnObjectivesChanged;
     }
-
-    if (_weapon is not null)
-    {
-      _weapon.Ammo.Sync -= OnAmmoChanged;
-      _weapon.Reserve.Sync -= OnAmmoChanged;
-    }
   }
 
   private void OnHealth(int value) => RefreshHealth();
   private void OnMaxHealth(int value) => RefreshHealth();
   private void OnStamina(float value) => RefreshStamina();
   private void OnBattery(float value) => RefreshBattery();
-  private void OnAmmoChanged(int value) => RefreshAmmo();
   private void OnPromptChanged(string value) => RefreshPrompt();
   private void OnInventoryChanged(ItemStack stack) => RefreshInventory();
   private void OnObjectivesChanged(ObjectiveInfo objective) => RefreshObjectives();
 
   private void BuildUi()
   {
-    var crosshair = Ui.Label("+", 22, new Color(1f, 1f, 1f, 0.75f));
-    crosshair.HorizontalAlignment = HorizontalAlignment.Center;
-    crosshair.VerticalAlignment = VerticalAlignment.Center;
-    crosshair.SetAnchorsPreset(LayoutPreset.Center);
-    crosshair.OffsetLeft = -12;
-    crosshair.OffsetTop = -16;
-    crosshair.OffsetRight = 12;
-    crosshair.OffsetBottom = 16;
-    AddChild(crosshair);
+    // Combat feedback lives in its own widgets: they read the combat repo and the
+    // event bus directly, so this screen never has to know about weapons.
+    AddChild(new Crosshair { Name = "Crosshair" });
+    AddChild(new DamageIndicator { Name = "DamageIndicator" });
 
     BuildVitals();
 
@@ -148,10 +130,13 @@ public partial class Hud : Control
     _inventoryLabel.HorizontalAlignment = HorizontalAlignment.Right;
     _inventoryLabel.SetAnchorsPreset(LayoutPreset.BottomRight);
     _inventoryLabel.OffsetLeft = -300;
-    _inventoryLabel.OffsetTop = -160;
+    _inventoryLabel.OffsetTop = -250;
     _inventoryLabel.OffsetRight = -28;
-    _inventoryLabel.OffsetBottom = -24;
+    _inventoryLabel.OffsetBottom = -120;
     AddChild(_inventoryLabel);
+
+    // Weapon readout sits under the inventory, above the bottom edge.
+    AddChild(new WeaponStatusWidget { Name = "WeaponStatus" });
   }
 
   private void BuildVitals()
@@ -186,10 +171,6 @@ public partial class Hud : Control
     _batteryLabel.HorizontalAlignment = HorizontalAlignment.Right;
     batteryBox.AddChild(_batteryLabel);
     batteryBox.AddChild(_battery);
-
-    _ammoLabel = Ui.Label("0 / 0", 20);
-    _ammoLabel.HorizontalAlignment = HorizontalAlignment.Right;
-    batteryBox.AddChild(_ammoLabel);
   }
 
   private static ProgressBar CreateBar(Color color)
@@ -233,9 +214,6 @@ public partial class Hud : Control
   }
 
   private void RefreshPrompt() => _prompt.Text = _interaction.Prompt.Value;
-
-  private void RefreshAmmo()
-    => _ammoLabel.Text = $"{_weapon.Ammo.Value} / {_weapon.Reserve.Value}";
 
   private void RefreshInventory()
   {

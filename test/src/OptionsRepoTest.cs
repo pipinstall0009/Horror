@@ -27,7 +27,9 @@ public class OptionsRepoTest : TestClass
     _options.ScreenShake.Value.ShouldBeTrue();
     _options.ShowHud.Value.ShouldBeTrue();
     _options.Difficulty.Value.ShouldBe(1);
-    _options.SpawnEnemies.Value.ShouldBeFalse();
+
+    // Enemies are the game's content now, so they spawn unless the player opts out.
+    _options.SpawnEnemies.Value.ShouldBeTrue();
   }
 
   [Test]

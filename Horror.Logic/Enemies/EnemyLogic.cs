@@ -34,6 +34,9 @@ public partial class EnemyLogic : LogicBlock<EnemyLogic.State>, IEnemyLogic
     /// <summary>How long it waits at a patrol point before asking for the next.</summary>
     public double PatrolWaitSeconds { get; set; } = 5d;
 
+    /// <summary>Lockout of the most recent hit reaction, set by <c>Input.Stagger</c>.</summary>
+    public double StaggerSeconds { get; set; } = 0.3d;
+
     public bool HasPatrolTarget { get; set; }
     public float PatrolX { get; set; }
     public float PatrolZ { get; set; }

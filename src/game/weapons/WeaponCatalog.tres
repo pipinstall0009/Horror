@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WeaponCatalog" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/game/weapons/WeaponCatalog.cs" id="1_catalog"]
+[ext_resource type="Resource" path="res://src/game/weapons/WeaponDefinition.tres" id="2_pistol"]
+[ext_resource type="Resource" path="res://src/game/weapons/Shotgun.tres" id="3_shotgun"]
+[ext_resource type="Resource" path="res://src/game/weapons/Knife.tres" id="4_knife"]
+[ext_resource type="Script" path="res://src/game/weapons/MeleeDefinition.cs" id="5_melee"]
+
+[sub_resource type="Resource" id="MeleeDefinition_fists"]
+script = ExtResource("5_melee")
+Id = "fists"
+DisplayName = "Кулаки"
+LightDamage = 9
+HeavyDamage = 20
+Range = 1.8
+ArcDegrees = 95.0
+LightWindup = 0.1
+LightRecovery = 0.22
+HeavyWindup = 0.38
+HeavyRecovery = 0.6
+ComboWindow = 0.55
+ComboSteps = 3
+ComboFinisherMultiplier = 1.6
+StaminaLight = 5.0
+StaminaHeavy = 16.0
+Knockback = 3.5
+HeavyKnockback = 8.0
+
+[resource]
+script = ExtResource("1_catalog")
+Weapons = Array[WeaponDefinition]([ExtResource("2_pistol"), ExtResource("3_shotgun"), ExtResource("4_knife")])
+Unarmed = SubResource("MeleeDefinition_fists")
+StartingWeaponId = "sidearm"
