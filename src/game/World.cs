@@ -111,6 +111,12 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     }
 
     var scene = GD.Load<PackedScene>(ENEMY_SCENE_PATH);
+    if (scene is null)
+    {
+      Bootstrap.Instance.Logger.Error($"Сцена врага не найдена: {ENEMY_SCENE_PATH}");
+      return;
+    }
+
     var markers = GetTree()
       .GetNodesInGroup("enemy_spawn")
       .OfType<Marker3D>()
@@ -118,11 +124,19 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
     foreach (var marker in markers)
     {
-      var enemy = scene.Instantiate<Enemy>();
-      enemy.Name = $"Enemy_{_enemies.Count + 1}";
-      AddChild(enemy);
-      enemy.GlobalPosition = marker.GlobalPosition;
-      _enemies.Add(enemy);
+      try
+      {
+        var enemy = scene.Instantiate<Enemy>();
+        enemy.Name = $"Enemy_{_enemies.Count + 1}";
+        AddChild(enemy);
+        enemy.GlobalPosition = marker.GlobalPosition;
+        _enemies.Add(enemy);
+      }
+      catch (System.Exception exception)
+      {
+        // One broken marker must not abort the level load.
+        Bootstrap.Instance.Logger.Error(exception, "Не удалось заспавнить врага.");
+      }
     }
 
     if (_enemies.Count > 0)
@@ -220,18 +234,34 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
     UnloadAll();
 
-    var scene = GD.Load<PackedScene>(path);
-    _level = scene.Instantiate<Node3D>();
-    _level.Name = levelName;
-    AddChild(_level);
+    try
+    {
+      var scene = GD.Load<PackedScene>(path);
+      if (scene is null)
+      {
+        Bootstrap.Instance.Logger.Error($"Не удалось загрузить сцену уровня: {path}");
+        CallDeferred(MethodName.NotifyTransitioned);
+        return;
+      }
 
-    CurrentLevelName = levelName;
-    Bootstrap.Instance.Logger.Log($"Уровень '{levelName}' загружен.");
+      _level = scene.Instantiate<Node3D>();
+      _level.Name = levelName;
+      AddChild(_level);
 
-    _provider.PendingEntrypoint = entrypoint;
-    _provider.Spawn(_level);
-    DebugOutput.Log($"[DEBUG] World.TransitionLevel: spawned player into level '{levelName}', entrypoint={entrypoint ?? "null"}");
-    SpawnEnemies();
+      CurrentLevelName = levelName;
+      Bootstrap.Instance.Logger.Log($"Уровень '{levelName}' загружен.");
+
+      _provider.PendingEntrypoint = entrypoint;
+      _provider.Spawn(_level);
+      DebugOutput.Log($"[DEBUG] World.TransitionLevel: spawned player into level '{levelName}', entrypoint={entrypoint ?? "null"}");
+      SpawnEnemies();
+    }
+    catch (System.Exception exception)
+    {
+      // A broken level must not leave the game frozen in Loading: log it and
+      // finish the transition anyway.
+      Bootstrap.Instance.Logger.Error(exception, $"Не удалось собрать уровень '{levelName}'.");
+    }
 
     CallDeferred(MethodName.NotifyTransitioned);
   }

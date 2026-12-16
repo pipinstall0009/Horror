@@ -24,17 +24,34 @@ public sealed class CameraEffectsComponent : Component
     _player = player;
   }
 
+  // Ready() and ExitTree() are driven by the ComponentManager and run from the
+  // base constructor, i.e. before the fields below are assigned: read the owner
+  // through Owner instead of the cached field.
   protected override void Ready()
   {
-    _camera = _player.Camera;
+    var player = GetOwner<Player>();
+
+    // A damaged player scene may have no camera: skip the effects instead of
+    // throwing inside Player._Ready.
+    if (player.Camera is null)
+    {
+      return;
+    }
+
+    _camera = player.Camera;
     _basePosition = _camera.Position;
-    _player.Repo.Damaged += OnDamaged;
+    player.Repo.Damaged += OnDamaged;
     SetProcess(true);
   }
 
   protected override void ExitTree()
   {
-    _player.Repo.Damaged -= OnDamaged;
+    if (_camera is null)
+    {
+      return;
+    }
+
+    GetOwner<Player>().Repo.Damaged -= OnDamaged;
   }
 
   protected override void Process(double delta)

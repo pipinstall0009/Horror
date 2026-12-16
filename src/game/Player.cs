@@ -46,10 +46,19 @@ public partial class Player : CharacterBody3D, IStateInfo
     AddToGroup("state");
     AddToGroup("player");
 
-    Head = GetNode<Node3D>("Head");
-    Camera = Head.GetNode<Camera3D>("Camera");
-    Flashlight = Head.GetNode<SpotLight3D>("Flashlight");
-    _capsule = GetNode<CollisionShape3D>("Collision").Shape as CapsuleShape3D;
+    // Resolve children defensively: a broken player must not take the whole run
+    // down with an exception inside _Ready.
+    Head = GetNodeOrNull<Node3D>("Head");
+    Camera = Head?.GetNodeOrNull<Camera3D>("Camera");
+    Flashlight = Head?.GetNodeOrNull<SpotLight3D>("Flashlight");
+    _capsule = GetNodeOrNull<CollisionShape3D>("Collision")?.Shape as CapsuleShape3D;
+
+    if (Head is null || Camera is null || Flashlight is null)
+    {
+      Bootstrap.Instance.Logger.Error(
+        "Сцена игрока повреждена: нет узла Head/Camera/Flashlight.");
+      return;
+    }
 
     Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
     Yaw = Rotation.Y;
@@ -83,9 +92,9 @@ public partial class Player : CharacterBody3D, IStateInfo
 
   public override void _PhysicsProcess(double delta)
   {
-    if (!InputEnabled)
+    if (Camera is null || !InputEnabled)
     {
-      DebugOutput.Log($"[DEBUG] Player._PhysicsProcess: InputEnabled=false, skipping. Pos={GlobalPosition}");
+      DebugOutput.Log($"[DEBUG] Player._PhysicsProcess: InputEnabled={InputEnabled}, skipping. Pos={GlobalPosition}");
       return;
     }
 

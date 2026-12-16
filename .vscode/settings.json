@@ -31,5 +31,6 @@
     "*": "$(capture).import, $(capture).uid"
   },
   "omnisharp.enableEditorConfigSupport": true,
-  "omnisharp.useModernNet": true
+  "omnisharp.useModernNet": true,
+  "godotTools.editorPath.godot4": "d:\\Godot\\Godot_v4.8-stable_mono_win64.exe"
 }

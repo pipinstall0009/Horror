@@ -1,4 +1,4 @@
-namespace Horror.Ui;
+﻿namespace Horror.Ui;
 
 using System;
 using System.Collections.Generic;
@@ -163,7 +163,7 @@ public partial class OptionsMenu : Control
     AddChild(Ui.Center(panel));
   }
 
-  private Control BuildVideoTab()
+  private ScrollContainer BuildVideoTab()
   {
     var box = Ui.VBox(12);
     box.Name = "Видео";
@@ -180,7 +180,7 @@ public partial class OptionsMenu : Control
     return WrapScroll(box);
   }
 
-  private Control BuildAudioTab()
+  private ScrollContainer BuildAudioTab()
   {
     var box = Ui.VBox(12);
     box.Name = "Аудио";
@@ -195,7 +195,7 @@ public partial class OptionsMenu : Control
     return WrapScroll(box);
   }
 
-  private Control BuildControlsTab()
+  private ScrollContainer BuildControlsTab()
   {
     var box = Ui.VBox(12);
     box.Name = "Управление";
@@ -260,7 +260,7 @@ public partial class OptionsMenu : Control
     return WrapScroll(box);
   }
 
-  private Control BuildGameplayTab()
+  private ScrollContainer BuildGameplayTab()
   {
     var box = Ui.VBox(12);
     box.Name = "Геймплей";

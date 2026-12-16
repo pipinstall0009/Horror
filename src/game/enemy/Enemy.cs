@@ -26,6 +26,12 @@ public partial class Enemy : CharacterBody3D
 
   public override void _PhysicsProcess(double delta)
   {
+    // Drop a stale target: the player is freed on level unload.
+    if (_target is not null && !IsInstanceValid(_target))
+    {
+      _target = null;
+    }
+
     _target ??= GetTree().GetFirstNodeInGroup("player") as Player;
 
     var velocity = Velocity;
@@ -40,7 +46,7 @@ public partial class Enemy : CharacterBody3D
     }
 
     var moving = false;
-    if (_target is not null)
+    if (_target is not null && _target.Repo is not null && _target.Repo.Health.Value > 0)
     {
       var toPlayer = _target.GlobalPosition - GlobalPosition;
       toPlayer.Y = 0f;
@@ -78,7 +84,7 @@ public partial class Enemy : CharacterBody3D
 
   private void Attack()
   {
-    if (_target is null)
+    if (_target is null || _target.Repo is null)
     {
       return;
     }

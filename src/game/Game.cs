@@ -16,6 +16,8 @@ using Horror.Ui;
 /// </summary>
 public partial class Game : Node, IStateInfo
 {
+  private const double STUCK_LOADING_SECONDS = 12d;
+
   private readonly GameRepo _gameRepo = new();
   private readonly PlayerRepo _playerRepo = new();
   private readonly GameLogic _logic = new();
@@ -27,6 +29,7 @@ public partial class Game : Node, IStateInfo
   private Hud _hud = null!;
 
   private double _playedSeconds;
+  private double _stuckSeconds;
   private System.Collections.Generic.List<string> _flags = new();
   private bool _captureThumbnailOnNextFrame;
   private string _pendingThumbnailSlot = string.Empty;
@@ -236,6 +239,7 @@ public partial class Game : Node, IStateInfo
   public override void _Process(double delta)
   {
     _playedSeconds += delta;
+    TrackStuckLoading(delta);
 
     if (!_captureThumbnailOnNextFrame)
     {
@@ -244,6 +248,30 @@ public partial class Game : Node, IStateInfo
 
     _captureThumbnailOnNextFrame = false;
     CaptureThumbnail(_pendingThumbnailSlot);
+  }
+
+  /// <summary>
+  /// Watchdog: a level that never reports "ready" would leave the tree paused
+  /// behind the blackout forever, so force the loading state to finish after a
+  /// generous timeout.
+  /// </summary>
+  private void TrackStuckLoading(double delta)
+  {
+    if (_state is not GameLogic.State.Loading)
+    {
+      _stuckSeconds = 0d;
+      return;
+    }
+
+    _stuckSeconds += delta;
+    if (_stuckSeconds < STUCK_LOADING_SECONDS)
+    {
+      return;
+    }
+
+    _stuckSeconds = 0d;
+    Bootstrap.Instance.Logger.Warn("Загрузка уровня затянулась — прерываем её.");
+    _logic.Input(new GameLogic.Input.Ready());
   }
 
   /// <summary>Stores a viewport screenshot as the slot thumbnail (best effort).</summary>
