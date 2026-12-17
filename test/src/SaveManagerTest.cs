@@ -122,6 +122,32 @@ public class SaveManagerTest : TestClass
   }
 
   [Test]
+  public void CorruptLegacySaveIsReportedInsteadOfReplaced()
+  {
+    const string slot = "unit_test_corrupt_legacy";
+
+    // Version 1 with a field that cannot be read. The upgrade has to fail visibly
+    // instead of handing back an empty save that looks like a successful load.
+    const string corruptJson = """{"Version":1,"PlayerX":"not-a-number"}""";
+
+    var path = System.IO.Path.Combine(
+      ProjectSettings.GlobalizePath("user://saves"), $"{slot}.json");
+    System.IO.File.WriteAllText(path, corruptJson);
+
+    try
+    {
+      _saves.Read(slot).ShouldBeNull();
+    }
+    finally
+    {
+      if (_saves.Exists(slot))
+      {
+        _saves.Delete(slot);
+      }
+    }
+  }
+
+  [Test]
   public void QuickSaveStoreIsInMemoryOnly()
   {
     var store = new QuickSaveStore();

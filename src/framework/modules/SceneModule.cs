@@ -15,7 +15,7 @@ public sealed class SceneModule : GameModule
 
   public override void RegisterServices(ModuleContext context)
   {
-    context.Bootstrap.Scenes = new SceneManager(context.Host);
+    context.Bootstrap.Scenes = new SceneManager(context.Host, context.Logger);
     context.Services.RegisterApp(context.Bootstrap.Scenes);
   }
 

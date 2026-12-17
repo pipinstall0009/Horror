@@ -10,10 +10,12 @@ using Godot;
 public sealed class SceneManager
 {
   private readonly Node _host;
+  private readonly GameLogger _logger;
 
-  public SceneManager(Node host)
+  public SceneManager(Node host, GameLogger logger)
   {
     _host = host;
+    _logger = logger;
   }
 
   public event Action? PreSceneChanged;
@@ -22,7 +24,16 @@ public sealed class SceneManager
 
   public void ChangeScene(string scenePath)
   {
-    PreSceneChanged?.Invoke();
+    try
+    {
+      PreSceneChanged?.Invoke();
+    }
+    catch (Exception exception)
+    {
+      // One bad listener must not strand the game on the old scene.
+      _logger.Error(exception, "Обработчик PreSceneChanged упал — смена сцены продолжается.");
+    }
+
     CurrentScenePath = scenePath;
     _host.GetTree().ChangeSceneToFile(scenePath);
   }

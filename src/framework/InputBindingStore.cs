@@ -44,6 +44,13 @@ public sealed class InputBindingStore
 
     foreach (var action in RebindableActions)
     {
+      if (!InputMap.HasAction(action))
+      {
+        // A config written by an older build may name an action this one dropped.
+        _logger.Warn($"Настройка клавиш: действия '{action}' нет, запись пропущена.");
+        continue;
+      }
+
       var value = config.GetValue("bindings", action, Variant.From(0));
       var keycode = value.AsInt32();
       if (keycode <= 0)
@@ -59,6 +66,12 @@ public sealed class InputBindingStore
   /// <summary>Rebinds an action to a single key and persists the change.</summary>
   public void Rebind(string action, Key key)
   {
+    if (!InputMap.HasAction(action))
+    {
+      _logger.Warn($"Нельзя переназначить '{action}': такого действия нет.");
+      return;
+    }
+
     InputMap.ActionEraseEvents(action);
     InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
     Save();
@@ -67,6 +80,12 @@ public sealed class InputBindingStore
   /// <summary>Restores the shipped default binding for one action.</summary>
   public void ResetAction(string action)
   {
+    if (!InputMap.HasAction(action))
+    {
+      _logger.Warn($"Нельзя сбросить '{action}': такого действия нет.");
+      return;
+    }
+
     // Project defaults live in project.godot; erase the override and reload.
     InputMap.ActionEraseEvents(action);
     LoadDefaults(action);
@@ -76,10 +95,25 @@ public sealed class InputBindingStore
   /// <summary>Restores all shipped default bindings.</summary>
   public void ResetAll()
   {
+    var missing = new List<string>();
+
     foreach (var action in RebindableActions)
     {
+      if (!InputMap.HasAction(action))
+      {
+        missing.Add(action);
+        continue;
+      }
+
       InputMap.ActionEraseEvents(action);
       LoadDefaults(action);
+    }
+
+    if (missing.Count > 0)
+    {
+      // Reported instead of ignored: a half-done reset saved as if it succeeded
+      // is what makes a broken binding list hard to explain.
+      _logger.Warn($"Сброс клавиш неполный, действий нет: {string.Join(", ", missing)}.");
     }
 
     Save();

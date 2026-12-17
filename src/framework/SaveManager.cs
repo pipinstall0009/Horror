@@ -192,7 +192,16 @@ public sealed class SaveManager
 
     if (document.Version == 1)
     {
-      document = ReadLegacyV1(json) ?? new SaveDocument();
+      var upgraded = ReadLegacyV1(json);
+      if (upgraded is null)
+      {
+        // A v1 file we cannot read must not turn into an empty save: that would
+        // look like a successful load and silently discard the player's progress.
+        _logger.Warn("Сохранение версии 1 повреждено — слот не загружен.");
+        return null;
+      }
+
+      document = upgraded;
     }
 
     return SaveMigrations.Upgrade(document);

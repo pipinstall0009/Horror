@@ -14,8 +14,10 @@ public sealed class OptionsModule : GameModule
   private OptionsRepo? _options;
   private OptionsStore? _store;
   private OptionsApplier? _applier;
+  private GameLogger? _logger;
 
   private bool _savePending;
+  private bool _persistBlocked;
   private double _elapsed;
 
   public override string Name => "Настройки";
@@ -42,8 +44,21 @@ public sealed class OptionsModule : GameModule
     _options = context.Bootstrap.Options;
     _store = context.Bootstrap.OptionsStore;
     _applier = context.Bootstrap.OptionsApplier;
+    _logger = context.Logger;
 
-    _options.Apply(_store.Load());
+    var stored = _store.Load();
+    if (stored is null)
+    {
+      // The file is there but unreadable. Defaults are used for this run, but they
+      // must never be written over it — that is how a player's settings vanish.
+      _persistBlocked = true;
+      context.Logger.Warn("Настройки не прочитаны — файл оставлен без изменений.");
+    }
+    else
+    {
+      _options.Apply(stored);
+    }
+
     _applier.Apply(_options.ToSnapshot());
     _options.Changed += OnChanged;
   }
@@ -96,9 +111,15 @@ public sealed class OptionsModule : GameModule
     _savePending = false;
     _elapsed = 0d;
 
-    if (_options is not null && _store is not null)
+    if (_persistBlocked)
     {
-      _store.Save(_options.ToSnapshot());
+      // Never overwrite a settings file that could not be read.
+      return;
+    }
+
+    if (_options is not null && _store is not null && !_store.Save(_options.ToSnapshot()))
+    {
+      _logger?.Warn("Настройки не записаны — изменения будут потеряны при выходе.");
     }
   }
 

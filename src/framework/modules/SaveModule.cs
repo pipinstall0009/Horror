@@ -28,6 +28,10 @@ public sealed class SaveModule : GameModule
       {
         game!.Save(args.Length > 0 ? args[0] : "manual");
       }
+      else
+      {
+        context.Logger.Warn("Сохранять нечего: игра не запущена.");
+      }
     }, "save [слот] — сохранить игру");
 
     console.RegisterCommand("load", args =>
@@ -35,6 +39,10 @@ public sealed class SaveModule : GameModule
       if (context.Services.TryGet<IGameRepo>(out var game))
       {
         game!.Load(args.Length > 0 ? args[0] : SaveManager.AutosaveSlot);
+      }
+      else
+      {
+        context.Logger.Warn("Загружать некуда: игра не запущена.");
       }
     }, "load [слот] — загрузить игру");
 
