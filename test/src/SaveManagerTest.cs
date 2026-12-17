@@ -163,4 +163,34 @@ public class SaveManagerTest : TestClass
     store.Clear();
     store.HasQuicksave.ShouldBeFalse();
   }
+
+  [Test]
+  public void AWriteIsSwappedInAndLeavesNoStagingFile()
+  {
+    const string slot = "unit_test_atomic";
+    var document = new SaveDocument();
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "Level_02" });
+
+    var staging = System.IO.Path.Combine(
+      ProjectSettings.GlobalizePath("user://saves"), $"{slot}.json{SaveManager.TempSuffix}");
+
+    try
+    {
+      _saves.Write(slot, document);
+
+      _saves.Read(slot)!.GetChunk<WorldSaveChunk>("world")!.LevelName.ShouldBe("Level_02");
+
+      // The file is assembled beside its final name and moved into place, so a crash
+      // mid-write cannot leave a half-written slot where a good save was.
+      System.IO.File.Exists(staging)
+        .ShouldBeFalse("the staging file is moved, never left behind");
+    }
+    finally
+    {
+      if (_saves.Exists(slot))
+      {
+        _saves.Delete(slot);
+      }
+    }
+  }
 }

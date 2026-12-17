@@ -90,4 +90,55 @@ public class ServicesScopeTest : TestClass
 
     _services.Validate().ShouldBeEmpty();
   }
+
+  [Test]
+  public void ContributionsCoexistUnderOneType()
+  {
+    _services.Contribute<IAudioRepo>(new AudioRepo());
+    _services.Contribute<IAudioRepo>(new AudioRepo());
+
+    _services.GetAll<IAudioRepo>().Count.ShouldBe(2);
+  }
+
+  [Test]
+  public void ContributionsKeepTheOrderTheyWereAddedIn()
+  {
+    var first = new AudioRepo();
+    var second = new AudioRepo();
+
+    _services.Contribute<IAudioRepo>(first);
+    _services.Contribute<IAudioRepo>(second);
+
+    var contributions = _services.GetAll<IAudioRepo>();
+
+    contributions[0].ShouldBeSameAs(first);
+    contributions[1].ShouldBeSameAs(second);
+  }
+
+  [Test]
+  public void AskingForContributionsNobodyMadeIsEmpty()
+    => _services.GetAll<IAudioRepo>().ShouldBeEmpty();
+
+  [Test]
+  public void ContributionsAreDroppedWithTheScene()
+  {
+    _services.Contribute<IAudioRepo>(new AudioRepo());
+
+    _services.ClearScene();
+
+    _services.GetAll<IAudioRepo>().ShouldBeEmpty();
+  }
+
+  [Test]
+  public void ContributionsDoNotShadowARegisteredService()
+  {
+    var registered = new AudioRepo();
+    _services.RegisterApp<IAudioRepo>(registered);
+    _services.Contribute<IAudioRepo>(new AudioRepo());
+
+    _services.Get<IAudioRepo>().ShouldBeSameAs(
+      registered,
+      "a contribution extends a collection, it does not replace the service"
+    );
+  }
 }

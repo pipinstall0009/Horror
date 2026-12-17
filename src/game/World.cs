@@ -7,6 +7,7 @@ using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Enemies;
 using Horror.Gameplay.Levels;
+using Horror.Gameplay.Save;
 using Horror.Logic;
 using Horror.Logic.Events;
 using Horror.Logic.Game;
@@ -58,6 +59,10 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   public override void _Ready()
   {
     AddToGroup("state");
+
+    // The level state is this node's to save, so this node publishes the chunk that
+    // saves it: Game collects the published providers and never has to name this one.
+    Bootstrap.Instance.Services.Contribute<ISaveChunkProvider>(new WorldChunkProvider(this));
 
     _provider = new PlayerProvider { Name = "PlayerProvider" };
     AddChild(_provider);

@@ -82,10 +82,19 @@ public sealed class StaminaChunkProvider : ISaveChunkProvider
 }
 ```
 
-Add the chunk POCO to `Horror.Logic/Save/SaveDocument.cs`, then register the
-provider in `Game.RegisterSaveChunks()`. Nothing else in the save path changes —
-`SaveDocument.CurrentVersion` and existing chunk ids stay untouched, so old saves
-keep loading.
+Add the chunk POCO to `Horror.Logic/Save/SaveDocument.cs`, then publish the provider
+from the node that owns the state — no existing file changes:
+
+```csharp
+// in the node that owns the stamina, e.g. its _Ready
+Bootstrap.Instance.Services.Contribute<ISaveChunkProvider>(new StaminaChunkProvider(_staminaRepo));
+```
+
+`Game` collects everything published (`Services.GetAll<ISaveChunkProvider>()`) and
+orders it by `Order`, so publication order does not matter and `Game.cs` stays
+untouched. `SaveDocument.CurrentVersion` and existing chunk ids stay untouched, so
+old saves keep loading. The registered chunks are logged once per level load
+(`Чанки сохранения: …`) — check that line if a new chunk does not seem to be saved.
 
 ## 4. Content (a level, an item, an objective)
 
@@ -108,6 +117,8 @@ Content is a `.tres` entry, not code.
 * **Melee style** — a `MeleeDefinition.tres`: damage, reach, swing arc, windup and
   recovery, combo length and finisher, stamina cost, guard numbers. Reference it
   from a weapon's `Melee` or from `WeaponCatalog.Unarmed` (bare hands).
+* **Hitbox** — a `Hitbox` area on the damageable body, on physics layer 6, with the
+  zone it represents. See section 7.
 
 ## 5. A console command
 

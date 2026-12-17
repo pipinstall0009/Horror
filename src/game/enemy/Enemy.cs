@@ -33,12 +33,24 @@ public partial class Enemy : CharacterBody3D, IDamageable
   [Export] public float Gravity { get; set; } = 14f;
   [Export] public float PatrolRadius { get; set; } = 8f;
 
+  /// <summary>
+  /// How far the enemy traces for the player. 0 means twice its detect range, so an
+  /// enemy that already noticed the player keeps seeing it a little further out
+  /// instead of losing it exactly on the detect radius.
+  /// </summary>
+  [Export] public float SightRange { get; set; }
+
+  /// <summary>Seconds between sight samples. Sight is not traced every frame.</summary>
+  [Export] public float SightSampleInterval { get; set; } = 0.15f;
+
   private readonly EnemyRepo _repo = new();
   private readonly EnemyLogic _logic = new();
 
   private EnemyLogic.IBinding _binding = null!;
   private Player? _target;
   private MeshInstance3D? _mesh;
+  private PerceptionCadence _perception = new();
+  private float _sightRange;
   private Vector3 _home;
   private Vector3 _moveTarget;
   private Vector3 _knockback;
@@ -55,6 +67,11 @@ public partial class Enemy : CharacterBody3D, IDamageable
     _home = GlobalPosition;
     _mesh = GetNodeOrNull<MeshInstance3D>("Mesh");
     EnsureHitboxes();
+
+    _sightRange = SightRange > 0f ? SightRange : Mathf.Max(DetectRange * 2f, DetectRange + 6f);
+    // Staggered by instance, so a group of enemies does not trace its rays on the
+    // same frame.
+    _perception = new PerceptionCadence(SightSampleInterval, (GetInstanceId() % 100) / 100d);
 
     _binding = _logic.Bind();
     _binding
@@ -274,12 +291,25 @@ public partial class Enemy : CharacterBody3D, IDamageable
   {
     _target = ResolveTarget();
 
-    var visible = _target is not null && HasLineOfSight(_target);
     var distance = _target is not null ? FlatDistance(_target.GlobalPosition) : float.MaxValue;
     var playerX = _target?.GlobalPosition.X ?? 0f;
     var playerZ = _target?.GlobalPosition.Z ?? 0f;
 
-    _logic.Input(new EnemyLogic.Input.Perception(visible, distance, playerX, playerZ));
+    // The clock runs every frame; the ray does not. Distance is nearly free and is
+    // reported every frame (the AI needs it for its ranges), while sight is sampled
+    // on the cadence — and only for a player close enough to be seen at all.
+    var sampleDue = _perception.Advance(delta);
+
+    if (_target is null)
+    {
+      _perception.Forget();
+    }
+    else if (sampleDue)
+    {
+      _perception.Sample(distance <= _sightRange && HasLineOfSight(_target));
+    }
+
+    _logic.Input(new EnemyLogic.Input.Perception(_perception.Visible, distance, playerX, playerZ));
     _logic.Input(new EnemyLogic.Input.Tick(delta));
   }
 

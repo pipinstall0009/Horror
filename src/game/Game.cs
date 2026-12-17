@@ -1,6 +1,7 @@
 namespace Horror.Gameplay;
 
 using System;
+using System.Collections.Generic;
 using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
@@ -40,12 +41,6 @@ public partial class Game : Node, IStateInfo
   private ObjectiveRepo _objectiveRepo = null!;
   private InteractionRepo _interactionRepo = null!;
   private CombatRepo _combatRepo = null!;
-
-  private PlayerChunkProvider _playerChunk = null!;
-  private WorldChunkProvider _worldChunk = null!;
-  private InventoryChunkProvider _inventoryChunk = null!;
-  private ObjectiveChunkProvider _objectiveChunk = null!;
-  private WeaponChunkProvider _weaponChunk = null!;
 
   private GameLogic.IBinding _binding = null!;
   private GameLogic.State _state = null!;
@@ -121,24 +116,36 @@ public partial class Game : Node, IStateInfo
   }
 
   /// <summary>
-  /// Wires the session's save chunks. Add a new saveable system by registering
-  /// one more provider here (or from the system itself), never by editing the
-  /// capture/restore logic below.
+  /// Publishes this session's save chunks to the container, then fills the save
+  /// system from everything published. A system that publishes its own provider —
+  /// <see cref="World"/> does, for the level it owns — is picked up without this file
+  /// changing, which is what <c>AGENTS.md</c> rule 3 asks for. Capture order comes
+  /// from the providers themselves.
   /// </summary>
   private void RegisterSaveChunks()
   {
-    _playerChunk = new PlayerChunkProvider(_playerRepo, _world);
-    _worldChunk = new WorldChunkProvider(_world);
-    _inventoryChunk = new InventoryChunkProvider(_inventoryRepo);
-    _objectiveChunk = new ObjectiveChunkProvider(_objectiveRepo);
-    _weaponChunk = new WeaponChunkProvider(_combatRepo);
+    var services = Bootstrap.Instance.Services;
 
-    _saveSystem.Register(_playerChunk);
-    _saveSystem.Register(_sessionChunk);
-    _saveSystem.Register(_worldChunk);
-    _saveSystem.Register(_inventoryChunk);
-    _saveSystem.Register(_objectiveChunk);
-    _saveSystem.Register(_weaponChunk);
+    services.Contribute<ISaveChunkProvider>(new PlayerChunkProvider(_playerRepo, _world));
+    services.Contribute<ISaveChunkProvider>(_sessionChunk);
+    services.Contribute<ISaveChunkProvider>(new InventoryChunkProvider(_inventoryRepo));
+    services.Contribute<ISaveChunkProvider>(new ObjectiveChunkProvider(_objectiveRepo));
+    services.Contribute<ISaveChunkProvider>(new WeaponChunkProvider(_combatRepo));
+
+    foreach (var provider in services.GetAll<ISaveChunkProvider>())
+    {
+      _saveSystem.Register(provider);
+    }
+
+    // One line at level load, not per frame: if a system's chunk stops being
+    // registered, this is where it shows up.
+    var chunkIds = new List<string>();
+    foreach (var provider in _saveSystem.Providers)
+    {
+      chunkIds.Add(provider.ChunkId);
+    }
+
+    Bootstrap.Instance.Logger.Log($"Чанки сохранения: {string.Join(", ", chunkIds)}");
 
     InstallObjectives();
   }

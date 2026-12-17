@@ -129,6 +129,18 @@ using var subscription = events.Subscribe<GameEvents.ItemPickedUp>(
 events.Publish(new GameEvents.ItemPickedUp("battery", 1));
 ```
 
+Two properties of the bus are load-bearing:
+
+* **Publishing allocates nothing.** Handlers live in an immutable snapshot array
+  that is replaced on subscribe/unsubscribe, so `Publish` never copies the list
+  (`test/src/EventBusTest.cs:PublishingDoesNotAllocate` measures this directly).
+  A subscriber may therefore subscribe or unsubscribe *while* an event is being
+  delivered.
+* **One bad subscriber cannot take down the rest.** Each handler call is isolated;
+  the exception goes to `EventBus.OnHandlerError`, which `EventsModule` points at
+  the game log at boot (the logic layer has no logger of its own, by rule 1). With
+  no sink set it goes to `Console.Error`, so a failure is never silent.
+
 ## Saving
 
 `SaveSystem` holds `ISaveChunkProvider`s and nothing else:
@@ -144,11 +156,29 @@ public interface ISaveChunkProvider
 }
 ```
 
-`Game` registers one provider per session system (player, session, world,
-inventory, objectives, weapon). Adding a saveable system means writing a provider
-and registering it — `Game.CaptureDocument`/`RestoreFromDocument` no longer exist
-and nothing else changes. Chunk ids and the document version are unchanged, so
-saves written before this refactor still load (v1 legacy files are upgraded).
+A system that owns saveable state **publishes its own provider to the container**
+and does not edit `Game`:
+
+```csharp
+// in the node that owns the state
+Bootstrap.Instance.Services.Contribute<ISaveChunkProvider>(new WorldChunkProvider(this));
+```
+
+`Game` then fills the save system from everything published —
+`services.GetAll<ISaveChunkProvider>()` — and orders it by each provider's `Order`,
+so publication order does not matter. The six chunks in play are logged once per
+level load (`Чанки сохранения: player, session, world, inventory, objectives,
+weapon`), which is how a system silently dropping out of a save becomes visible.
+`Services.Contribute`/`GetAll` exist for this: unlike `Register`, several
+contributions of one type coexist and they are dropped with the scene.
+
+Chunk ids and the document version are unchanged, so saves written before this
+refactor still load (v1 legacy files are upgraded).
+
+**Writes are atomic.** `SaveManager.Write` assembles the file at `<slot>.json.tmp`
+and then moves it over the real name, so a crash, a full disk or a killed process
+cannot leave a half-written slot where a good save used to be; `Delete` clears a
+stray staging file too.
 
 The `weapon` chunk stores the whole loadout: the current slot plus ammo per slot
 (`WeaponSlotSaveChunk`). The old single-weapon fields are still written and read,
@@ -175,6 +205,24 @@ used as a fallback. Adding a weapon is a `.tres` and one array entry.
 Enemies are spawned by `SpawnDirector` from `enemy_spawn` markers; a marker may
 carry `enemy_type` metadata to select a kind from `IEnemyFactory`, which defaults
 to the scene exported on `World`.
+
+### Enemy perception budget
+
+An enemy does **not** trace a ray every physics frame. `PerceptionCadence`
+(`Horror.Logic/Enemies`) decides when a sight sample is due (default 0.15 s, set by
+`Enemy.SightSampleInterval`) and the view keeps using the last answer in between, so
+the cost stops scaling with the frame rate. Two further guards:
+
+* distance is recomputed every frame (nearly free, and the AI needs it for its
+  ranges) but the ray is traced only for a player within `Enemy.SightRange` —
+  default twice the detect range, so an enemy that has already noticed the player
+  does not lose it exactly on the detect radius;
+* every enemy starts its cadence at a different phase (from its instance id), so a
+  room full of them does not trace all the rays on the same frame.
+
+`PerceptionCadence` lives in the logic layer and is unit tested
+(`test/src/PerceptionCadenceTest.cs`); `Enemy` only feeds it the frame delta and the
+ray result.
 
 ## Combat
 

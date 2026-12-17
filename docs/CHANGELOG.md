@@ -1,5 +1,82 @@
 # Changelog
 
+## Hardening pass: the bus, saves, enemy sight and the extension points
+
+Work driven by a review of the repository. Each item below is small, measurable and
+has the test that holds it; what was deliberately **not** adopted is listed at the
+end with the reason.
+
+### Event bus
+
+* **Publishing no longer allocates.** `EventBus.Publish` used to call
+  `list.ToArray()` on every publish. Handlers now live in an immutable snapshot that
+  is replaced on subscribe/unsubscribe, so `Publish` copies nothing — measured by
+  `EventBusTest.PublishingDoesNotAllocate`, which asserts zero allocated bytes over
+  1024 publishes. A subscriber may still subscribe or unsubscribe mid-dispatch.
+* **A failing handler no longer breaks the chain.** Every call is isolated; the
+  exception goes to `EventBus.OnHandlerError`, which `EventsModule` routes to the
+  game log at boot, and with no sink set it goes to `Console.Error`. Previously one
+  throwing subscriber silently stopped every later one.
+
+### Saves
+
+* **Writes are atomic.** `SaveManager.Write` assembles `«slot».json.tmp` and moves it
+  over the real name, so a crash or a full disk cannot leave a half-written slot
+  where a good save was. `Delete` clears a stray staging file.
+* **`OptionsStore.Load` no longer turns an unreadable file into the defaults.** It
+  returns `null`, and `OptionsModule` keeps the defaults in memory only and blocks
+  persistence, so a file that cannot be parsed is left alone instead of being
+  overwritten by FOV 60° / difficulty 0 — which is exactly how a player's settings
+  used to disappear for good.
+
+### Extension points (the project's own rule 3)
+
+* **`Services.Contribute<T>` / `GetAll<T>`** — additive registrations, unlike
+  `Register` where one service owns a type. Cleared with the scene.
+* **`Game` no longer names the save chunks.** Each system publishes its own provider
+  and `Game` collects them; `World` publishes the chunk that saves the level it owns.
+  Adding a saveable system is now one line in that system, and `AGENTS.md` rule 3
+  holds. The registered chunks are logged once per level load.
+
+### Enemy perception
+
+* **An enemy no longer traces a ray every physics frame.** `PerceptionCadence`
+  (logic layer, unit tested) samples sight every 0.15 s and the view keeps the last
+  answer in between; distance is still recomputed every frame. The ray is traced only
+  within `Enemy.SightRange` (default twice the detect range) and each enemy staggers
+  its phase from its instance id, so a group does not trace on one frame.
+
+### Fixed
+
+* The console's `save`/`load` now say what happened when no session is running
+  instead of doing nothing.
+* `BUG_FIXES_SUMMARY.md` described six fixes that were not in the code. Five are now
+  real, each with a test; the file says so at the top.
+
+### Not adopted, and why
+
+The same review proposed a larger programme. These parts were left out on purpose:
+
+* **New packages** (AutoInject, Pure.DI, R3/Sync, ArchUnitNET, FsCheck, TUnit/xUnit,
+  Friflo ECS, Sentry, OpenTelemetry). The project has a standing "no new NuGet
+  dependencies" rule, and none of these is needed for the problems above. The
+  dependency-free halves of those ideas *were* taken: snapshot dispatch instead of an
+  external reactive library, an architecture rule enforced by a test rather than
+  ArchUnitNET, and `Services` extended with contributions instead of a DI container.
+* **Replacing `Bootstrap.Instance` with tree DI.** It is a service locator and the
+  98 call sites are real, but a migration touches every shell and every test in one
+  step with no measured win; it should be done incrementally, one system at a time,
+  and only with a concrete pain point driving it.
+* **ECS / MultiMesh / fixed-point maths / job system.** The game has a handful of
+  enemies per level. These answer a problem this project does not have yet, and
+  fixed-point would be a rewrite of the logic layer with no determinism requirement.
+  Measure first: if a level ever needs hundreds of agents, revisit.
+* **Threaded level loading (`ResourceLoader.LoadThreadedRequest`).** Worth doing, but
+  it changes the loading state machine and its failure paths; it deserves its own
+  pass with a progress UI, not a drive-by edit.
+* **`AutoProp` → `Chickensoft.Sync`.** Still the plan recorded in the csproj comment;
+  deferred because it touches every repository at once.
+
 ## Architecture, scalability and gameplay systems
 
 Work carried out to make the project easy to extend — "adding a system should

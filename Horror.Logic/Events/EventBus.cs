@@ -2,27 +2,49 @@ namespace Horror.Logic.Events;
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 /// <summary>
-/// Default <see cref="IEventBus"/>. Handlers are dispatched over a snapshot, so a
-/// subscriber may safely unsubscribe (or subscribe) while an event is being
-/// delivered.
+/// Default <see cref="IEventBus"/>.
+/// <para>
+/// Handlers are read from an immutable snapshot array that is replaced on subscribe
+/// and unsubscribe, never mutated. Publishing therefore allocates nothing, and a
+/// subscriber may subscribe or unsubscribe while an event is being delivered.
+/// </para>
+/// <para>
+/// One failing handler must not stop the others, so each call is isolated: the
+/// exception goes to <see cref="OnHandlerError"/> and dispatch continues. That hook
+/// exists because the logic layer has no logger by design (see <c>AGENTS.md</c>
+/// rule 1) — the engine side points it at the game log at boot. With no sink set the
+/// failure is written to <see cref="Console.Error"/>, so it is never silent.
+/// </para>
 /// </summary>
 public sealed class EventBus : IEventBus
 {
-  private readonly Dictionary<Type, List<Delegate>> _handlers = new();
+  /// <summary>
+  /// Called with the exception and the event type when a handler throws. Set once by
+  /// the framework layer at boot.
+  /// </summary>
+  public static Action<Exception, Type>? OnHandlerError { get; set; }
+
+  private readonly Dictionary<Type, Delegate[]> _handlers = new();
 
   public void Publish<T>(in T @event) where T : struct
   {
-    if (!_handlers.TryGetValue(typeof(T), out var list) || list.Count == 0)
+    if (!_handlers.TryGetValue(typeof(T), out var handlers))
     {
       return;
     }
 
-    foreach (var handler in list.ToArray())
+    for (var index = 0; index < handlers.Length; index++)
     {
-      ((Action<T>)handler)(@event);
+      try
+      {
+        ((Action<T>)handlers[index])(@event);
+      }
+      catch (Exception exception)
+      {
+        Report(exception, typeof(T));
+      }
     }
   }
 
@@ -30,25 +52,52 @@ public sealed class EventBus : IEventBus
   {
     ArgumentNullException.ThrowIfNull(handler);
 
-    if (!_handlers.TryGetValue(typeof(T), out var list))
-    {
-      list = new List<Delegate>();
-      _handlers[typeof(T)] = list;
-    }
+    var handlers = _handlers.TryGetValue(typeof(T), out var existing)
+      ? existing
+      : Array.Empty<Delegate>();
 
-    list.Add(handler);
+    var next = new Delegate[handlers.Length + 1];
+    Array.Copy(handlers, next, handlers.Length);
+    next[^1] = handler;
+    _handlers[typeof(T)] = next;
+
     return new Subscription(() => Unsubscribe(handler));
   }
 
   public void Unsubscribe<T>(Action<T> handler) where T : struct
   {
-    if (_handlers.TryGetValue(typeof(T), out var list))
+    if (!_handlers.TryGetValue(typeof(T), out var handlers))
     {
-      list.Remove(handler);
+      return;
     }
+
+    var index = Array.IndexOf(handlers, (Delegate)handler);
+    if (index < 0)
+    {
+      return;
+    }
+
+    var next = new Delegate[handlers.Length - 1];
+    Array.Copy(handlers, next, index);
+    Array.Copy(handlers, index + 1, next, index, handlers.Length - index - 1);
+    _handlers[typeof(T)] = next;
   }
 
   public void Dispose() => _handlers.Clear();
+
+  private static void Report(Exception exception, Type eventType)
+  {
+    var sink = OnHandlerError;
+    if (sink is not null)
+    {
+      sink(exception, eventType);
+      return;
+    }
+
+    Console.Error.WriteLine(
+      $"[EventBus] Обработчик события {eventType.Name} упал: {exception}"
+    );
+  }
 
   private sealed class Subscription : IDisposable
   {

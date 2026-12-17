@@ -31,6 +31,16 @@ public interface IServiceRegistry
   /// <summary>Back-compat alias for <see cref="RegisterScene{T}"/>.</summary>
   void Register<T>(T service) where T : class;
 
+  /// <summary>
+  /// Adds a contribution of a type. Unlike <see cref="Register{T}"/>, several may
+  /// coexist, which is how an independent system extends a collection without the
+  /// owner of that collection knowing about it (save chunks, for instance).
+  /// </summary>
+  void Contribute<T>(T contribution) where T : class;
+
+  /// <summary>Every contribution of a type, in the order they were added.</summary>
+  IReadOnlyList<T> GetAll<T>() where T : class;
+
   void UnregisterScene<T>() where T : class;
 
   /// <summary>Resolves from the scene scope, then the app scope.</summary>
@@ -61,6 +71,7 @@ public sealed class Services : IServiceRegistry
 {
   private readonly Dictionary<Type, object> _app = new();
   private readonly Dictionary<Type, object> _scene = new();
+  private readonly Dictionary<Type, List<object>> _contributions = new();
   private readonly HashSet<Type> _required = new();
 
   public void RegisterApp<T>(T service) where T : class
@@ -76,6 +87,35 @@ public sealed class Services : IServiceRegistry
   }
 
   public void Register<T>(T service) where T : class => RegisterScene(service);
+
+  public void Contribute<T>(T contribution) where T : class
+  {
+    ArgumentNullException.ThrowIfNull(contribution);
+
+    if (!_contributions.TryGetValue(typeof(T), out var list))
+    {
+      list = new List<object>();
+      _contributions[typeof(T)] = list;
+    }
+
+    list.Add(contribution);
+  }
+
+  public IReadOnlyList<T> GetAll<T>() where T : class
+  {
+    if (!_contributions.TryGetValue(typeof(T), out var list) || list.Count == 0)
+    {
+      return Array.Empty<T>();
+    }
+
+    var contributions = new T[list.Count];
+    for (var index = 0; index < list.Count; index++)
+    {
+      contributions[index] = (T)list[index];
+    }
+
+    return contributions;
+  }
 
   public void UnregisterScene<T>() where T : class => _scene.Remove(typeof(T));
 
@@ -125,12 +165,17 @@ public sealed class Services : IServiceRegistry
 
   public void Require<T>() where T : class => _required.Add(typeof(T));
 
-  public void ClearScene() => _scene.Clear();
+  public void ClearScene()
+  {
+    _scene.Clear();
+    _contributions.Clear();
+  }
 
   public void ClearAll()
   {
     _app.Clear();
     _scene.Clear();
+    _contributions.Clear();
     _required.Clear();
   }
 

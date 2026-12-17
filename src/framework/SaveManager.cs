@@ -19,6 +19,9 @@ public sealed class SaveManager
   public const string AutosaveSlot = "autosave";
   public const string QuicksaveSlot = "quicksave";
 
+  /// <summary>Extension of the staging file a write is assembled in.</summary>
+  public const string TempSuffix = ".tmp";
+
   private static readonly JsonSerializerOptions JsonOptions = new()
   {
     WriteIndented = true,
@@ -48,7 +51,16 @@ public sealed class SaveManager
     {
       Directory.CreateDirectory(_root);
       document.SavedAt = DateTime.Now;
-      File.WriteAllText(PathFor(slot), JsonSerializer.Serialize(document, JsonOptions));
+
+      var path = PathFor(slot);
+      var staging = path + TempSuffix;
+
+      // Build the file beside its final name, then swap it in. A crash, a full disk
+      // or a killed process can then never leave a half-written slot standing where
+      // a good save used to be.
+      File.WriteAllText(staging, JsonSerializer.Serialize(document, JsonOptions));
+      File.Move(staging, path, overwrite: true);
+
       _logger.Log($"Сохранение '{slot}' записано.");
     }
     catch (Exception exception)
@@ -89,6 +101,7 @@ public sealed class SaveManager
     try
     {
       File.Delete(path);
+      File.Delete(path + TempSuffix);
       DeleteThumbnail(slot);
       _logger.Log($"Сохранение '{slot}' удалено.");
     }
