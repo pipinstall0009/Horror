@@ -58,6 +58,10 @@ public partial class MainMenu : Control
     _sound.Init(this);
     VisibilityChanged += SyncAudio;
     SyncAudio();
+    if (Bootstrap.Instance.AutostartRequested)
+    {
+      _sound.SetActive(false);
+    }
     _sound.SoundPlayed += OnSound;
     _bridge = new MenuGameBridge(this);
     Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -76,7 +80,7 @@ public partial class MainMenu : Control
     OnFocus(_repo.ContinueAvailable ? 0 : 1);
     RegisterConsole();
 
-    if (S.PlayIntro)
+    if (S.PlayIntro && !Bootstrap.Instance.AutostartRequested)
     {
       _introActive = true;
       var intro = new BootIntro();

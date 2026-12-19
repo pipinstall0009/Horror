@@ -45,9 +45,12 @@ public partial class Bootstrap : Node
   private ModuleContext _context = null!;
   private bool _quitting;
 
+  public bool AutostartRequested { get; private set; }
+
   public override void _EnterTree()
   {
     Instance = this;
+    AutostartRequested = OS.GetCmdlineUserArgs().Contains("--autostart");
     ProcessMode = ProcessModeEnum.Always;
     Components = GetNode<GameComponentManager>("Components");
 
@@ -73,7 +76,7 @@ public partial class Bootstrap : Node
     GetTree().AutoAcceptQuit = false;
 
     // Headless smoke check: jump straight into a new game once the app scene is ready.
-    if (OS.GetCmdlineUserArgs().Contains("--autostart"))
+    if (AutostartRequested)
     {
       _ = AutostartAsync();
     }
