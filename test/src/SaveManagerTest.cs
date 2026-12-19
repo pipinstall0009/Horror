@@ -24,6 +24,13 @@ public class SaveManagerTest : TestClass
   }
 
   [Test]
+  public void MissingSlotIsNotReportedAsDeleted()
+  {
+    _saves.Delete("invalid/path").ShouldBeFalse();
+    _saves.Delete("unit_test_missing_delete").ShouldBeFalse();
+  }
+
+  [Test]
   public void WriteReadDeleteRoundTrip()
   {
     const string slot = "unit_test_slot";

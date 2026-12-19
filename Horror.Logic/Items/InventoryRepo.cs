@@ -2,7 +2,7 @@ namespace Horror.Logic.Items;
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.IO;
 using Horror.Logic.Events;
 
 /// <summary>One stack of items in the inventory.</summary>
@@ -38,10 +38,12 @@ public sealed class InventoryRepo : IInventoryRepo
 {
   private readonly List<ItemStack> _items = new();
   private readonly IEventBus _events;
+  private readonly Func<string, int>? _limit;
 
-  public InventoryRepo(IEventBus events, int capacity = 8)
+  public InventoryRepo(IEventBus events, int capacity = 8, Func<string, int>? limit = null)
   {
     _events = events;
+    _limit = limit;
     Capacity = Math.Max(capacity, 1);
   }
 
@@ -68,7 +70,7 @@ public sealed class InventoryRepo : IInventoryRepo
 
   public bool Add(string itemId, int amount = 1)
   {
-    if (amount <= 0 || string.IsNullOrEmpty(itemId))
+    if (amount <= 0 || string.IsNullOrWhiteSpace(itemId) || amount > Limit(itemId) - Count(itemId))
     {
       return false;
     }
@@ -111,6 +113,11 @@ public sealed class InventoryRepo : IInventoryRepo
       return false;
     }
 
+    if (amount > _items[index].Amount)
+    {
+      return false;
+    }
+
     var remaining = _items[index].Amount - amount;
     if (remaining > 0)
     {
@@ -132,10 +139,25 @@ public sealed class InventoryRepo : IInventoryRepo
     Changed?.Invoke(default);
   }
 
+  private int Limit(string id) => _limit?.Invoke(id) ?? int.MaxValue;
+
   public void Restore(IEnumerable<ItemStack> items)
   {
+    var validated = new List<ItemStack>();
+    var seen = new HashSet<string>(StringComparer.Ordinal);
+    foreach (var stack in items)
+    {
+      if (validated.Count >= Capacity || string.IsNullOrWhiteSpace(stack.ItemId) ||
+          stack.Amount <= 0 || stack.Amount > Limit(stack.ItemId) || !seen.Add(stack.ItemId))
+      {
+        throw new InvalidDataException($"Invalid inventory stack: {stack}");
+      }
+
+      validated.Add(stack);
+    }
+
     _items.Clear();
-    _items.AddRange(items.Where(stack => stack.Amount > 0 && !string.IsNullOrEmpty(stack.ItemId)));
+    _items.AddRange(validated);
     Changed?.Invoke(default);
   }
 

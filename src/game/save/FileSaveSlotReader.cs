@@ -56,7 +56,12 @@ public sealed class FileSaveSlotReader : ISaveSlotReader
     var time = (long)FileAccess.GetModifiedTime(path);
     using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
     var save = file is null ? null : SaveCodec.Decode(file.GetAsText());
-    var level = save?.GetChunk<WorldSaveChunk>("world")?.LevelName ?? "—";
+    var level = save?.GetChunk<WorldSaveChunk>("world")?.LevelName;
+    if (string.IsNullOrWhiteSpace(level))
+    {
+      GD.PushWarning($"Слот {id} недоступен или не содержит уровня");
+      return new SaveSlotInfo(id, "—", 0, time, false);
+    }
     var play = save?.GetChunk<SessionSaveChunk>("session")?.PlayedSeconds ?? 0;
     return new SaveSlotInfo(id, level, play, time, save is not null);
   }
@@ -90,7 +95,7 @@ public static class SaveSlotFiles
     }
 
     var size = file.GetLength();
-    if (size > int.MaxValue)
+    if (size > 16 * 1024 * 1024)
     {
       return null;
     }
@@ -103,7 +108,18 @@ public static class SaveSlotFiles
 
     file.Close();
     var error = DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
-    return error == Error.Ok ? bytes : null;
+    if (error != Error.Ok)
+    {
+      return null;
+    }
+
+    var preview = ProjectSettings.GlobalizePath($"user://saves/thumbnails/{slotId}.png");
+    if (System.IO.File.Exists(preview) && DirAccess.RemoveAbsolute(preview) != Error.Ok)
+    {
+      GD.PushWarning($"Не удалось удалить превью {slotId}");
+    }
+
+    return bytes;
   }
 
   public static bool Restore(string slotId, byte[] bytes)

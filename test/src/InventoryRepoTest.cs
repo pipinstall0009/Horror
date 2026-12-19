@@ -29,6 +29,19 @@ public sealed class InventoryRepoTest : TestClass, System.IDisposable
   }
 
   [Test]
+  public void InvalidStacksAreRejectedBeforeMutation()
+  {
+    using var inventory = new InventoryRepo(_bus, 2, _ => 2);
+    inventory.Add("a", 2).ShouldBeTrue();
+    inventory.Add("a").ShouldBeFalse();
+    inventory.Remove("a", 3).ShouldBeFalse();
+    Should.Throw<System.IO.InvalidDataException>(() => inventory.Restore([new("b", 3)]));
+    Should.Throw<System.IO.InvalidDataException>(() => inventory.Restore([new("b", 1), new("b", 1)]));
+    Should.Throw<System.IO.InvalidDataException>(() => inventory.Restore([new("b", 1), new("c", 1), new("d", 1)]));
+    inventory.Count("a").ShouldBe(2);
+  }
+
+  [Test]
   public void StartsEmpty()
   {
     _inventory.Items.Count.ShouldBe(0);

@@ -16,6 +16,17 @@ public sealed class ContentCatalogTest : TestClass
   public ContentCatalogTest(Node scene) : base(scene) { }
 
   [Test]
+  public void MalformedMeleeAndUnknownEnemiesCannotSilentlySpawn()
+  {
+    using var melee = new MeleeDefinition { Range = float.NaN };
+    Should.Throw<InvalidDataException>(() => ContentModule.ValidateMelee(melee));
+    var factory = new Horror.Gameplay.Enemies.EnemyFactory();
+    using var scene = new PackedScene();
+    factory.Register("default", scene);
+    factory.Resolve("typo").ShouldBeNull();
+  }
+
+  [Test]
   public void DuplicateIdsAndMissingReferencesIdentifyTheirSource()
   {
     var error = Should.Throw<InvalidDataException>(() =>

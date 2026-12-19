@@ -37,6 +37,18 @@ public sealed class PlayerLogicTest : TestClass, System.IDisposable
   }
 
   [Test]
+  public void InvalidCostsCannotCreateResources()
+  {
+    _playerRepo.DrainStamina(20);
+    _playerRepo.DrainStamina(-10);
+    _playerRepo.RestoreStamina(float.NaN);
+    _playerRepo.Stamina.Value.ShouldBe(80);
+    _playerRepo.DrainBattery(-10);
+    _playerRepo.ChargeBattery(float.PositiveInfinity);
+    _playerRepo.Battery.Value.ShouldBe(100);
+  }
+
+  [Test]
   public void StartsDisabled()
     => _logic.Value.ShouldBeOfType<PlayerLogic.State.Disabled>();
 

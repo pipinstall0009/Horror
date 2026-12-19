@@ -24,7 +24,7 @@ script = ExtResource("2_objective")
 Id = "clear_area"
 Title = "Зачистить территорию"
 Description = "Уничтожьте угрозу в корпусе."
-RequiredEnemyKind = "default"
+RequiredFlag = "cleared:Level_01"
 AutoActivate = true
 
 [resource]

@@ -96,17 +96,17 @@ public sealed class SaveManager
     }
   }
 
-  public void Delete(string slot)
+  public bool Delete(string slot)
   {
     if (!SaveSlotId.IsValid(slot))
     {
-      return;
+      return false;
     }
 
     var path = PathFor(slot);
     if (!File.Exists(path))
     {
-      return;
+      return false;
     }
 
     try
@@ -115,10 +115,12 @@ public sealed class SaveManager
       File.Delete(path + TempSuffix);
       DeleteThumbnail(slot);
       _logger.Log($"Сохранение '{slot}' удалено.");
+      return true;
     }
     catch (Exception exception)
     {
       _logger.Error(exception, $"Не удалось удалить сохранение '{slot}'");
+      return false;
     }
   }
 
@@ -133,7 +135,10 @@ public sealed class SaveManager
     try
     {
       Directory.CreateDirectory(_thumbnailRoot);
-      image.SavePng(ThumbnailPathFor(slot));
+      if (image.SavePng(ThumbnailPathFor(slot)) is not Error.Ok)
+      {
+        _logger.Warn($"Не удалось записать превью {slot}");
+      }
     }
     catch (Exception exception)
     {
@@ -192,33 +197,15 @@ public sealed class SaveManager
       return Array.Empty<SaveSlotInfo>();
     }
 
-    return Directory
-      .EnumerateFiles(_root, "*.json")
-      .Select(path => new FileInfo(path))
-      .OrderByDescending(file => file.LastWriteTimeUtc)
-      .Select(file =>
+    return new Horror.Game.Save.FileSaveSlotReader().ReadSlots()
+      .Select(slot => new SaveSlotInfo
       {
-        var slot = Path.GetFileNameWithoutExtension(file.Name);
-        SaveDocument? document = null;
-        try
-        {
-          document = SaveCodec.Decode(File.ReadAllText(file.FullName));
-        }
-        catch
-        {
-          // Unreadable saves still appear in the list with what we have.
-        }
-
-        return new SaveSlotInfo
-        {
-          Name = slot,
-          LevelName = document?.GetChunk<WorldSaveChunk>("world")?.LevelName ?? string.Empty,
-          SavedAt = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture),
-          PlayedSeconds = document?.GetChunk<SessionSaveChunk>("session")?.PlayedSeconds ?? 0d,
-          HasThumbnail = HasThumbnail(slot),
-        };
-      })
-      .ToList();
+        Name = slot.SlotId,
+        LevelName = slot.LevelId,
+        PlayedSeconds = slot.PlaytimeSeconds,
+        SavedAt = DateTimeOffset.FromUnixTimeSeconds(slot.SavedAtUnix).LocalDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture),
+        HasThumbnail = HasThumbnail(slot.SlotId),
+      }).ToList();
   }
 
   private string PathFor(string slot) => Path.Combine(_root, $"{slot}.json");

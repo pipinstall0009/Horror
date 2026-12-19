@@ -39,7 +39,7 @@ public enum EHitZone
 /// weapon is a new content entry and nothing else in the code changes.
 /// A melee-only weapon sets <see cref="Mode"/> to <see cref="EFireMode.None"/>.
 /// </summary>
-public sealed class WeaponStats
+public sealed record WeaponStats
 {
   public string Id { get; init; } = "unarmed";
   public string DisplayName { get; init; } = "—";
@@ -117,7 +117,7 @@ public sealed class WeaponStats
 /// Tuning for hand-to-hand combat. Every weapon slot carries one, so a knife and
 /// a rifle butt are the same system with different numbers.
 /// </summary>
-public sealed class MeleeStats
+public sealed record MeleeStats
 {
   public string Id { get; init; } = "unarmed";
   public string DisplayName { get; init; } = "Кулаки";

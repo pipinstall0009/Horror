@@ -13,7 +13,7 @@ public interface IEnemyFactory
 
   void Register(string kind, PackedScene scene);
 
-  /// <summary>Resolves a kind, falling back to the default registration.</summary>
+  /// <summary>Resolves a kind, returning null for unknown content.</summary>
   PackedScene? Resolve(string kind);
 }
 
@@ -34,6 +34,6 @@ public sealed class EnemyFactory : IEnemyFactory
       return scene;
     }
 
-    return _scenes.TryGetValue(DefaultKind, out var fallback) ? fallback : null;
+    return null;
   }
 }

@@ -32,6 +32,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   private PlayerSaveChunk? _spawn;
   private int _transition;
   private bool _failed;
+  private IDisposable? _deathSubscription;
   public event Action? LoadFailed;
   public bool HasPlayer => _provider.Current is { IsAlive: true };
 
@@ -84,6 +85,14 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     AddChild(_spawnDirector);
 
     RegisterDefaultEnemy();
+    var objectives = Bootstrap.Instance.Services.Get<Horror.Logic.Objectives.IObjectiveRepo>();
+    _deathSubscription = Bootstrap.Instance.Events.Subscribe<GameEvents.EnemyDied>(_ =>
+    {
+      if (_spawnDirector.Count > 0 && !_spawnDirector.HasSurvivors)
+      {
+        objectives.SetFlag($"cleared:{CurrentLevelName}");
+      }
+    });
 
     _binding = _logic.Bind();
     _binding
@@ -109,6 +118,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   public override void _ExitTree()
   {
     Bootstrap.Instance.Options.Changed -= OnOptionsChanged;
+    _deathSubscription?.Dispose();
     _logic.Stop();
     _binding.Dispose();
   }

@@ -95,15 +95,17 @@ public class PlayerRepo : IPlayerRepo
     Healed?.Invoke();
   }
 
+  private static float Positive(float amount) => float.IsFinite(amount) && amount > 0 ? amount : 0f;
+
   public void DrainStamina(float amount)
-    => _stamina.OnNext(Math.Max(_stamina.Value - amount, 0f));
+    => _stamina.OnNext(Math.Max(_stamina.Value - Positive(amount), 0f));
 
   public void RestoreStamina(float amount)
-    => _stamina.OnNext(Math.Min(_stamina.Value + amount, _maxStamina.Value));
+    => _stamina.OnNext(Math.Min(_stamina.Value + Positive(amount), _maxStamina.Value));
 
   public void DrainBattery(float amount)
   {
-    var next = Math.Max(_battery.Value - amount, 0f);
+    var next = Math.Max(_battery.Value - Positive(amount), 0f);
     if (Math.Abs(next - _battery.Value) < 0.001f)
     {
       return;
@@ -114,7 +116,7 @@ public class PlayerRepo : IPlayerRepo
 
   public void ChargeBattery(float amount)
   {
-    var next = Math.Min(_battery.Value + amount, _maxBattery.Value);
+    var next = Math.Min(_battery.Value + Positive(amount), _maxBattery.Value);
     if (Math.Abs(next - _battery.Value) < 0.001f)
     {
       return;

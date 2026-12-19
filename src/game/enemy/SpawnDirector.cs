@@ -18,6 +18,7 @@ public partial class SpawnDirector : Node3D
   public IEnemyFactory Factory { get; set; } = new EnemyFactory();
 
   public int Count => _enemies.Count;
+  public bool HasSurvivors => _enemies.Exists(enemy => IsInstanceValid(enemy) && enemy.IsAlive);
 
   public bool Enabled { get; set; }
 

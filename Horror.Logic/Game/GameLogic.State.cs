@@ -67,7 +67,6 @@ public partial class GameLogic
     public Transition On(in Input.DeleteSave input)
     {
       Output(new Output.DeleteSave(input.SaveName));
-      Get<IGameRepo>().BroadcastSaveDeleted(input.SaveName);
       return ToSelf();
     }
   }

@@ -68,7 +68,8 @@ public partial class Game : Node, IStateInfo
     // Session systems: created here so every child scene can resolve them, and
     // registered in the scene scope so they are dropped with the scene.
     _interactionRepo = new InteractionRepo();
-    _inventoryRepo = new InventoryRepo(Bootstrap.Instance.Events);
+    var items = services.Get<Items.ItemCatalog>();
+    _inventoryRepo = new InventoryRepo(Bootstrap.Instance.Events, limit: id => items.Find(id)?.MaxStack ?? 0);
     _objectiveRepo = new ObjectiveRepo(Bootstrap.Instance.Events, _sessionChunk);
     _combatRepo = new CombatRepo();
 
@@ -181,6 +182,12 @@ public partial class Game : Node, IStateInfo
       if (definition is null)
       {
         continue;
+      }
+
+      if (!string.IsNullOrWhiteSpace(definition.RequiredEnemyKind) &&
+          Bootstrap.Instance.Services.Get<Enemies.IEnemyFactory>().Resolve(definition.RequiredEnemyKind) is null)
+      {
+        throw new System.IO.InvalidDataException($"Unknown enemy: {definition.RequiredEnemyKind}");
       }
 
       _objectiveRepo.Register(definition.ToInfo());
@@ -336,7 +343,13 @@ public partial class Game : Node, IStateInfo
 
   private void OnQuickload() => Restore(Bootstrap.Instance.QuickSaves.Document);
 
-  private static void OnDelete(string slot) => Bootstrap.Instance.Saves.Delete(slot);
+  private void OnDelete(string slot)
+  {
+    if (Bootstrap.Instance.Saves.Delete(slot))
+    {
+      _gameRepo.BroadcastSaveDeleted(slot);
+    }
+  }
 
   public override void _Process(double delta)
   {
@@ -383,7 +396,7 @@ public partial class Game : Node, IStateInfo
   private void CaptureThumbnail(string slot)
   {
     var viewport = GetViewport();
-    var image = viewport?.GetTexture()?.GetImage();
+    using var image = viewport?.GetTexture()?.GetImage();
     if (image is null)
     {
       return;

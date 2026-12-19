@@ -159,7 +159,7 @@ public sealed class CombatRepo : ICombatRepo
 
     for (var i = 0; i < stats.Count; i++)
     {
-      if (!string.Equals(_slots[i].Stats.Id, stats[i].Id, StringComparison.Ordinal))
+      if (_slots[i].Stats != stats[i])
       {
         return false;
       }
