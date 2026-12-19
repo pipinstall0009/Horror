@@ -25,7 +25,7 @@ public partial class WorldLogic
         });
 
         this.OnEnter(() => Get<IGameRepo>().BroadcastReady());
-        this.OnExit(() => Output(new Output.Clear()));
+
       }
 
       private void OnGameQuitted() => Input(new Input.Exit());

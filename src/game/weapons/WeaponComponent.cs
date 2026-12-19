@@ -18,7 +18,6 @@ using Horror.Logic.Player;
 /// <see cref="WeaponCatalog"/> content resource.
 /// </para>
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The scene tree owns these child nodes and their attached resources.")]
 public sealed class WeaponComponent : Component
 {
   private const string SOURCE = "player";
@@ -42,11 +41,9 @@ public sealed class WeaponComponent : Component
     _player = player;
   }
 
-  // Ready() runs from the base constructor, before this class's fields are
-  // assigned: the owner is read through Owner and everything else is set up here.
   protected override void Ready()
   {
-    var player = GetOwner<Player>();
+    var player = _player;
     var camera = player.Camera;
 
     if (camera is null)
@@ -69,11 +66,9 @@ public sealed class WeaponComponent : Component
 
     // Impact feedback lives on the player so it dies with the level, but it is
     // top-level in the tree so effects stay where the hits landed.
-    _effects = new ImpactEffects { Name = "CombatFx" };
-    player.AddChild(_effects);
+    _effects = player.AttachChild(new ImpactEffects { Name = "CombatFx" });
 
-    _view = new WeaponView { Name = "WeaponView" };
-    camera.AddChild(_view);
+    _view = camera.AttachChild(new WeaponView { Name = "WeaponView" });
 
     _resolver = new HitscanResolver(_effects);
 
@@ -135,7 +130,7 @@ public sealed class WeaponComponent : Component
 
   protected override void PhysicsProcess(double delta)
   {
-    var player = GetOwner<Player>();
+    var player = _player;
 
     var trigger = player.InputEnabled && Godot.Input.IsActionPressed("attack");
     _logic.Input(new CombatLogic.Input.Tick(delta, trigger, _playerRepo.Stamina.Value));
@@ -150,7 +145,7 @@ public sealed class WeaponComponent : Component
 
   protected override void Process(double delta)
   {
-    var player = GetOwner<Player>();
+    var player = _player;
 
     _view.SetAiming(_repo.Aiming.Value);
     _view.SetBlocking(_repo.Blocking.Value);
@@ -172,7 +167,7 @@ public sealed class WeaponComponent : Component
 
   protected override void UnhandledInput(InputEvent @event)
   {
-    var player = GetOwner<Player>();
+    var player = _player;
     if (!player.InputEnabled)
     {
       return;

@@ -28,11 +28,9 @@ public sealed class InteractionComponent : Component
     _player = player;
   }
 
-  // Ready() runs from the base constructor, before this class's fields are
-  // assigned, so the owner is read through Owner.
   protected override void Ready()
   {
-    var player = GetOwner<Player>();
+    var player = _player;
     _repo = Bootstrap.Instance.Services.Get<IInteractionRepo>();
 
     if (player.Camera is null)

@@ -10,8 +10,7 @@ using Horror.Logic.World;
 using Shouldly;
 
 /// <summary>Verifies world streaming and the game-over menu retry path.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class WorldAndMenusTest : TestClass
+public sealed class WorldAndMenusTest : TestClass, System.IDisposable
 {
   private GameRepo _gameRepo = null!;
   private AppRepo _appRepo = null!;
@@ -28,7 +27,7 @@ public class WorldAndMenusTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _gameRepo.Dispose();
     _appRepo.Dispose();
@@ -82,6 +81,10 @@ public class WorldAndMenusTest : TestClass
 
     levelName.ShouldBe("Level_02");
     entrypoint.ShouldBe("Door_A");
+    string? arrived = null;
+    worldRepo.Transitioned += value => arrived = value;
+    logic.Input(new WorldLogic.Input.OnTransitioned(entrypoint));
+    arrived.ShouldBe("Door_A");
 
     logic.Stop();
   }

@@ -9,8 +9,7 @@ using Horror.Logic.Session;
 using Shouldly;
 
 /// <summary>Verifies objective rules, event-driven completion and flag storage.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class ObjectiveRepoTest : TestClass
+public sealed class ObjectiveRepoTest : TestClass, System.IDisposable
 {
   private sealed class FakeFlags : ISessionFlags
   {
@@ -49,10 +48,18 @@ public class ObjectiveRepoTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _objectives.Dispose();
     _bus.Dispose();
+  }
+
+  [Test]
+  public void RestoreDoesNotInheritCompletedObjectives()
+  {
+    _objectives.Restore([], KeycardObjectives);
+    _objectives.Restore([], []);
+    _objectives.CompletedIds.ShouldBeEmpty();
   }
 
   [Test]

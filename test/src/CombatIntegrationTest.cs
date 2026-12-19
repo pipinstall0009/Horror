@@ -23,8 +23,7 @@ using Shouldly;
 /// world <see cref="ArenaSpacing"/> metres from the last. Without that, a previous
 /// test's enemy is still standing where the next one aims.
 /// </remarks>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class CombatIntegrationTest : TestClass
+public sealed class CombatIntegrationTest : TestClass, System.IDisposable
 {
   private const int EnemyHealth = 100;
   private const float ArenaSpacing = 400f;
@@ -67,7 +66,7 @@ public class CombatIntegrationTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup() => _arena.QueueFree();
+  public void Dispose() => _arena.QueueFree();
 
   [Test]
   public void ShotHitsTheTorsoAndTakesTheZoneMultiplier()

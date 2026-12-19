@@ -53,6 +53,7 @@ public sealed class PlayerChunkProvider : ISaveChunkProvider
     }
 
     _player.SetHealth(chunk.Health);
+    _player.DrainStamina(Math.Max(_player.MaxStamina.Value - chunk.Stamina, 0f));
 
     var missingBattery = Math.Max(_player.MaxBattery.Value - chunk.Battery, 0f);
     if (missingBattery > 0f)

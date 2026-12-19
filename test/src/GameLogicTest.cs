@@ -9,8 +9,7 @@ using Horror.Logic.Game;
 using Shouldly;
 
 /// <summary>Verifies the start → play → pause → quit flow of the game logic.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class GameLogicTest : TestClass
+public sealed class GameLogicTest : TestClass, System.IDisposable
 {
   private GameRepo _gameRepo = null!;
   private AppRepo _appRepo = null!;
@@ -32,11 +31,30 @@ public class GameLogicTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _logic.Stop();
     _gameRepo.Dispose();
     _appRepo.Dispose();
+  }
+
+  [Test]
+  public void MissingSnapshotDoesNotRequestALoad()
+  {
+    using var game = new GameRepo { CanQuickload = () => false };
+    var requested = false;
+    game.QuickloadRequested += () => requested = true;
+    game.Quickload();
+    requested.ShouldBeFalse();
+  }
+
+  [Test]
+  public void FailedLoadFromMenuReturnsToStandby()
+  {
+    _gameRepo.Load("missing");
+    _logic.Input(new GameLogic.Input.LoadFailed(false));
+    _logic.Value.ShouldBeOfType<GameLogic.State.Standby>();
+    _gameRepo.PauseMode.Value.ShouldBe(EPauseMode.NotPaused);
   }
 
   [Test]

@@ -5,6 +5,7 @@ using Chickensoft.LogicBlocks;
 public partial class GameLogic
 {
   public abstract partial record State : StateLogic<State>,
+    IGet<Input.LoadFailed>,
     IGet<Input.Load>,
     IGet<Input.OnSaved>,
     IGet<Input.DeleteSave>
@@ -36,6 +37,18 @@ public partial class GameLogic
 
     protected virtual void OnGamePausedSync(EPauseMode state)
       => Output(new Output.SetPauseMode(state != EPauseMode.NotPaused));
+
+    public Transition On(in Input.LoadFailed input)
+    {
+      if (input.ResumePrevious)
+      {
+        return To<InGame.Playing>();
+      }
+
+      Get<IGameRepo>().BroadcastQuitted();
+      Output(new Output.UpdateVisibility(false));
+      return To<Standby>();
+    }
 
     public Transition On(in Input.Load input)
     {

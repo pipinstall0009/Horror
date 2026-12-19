@@ -14,7 +14,9 @@ state "GameLogic State" as Horror_Logic_Game_GameLogic_State {
 
 Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State : DeleteSave
 Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State : OnSaved
+Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State_InGame_Playing : LoadFailed
 Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State_Loading : Load
+Horror_Logic_Game_GameLogic_State --> Horror_Logic_Game_GameLogic_State_Standby : LoadFailed
 Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_InGame_Paused_Over : OnGameOverTriggered
 Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_InGame_Paused_Quitting : OnQuitRequested
 Horror_Logic_Game_GameLogic_State_InGame --> Horror_Logic_Game_GameLogic_State_Loading : Autoload
@@ -30,6 +32,7 @@ Horror_Logic_Game_GameLogic_State_Starting --> Horror_Logic_Game_GameLogic_State
 
 Horror_Logic_Game_GameLogic_State : OnDeleteSave → DeleteSave
 Horror_Logic_Game_GameLogic_State : OnGamePausedSync() → SetPauseMode
+Horror_Logic_Game_GameLogic_State : OnLoadFailed → UpdateVisibility
 Horror_Logic_Game_GameLogic_State_InGame : OnGameAutosaveRequested() → Autosave
 Horror_Logic_Game_GameLogic_State_InGame : OnGameSaveRequested() → SaveGame
 Horror_Logic_Game_GameLogic_State_InGame_Paused : OnEnter → UpdateVisibility

@@ -5,7 +5,7 @@ using Godot;
 
 /// <summary>
 /// Owns scene switching and notifies listeners so scene-scoped services can be
-/// cleared before the old scene is unloaded.
+/// cleared once the engine accepts the transition.
 /// </summary>
 public sealed class SceneManager
 {
@@ -18,24 +18,31 @@ public sealed class SceneManager
     _logger = logger;
   }
 
-  public event Action? PreSceneChanged;
+  public event Action? SceneChangeAccepted;
 
   public string CurrentScenePath { get; private set; } = string.Empty;
 
-  public void ChangeScene(string scenePath)
+  public bool ChangeScene(string scenePath)
   {
+    if (!ResourceLoader.Exists(scenePath) || _host.GetTree().ChangeSceneToFile(scenePath) != Error.Ok)
+    {
+      _logger.Warn($"Сцена недоступна: {scenePath}");
+      return false;
+    }
+
+    // Godot adds the replacement scene at the end of the frame.
+    CurrentScenePath = scenePath;
     try
     {
-      PreSceneChanged?.Invoke();
+      SceneChangeAccepted?.Invoke();
     }
     catch (Exception exception)
     {
       // One bad listener must not strand the game on the old scene.
-      _logger.Error(exception, "Обработчик PreSceneChanged упал — смена сцены продолжается.");
+      _logger.Error(exception, "Обработчик SceneChangeAccepted упал — смена сцены продолжается.");
     }
 
-    CurrentScenePath = scenePath;
-    _host.GetTree().ChangeSceneToFile(scenePath);
+    return true;
   }
 
   public void ReloadCurrentScene()

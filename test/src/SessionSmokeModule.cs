@@ -19,6 +19,8 @@ public sealed class SessionSmokeModule : GameModule
   private int _frames;
   private bool _restoring;
   private int _restoredFrames;
+  private bool _retrying;
+  private int _pauseTicks;
 
   public override void Initialize(ModuleContext context)
   {
@@ -48,6 +50,26 @@ public sealed class SessionSmokeModule : GameModule
       {
         _game = session;
         _game.Ready += CountReady;
+      }
+
+      return;
+    }
+
+    if (_pauseTicks > 0)
+    {
+      if (!tree.Paused || tree.GetFirstNodeInGroup("player") is not Node playerNode || playerNode.CanProcess())
+      {
+        Finish(tree, "Player continued processing during pause");
+        return;
+      }
+
+      if (--_pauseTicks == 0)
+      {
+        _game.Resume();
+        context.Services.Get<IInventoryRepo>().Clear();
+        _restoring = true;
+        _readyCount = 0;
+        _game.Quickload();
       }
 
       return;
@@ -86,6 +108,13 @@ public sealed class SessionSmokeModule : GameModule
         return;
       }
 
+      _game.Quickload();
+      if (tree.Paused || !inventory.Has("keycard"))
+      {
+        Finish(tree, "Empty quickload changed session state");
+        return;
+      }
+
       pause.Pause();
       pause.QuickSave();
       if (!tree.Paused || context.Bootstrap.QuickSaves.Document is null)
@@ -94,11 +123,14 @@ public sealed class SessionSmokeModule : GameModule
         return;
       }
 
-      pause.Resume();
-      inventory.Clear();
-      _restoring = true;
-      _readyCount = 0;
-      _game.Quickload();
+      _pauseTicks = 120;
+      return;
+    }
+
+    if (_retrying)
+    {
+      Finish(tree, tree.GetFirstNodeInGroup("player") is Horror.Gameplay.Player { IsAlive: true }
+        ? null : "Retry did not restore a living player");
       return;
     }
 
@@ -113,7 +145,16 @@ public sealed class SessionSmokeModule : GameModule
     {
       var respawned = tree.Root.FindChild("ServiceDoor", true, false) is not null ||
         tree.Root.FindChild("KeycardPickup", true, false) is not null;
-      Finish(tree, respawned ? "Collected object respawned" : null);
+      if (respawned)
+      {
+        Finish(tree, "Collected object respawned");
+        return;
+      }
+
+      _readyCount = 0;
+      _retrying = true;
+      _game.RequestGameOver();
+      _game.Autoload();
     }
   }
 

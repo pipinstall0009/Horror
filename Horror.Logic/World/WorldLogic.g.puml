@@ -11,7 +11,6 @@ Horror_Logic_World_WorldLogic_State_OutOfWorld --> Horror_Logic_World_WorldLogic
 Horror_Logic_World_WorldLogic_State_Transitioning --> Horror_Logic_World_WorldLogic_State_InWorld : OnTransitioned
 Horror_Logic_World_WorldLogic_State_Transitioning --> Horror_Logic_World_WorldLogic_State_OutOfWorld : Exit
 
-Horror_Logic_World_WorldLogic_State_InWorld : OnExit → Clear
 Horror_Logic_World_WorldLogic_State_OutOfWorld : OnEnter → Clear
 Horror_Logic_World_WorldLogic_State_Transitioning : OnEnter → TransitionLevel
 

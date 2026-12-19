@@ -5,6 +5,7 @@ public partial class GameLogic
   public static class Input
   {
     public readonly record struct Ready;
+    public readonly record struct LoadFailed(bool ResumePrevious);
     public readonly record struct OnPauseUserInput;
     public readonly record struct OnQuitRequested;
     public readonly record struct Start;

@@ -7,8 +7,7 @@ using Horror.Logic.Items;
 using Shouldly;
 
 /// <summary>Verifies inventory stacking rules and event publication.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class InventoryRepoTest : TestClass
+public sealed class InventoryRepoTest : TestClass, System.IDisposable
 {
   private EventBus _bus = null!;
   private InventoryRepo _inventory = null!;
@@ -23,7 +22,7 @@ public class InventoryRepoTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _inventory.Dispose();
     _bus.Dispose();

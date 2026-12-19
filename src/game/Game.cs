@@ -29,7 +29,8 @@ public partial class Game : Node, IStateInfo
 {
   private const double STUCK_LOADING_SECONDS = 12d;
 
-  private readonly GameRepo _gameRepo = new();
+  private readonly GameRepo _gameRepo = new() { CanQuickload = () => Bootstrap.Instance.QuickSaves.HasQuicksave };
+  private SaveDocument? _checkpoint;
   private readonly PlayerRepo _playerRepo = new();
   private readonly GameLogic _logic = new();
   private readonly SaveSystem _saveSystem = new();
@@ -87,6 +88,8 @@ public partial class Game : Node, IStateInfo
     _pauseMenu = GetNode<PauseMenu>("UI/PauseMenu");
 
     RegisterSaveChunks();
+    _world.LoadFailed += OnWorldFailed;
+    _gameRepo.Ready += CaptureCheckpoint;
 
     _binding = _logic.Bind();
     _binding
@@ -97,7 +100,7 @@ public partial class Game : Node, IStateInfo
       .Handle((in GameLogic.Output.LoadGame output) => OnLoad(output.SaveName))
       .Handle((in GameLogic.Output.DeleteSave output) => OnDelete(output.SaveName))
       .Handle((in GameLogic.Output.Autosave output) => OnSave(SaveManager.AutosaveSlot))
-      .Handle((in GameLogic.Output.Autoload output) => OnLoad(SaveManager.AutosaveSlot))
+      .Handle((in GameLogic.Output.Autoload output) => Restore(_checkpoint))
       .Handle((in GameLogic.Output.Quicksave output) => OnQuicksave())
       .Handle((in GameLogic.Output.Quickload output) => OnQuickload())
       .Handle((in GameLogic.Output.GameOver output) => OnGameOver());
@@ -192,16 +195,26 @@ public partial class Game : Node, IStateInfo
   /// <summary>Resets the session systems when a brand-new run starts.</summary>
   private void OnNewRunStarting()
   {
-    _sessionChunk.ResetForNewGame();
-    _inventoryRepo.Clear();
-    _objectiveRepo.ResetAll();
-    _combatRepo.Reset();
-    _playerRepo.Reset();
+    Bootstrap.Instance.QuickSaves.Clear();
+    _checkpoint = null;
+    _saveSystem.ResetForNewGame();
   }
+
+  private void CaptureCheckpoint()
+  {
+    if (_world.HasPlayer)
+    {
+      _checkpoint = _saveSystem.Capture();
+    }
+  }
+
+  private void OnWorldFailed() => _logic.Input(new GameLogic.Input.LoadFailed(false));
 
   public override void _ExitTree()
   {
     Bootstrap.Instance.Options.Changed -= ApplyHudVisibility;
+    _world.LoadFailed -= OnWorldFailed;
+    _gameRepo.Ready -= CaptureCheckpoint;
     _gameRepo.Starting -= OnNewRunStarting;
     GetTree().Paused = false;
     _logic.Stop();
@@ -288,14 +301,31 @@ public partial class Game : Node, IStateInfo
   private void OnLoad(string slot)
   {
     var document = Bootstrap.Instance.Saves.Read(slot);
-    if (document is null)
+    if (Restore(document))
     {
-      // A bad slot must not silently erase progress by starting a new game.
-      Bootstrap.Instance.Logger.Warn($"Сохранение '{slot}' не найдено или повреждено.");
-      return;
+      Bootstrap.Instance.QuickSaves.Clear();
+    }
+  }
+
+  private bool Restore(SaveDocument? document)
+  {
+    try
+    {
+      if (document?.GetChunk<WorldSaveChunk>("world") is { } world && _world.CanLoad(world.LevelName))
+      {
+        _saveSystem.Restore(document);
+        return true;
+      }
+
+      Bootstrap.Instance.Logger.Warn("Сохранение недоступно.");
+    }
+    catch (System.Exception exception)
+    {
+      Bootstrap.Instance.Logger.Warn($"Ошибка восстановления: {exception.Message}");
     }
 
-    _saveSystem.Restore(document);
+    _logic.Input(new GameLogic.Input.LoadFailed(_world.HasPlayer));
+    return false;
   }
 
   private void OnQuicksave()
@@ -304,27 +334,16 @@ public partial class Game : Node, IStateInfo
     Bootstrap.Instance.Logger.Log("Быстрое сохранение создано.");
   }
 
-  private void OnQuickload()
-  {
-    var document = Bootstrap.Instance.QuickSaves.Document;
-    if (document is null)
-    {
-      Bootstrap.Instance.Logger.Warn("Быстрое сохранение отсутствует — начинаем новую игру.");
-      StartNewGame();
-      return;
-    }
-
-    _saveSystem.Restore(document);
-  }
-
-  /// <summary>Resets every registered system and streams the default level in.</summary>
-  private void StartNewGame() => _saveSystem.ResetForNewGame();
+  private void OnQuickload() => Restore(Bootstrap.Instance.QuickSaves.Document);
 
   private static void OnDelete(string slot) => Bootstrap.Instance.Saves.Delete(slot);
 
   public override void _Process(double delta)
   {
-    _sessionChunk.PlayedSeconds += delta;
+    if (_state is GameLogic.State.InGame.Playing && !GetTree().Paused)
+    {
+      _sessionChunk.PlayedSeconds += delta;
+    }
     TrackStuckLoading(delta);
 
     if (!_captureThumbnailOnNextFrame)
@@ -338,7 +357,7 @@ public partial class Game : Node, IStateInfo
 
   /// <summary>
   /// Watchdog: a level that never reports "ready" would leave the tree paused
-  /// behind the blackout forever, so force the loading state to finish after a
+  /// behind the blackout forever, so return to the menu after a
   /// generous timeout.
   /// </summary>
   private void TrackStuckLoading(double delta)
@@ -357,7 +376,7 @@ public partial class Game : Node, IStateInfo
 
     _stuckSeconds = 0d;
     Bootstrap.Instance.Logger.Warn("Загрузка уровня затянулась — прерываем её.");
-    _logic.Input(new GameLogic.Input.Ready());
+    OnWorldFailed();
   }
 
   /// <summary>Stores a viewport screenshot as the slot thumbnail (best effort).</summary>

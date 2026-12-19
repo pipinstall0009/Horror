@@ -7,8 +7,7 @@ using Horror.Logic.Player;
 using Shouldly;
 
 /// <summary>Verifies player locomotion states and stamina rules.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class PlayerLogicTest : TestClass
+public sealed class PlayerLogicTest : TestClass, System.IDisposable
 {
   private PlayerRepo _playerRepo = null!;
   private GameRepo _gameRepo = null!;
@@ -30,7 +29,7 @@ public class PlayerLogicTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _logic.Stop();
     _playerRepo.Dispose();

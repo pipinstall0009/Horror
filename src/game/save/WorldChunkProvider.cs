@@ -17,13 +17,13 @@ public sealed class WorldChunkProvider : ISaveChunkProvider
 
   public string ChunkId => "world";
 
-  /// <summary>Restored last, after player vitals, mirroring the old load order.</summary>
-  public int Order => 30;
+  /// <summary>Commit the scene only after all data providers have restored.</summary>
+  public int Order => int.MaxValue;
 
   public void Capture(SaveDocument document)
     => document.SetChunk(ChunkId, new WorldSaveChunk { LevelName = _world.CurrentLevelName });
 
   public void Restore(SaveDocument document) => _world.LoadFromSave(document);
 
-  public void ResetForNewGame() => _world.LoadLevel(_world.DefaultLevel);
+  public void ResetForNewGame() { }
 }

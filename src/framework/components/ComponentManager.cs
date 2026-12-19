@@ -1,100 +1,129 @@
 namespace Horror.Framework.Components;
 
-using System.Collections.Generic;
+using System;
 using Godot;
 
-/// <summary>
-/// Forwards Godot lifecycle callbacks into a single <see cref="ComponentManager"/>
-/// so that thousands of components do not each pay for their own engine
-/// callbacks. This is the centralized component pattern from the
-/// CSharpGodotTools template.
-/// </summary>
+/// <summary>Copy on registration so callbacks may detach peers without shifting the running loop.</summary>
 public sealed class ComponentManager
 {
-  public static ComponentManager? Current { get; internal set; }
-
-  private readonly List<Component> _components = new();
+  private Component[] _components = [];
   private bool _ready;
 
-  public int Count => _components.Count;
+  public int Count => _components.Length;
 
-  public void Add(Component component)
+  public T Add<T>(T component) where T : Component
   {
-    if (_components.Contains(component))
+    ArgumentNullException.ThrowIfNull(component);
+    if (Array.IndexOf(_components, component) >= 0)
+    {
+      return component;
+    }
+
+    component.Attach(this);
+    _components = [.. _components, component];
+    if (_ready)
+    {
+      Initialize(component);
+    }
+
+    return component;
+  }
+
+  private void Initialize(Component component)
+  {
+    try
+    {
+      component.NotifyReady();
+    }
+    catch
+    {
+      Remove(component);
+      throw;
+    }
+  }
+
+  public void Remove(Component component)
+  {
+    var index = Array.IndexOf(_components, component);
+    if (index < 0)
     {
       return;
     }
 
-    _components.Add(component);
-
-    // Components created after the manager was ready (e.g. a player spawned
-    // when a level loads) still need their Ready callback.
-    if (_ready)
-    {
-      component.NotifyReady();
-    }
+    _components = [.. _components.AsSpan(0, index), .. _components.AsSpan(index + 1)];
+    component.Detach();
   }
-
-  public void Remove(Component component) => _components.Remove(component);
 
   public void Ready()
   {
     _ready = true;
-    // Iterate backwards so components removed during a callback do not shift
-    // the indices of the remaining ones.
-    for (var i = _components.Count - 1; i >= 0; i--)
+    var snapshot = _components;
+    for (var index = snapshot.Length - 1; index >= 0; index--)
     {
-      _components[i].NotifyReady();
+      Initialize(snapshot[index]);
     }
   }
 
   public void Process(double delta)
   {
-    for (var i = _components.Count - 1; i >= 0; i--)
+    var snapshot = _components;
+    for (var index = snapshot.Length - 1; index >= 0; index--)
     {
-      if (_components[i].ProcessEnabled)
+      var component = snapshot[index];
+      if (component.IsActive && component.Owner.CanProcess() && component.ProcessEnabled)
       {
-        _components[i].NotifyProcess(delta);
+        component.NotifyProcess(delta);
       }
     }
   }
 
   public void PhysicsProcess(double delta)
   {
-    for (var i = _components.Count - 1; i >= 0; i--)
+    var snapshot = _components;
+    for (var index = snapshot.Length - 1; index >= 0; index--)
     {
-      if (_components[i].PhysicsProcessEnabled)
+      var component = snapshot[index];
+      if (component.IsActive && component.Owner.CanProcess() && component.PhysicsProcessEnabled)
       {
-        _components[i].NotifyPhysicsProcess(delta);
+        component.NotifyPhysicsProcess(delta);
       }
     }
   }
 
   public void Input(InputEvent @event)
   {
-    for (var i = _components.Count - 1; i >= 0; i--)
+    var snapshot = _components;
+    for (var index = snapshot.Length - 1; index >= 0; index--)
     {
-      if (_components[i].InputEnabled)
+      var component = snapshot[index];
+      if (component.IsActive && component.Owner.CanProcess() && component.InputEnabled)
       {
-        _components[i].NotifyInput(@event);
+        component.NotifyInput(@event);
       }
     }
   }
 
   public void UnhandledInput(InputEvent @event)
   {
-    for (var i = _components.Count - 1; i >= 0; i--)
+    var snapshot = _components;
+    for (var index = snapshot.Length - 1; index >= 0; index--)
     {
-      if (_components[i].UnhandledInputEnabled)
+      var component = snapshot[index];
+      if (component.IsActive && component.Owner.CanProcess() && component.UnhandledInputEnabled)
       {
-        _components[i].NotifyUnhandledInput(@event);
+        component.NotifyUnhandledInput(@event);
       }
     }
   }
 
   public void Clear()
   {
-    _components.Clear();
     _ready = false;
+    var snapshot = _components;
+    _components = [];
+    foreach (var component in snapshot)
+    {
+      component.Detach();
+    }
   }
 }

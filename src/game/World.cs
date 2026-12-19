@@ -29,6 +29,14 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
   private WorldLogic.IBinding _binding = null!;
   private Node3D? _level;
+  private PlayerSaveChunk? _spawn;
+  private int _transition;
+  private bool _failed;
+  public event Action? LoadFailed;
+  public bool HasPlayer => _provider.Current is { IsAlive: true };
+
+  public bool CanLoad(string levelName)
+    => !string.IsNullOrWhiteSpace(levelName) && Catalog?.ResolvePath(levelName) is { } path && ResourceLoader.Exists(path);
   private PlayerProvider _provider = null!;
   private SpawnDirector _spawnDirector = null!;
 
@@ -166,9 +174,24 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   public void LoadFromSave(SaveDocument document)
   {
     var worldChunk = document.GetChunk<WorldSaveChunk>("world");
-    _provider.PendingSave = document;
-    _provider.PendingEntrypoint = worldChunk?.Entrypoint;
-    _worldRepo.Transition(worldChunk?.LevelName ?? DefaultLevel, worldChunk?.Entrypoint);
+    if (worldChunk is null || !CanLoad(worldChunk.LevelName))
+    {
+      throw new System.IO.InvalidDataException("Unknown level in save");
+    }
+
+    _spawn = document.GetChunk<PlayerSaveChunk>("player");
+    try
+    {
+      _worldRepo.Transition(worldChunk.LevelName, worldChunk.Entrypoint);
+      if (_failed)
+      {
+        throw new System.IO.InvalidDataException(worldChunk.LevelName);
+      }
+    }
+    finally
+    {
+      _spawn = null;
+    }
   }
 
   /// <summary>
@@ -191,6 +214,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
   public void UnloadAll()
   {
+    _transition++;
     // Remove before queue-free so the node name is released immediately;
     // otherwise the next level would spawn a "Player2" and break name lookups.
     ClearEnemies();
@@ -208,71 +232,46 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
   private void TransitionLevel(string levelName, string? entrypoint)
   {
-    var path = ResolveLevelPath(levelName);
-    if (!ResourceLoader.Exists(path))
-    {
-      // Never leave the logic block stuck in Transitioning: report and finish
-      // the transition so the game stays responsive.
-      Bootstrap.Instance.Logger.Error($"Уровень не найден: {path}");
-      CallDeferred(MethodName.NotifyTransitioned);
-      return;
-    }
-
-    UnloadAll();
-
+    _failed = false;
     try
     {
-      var scene = GD.Load<PackedScene>(path);
-      if (scene is null)
+      var scene = (CanLoad(levelName) ? GD.Load<PackedScene>(Catalog!.ResolvePath(levelName)) : null)
+        ?? throw new System.IO.InvalidDataException($"Unknown level: {levelName}");
+
+      var candidate = scene.Instantiate();
+      if (candidate is not Node3D level)
       {
-        Bootstrap.Instance.Logger.Error($"Не удалось загрузить сцену уровня: {path}");
-        CallDeferred(MethodName.NotifyTransitioned);
-        return;
+        candidate?.QueueFree();
+        throw new System.IO.InvalidDataException($"Invalid level root: {levelName}");
       }
 
-      _level = scene.Instantiate<Node3D>();
+      UnloadAll();
+      _level = level;
       _level.Name = levelName;
       AddChild(_level);
-
       CurrentLevelName = levelName;
-      Bootstrap.Instance.Logger.Log($"Уровень '{levelName}' загружен.");
-
-      _provider.PendingEntrypoint = entrypoint;
-      _provider.Spawn(_level);
-      DebugOutput.Log($"[DEBUG] World.TransitionLevel: spawned player into level '{levelName}', entrypoint={entrypoint ?? "null"}");
+      _provider.Spawn(_level, entrypoint, _spawn);
       SpawnEnemies();
-
-      // Announce the finished load so any system can react without the world
-      // knowing about it.
-      Bootstrap.Instance.Events.Publish(new GameEvents.LevelLoaded(levelName));
+      var token = _transition;
+      Callable.From(() => FinishTransition(token, levelName, entrypoint)).CallDeferred();
     }
     catch (Exception exception)
     {
-      // A broken level must not leave the game frozen in Loading: log it and
-      // finish the transition anyway.
-      Bootstrap.Instance.Logger.Error(exception, $"Не удалось собрать уровень '{levelName}'.");
+      _failed = true;
+      Bootstrap.Instance.Logger.Warn($"Не удалось собрать уровень '{levelName}': {exception.Message}");
+      _logic.Input(new WorldLogic.Input.Exit());
+      LoadFailed?.Invoke();
     }
-
-    CallDeferred(MethodName.NotifyTransitioned);
   }
 
-  private void NotifyTransitioned()
-    => _logic.Input(new WorldLogic.Input.OnTransitioned(null));
-
-  /// <summary>Resolves a level id through the catalog, then the path convention.</summary>
-  private string ResolveLevelPath(string levelName)
+  private void FinishTransition(int token, string levelName, string? entrypoint)
   {
-    if (levelName.StartsWith("res://", StringComparison.Ordinal))
+    if (token != _transition || !IsInstanceValid(this) || !IsInsideTree())
     {
-      return levelName;
+      return;
     }
 
-    var fromCatalog = Catalog?.ResolvePath(levelName);
-    if (!string.IsNullOrEmpty(fromCatalog))
-    {
-      return fromCatalog;
-    }
-
-    return $"{LevelCatalog.ConventionRoot}/{levelName}.tscn";
+    Bootstrap.Instance.Events.Publish(new GameEvents.LevelLoaded(levelName));
+    _logic.Input(new WorldLogic.Input.OnTransitioned(entrypoint));
   }
 }

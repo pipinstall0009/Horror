@@ -88,6 +88,8 @@ public partial class GameConsole : CanvasLayer
     logger.MessageLogged += AppendLine;
   }
 
+  public bool UnregisterCommand(string name) => _commands.Remove(name);
+
   public GameConsole RegisterCommand(string name, Action<string[]> handler, string help = "")
   {
     _commands[name] = new Command(name, handler, help);

@@ -6,8 +6,7 @@ using Horror.Logic;
 using Shouldly;
 
 /// <summary>Verifies the application blackout flow drives its callback once.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class AppLogicTest : TestClass
+public sealed class AppLogicTest : TestClass, System.IDisposable
 {
   private AppRepo _repo = null!;
   private AppLogic _logic = null!;
@@ -25,7 +24,7 @@ public class AppLogicTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _logic.Stop();
     _repo.Dispose();

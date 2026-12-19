@@ -7,8 +7,7 @@ using Horror.Logic.Combat;
 using Shouldly;
 
 /// <summary>Verifies weapon timing, ammo and reload rules.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class WeaponLogicTest : TestClass
+public sealed class WeaponLogicTest : TestClass, System.IDisposable
 {
   private WeaponRepo _repo = null!;
   private WeaponLogic _logic = null!;
@@ -28,7 +27,7 @@ public class WeaponLogicTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup()
+  public void Dispose()
   {
     _logic.Stop();
     _repo.Dispose();

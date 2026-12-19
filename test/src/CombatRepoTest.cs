@@ -10,8 +10,7 @@ using Shouldly;
 /// timer. The tricky part this pins down is restoring a save that was read before
 /// the player existed.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class CombatRepoTest : TestClass
+public sealed class CombatRepoTest : TestClass, System.IDisposable
 {
   private CombatRepo _repo = null!;
 
@@ -42,7 +41,7 @@ public class CombatRepoTest : TestClass
   }
 
   [Cleanup]
-  public void Cleanup() => _repo.Dispose();
+  public void Dispose() => _repo.Dispose();
 
   [Test]
   public void StartsOnTheConfiguredWeapon()

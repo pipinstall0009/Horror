@@ -9,8 +9,6 @@ public partial class GameComponentManager : Node
 {
   public ComponentManager Manager { get; } = new();
 
-  public override void _EnterTree() => ComponentManager.Current = Manager;
-
   public override void _Ready() => Manager.Ready();
 
   public override void _Process(double delta) => Manager.Process(delta);
@@ -21,12 +19,5 @@ public partial class GameComponentManager : Node
 
   public override void _UnhandledInput(InputEvent @event) => Manager.UnhandledInput(@event);
 
-  public override void _ExitTree()
-  {
-    Manager.Clear();
-    if (ComponentManager.Current == Manager)
-    {
-      ComponentManager.Current = null;
-    }
-  }
+  public override void _ExitTree() => Manager.Clear();
 }

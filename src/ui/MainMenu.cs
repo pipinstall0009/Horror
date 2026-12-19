@@ -704,7 +704,7 @@ public partial class MainMenu : Control
   {
     if (Bootstrap.Instance.Services.TryGet<GameConsole>(out var console) && console != null)
     {
-      console.RegisterCommand("menu", _ => { _autosave.Flush(); GetTree().ChangeSceneToFile(ProjectSettings.GetSetting("application/run/main_scene").AsString()); }, "menu — вернуться в главное меню");
+      console.RegisterCommand("menu", _ => { _autosave.Flush(); Bootstrap.Instance.Scenes.ChangeScene(ProjectSettings.GetSetting("application/run/main_scene").AsString()); }, "menu — вернуться в главное меню");
     }
   }
 
@@ -712,10 +712,12 @@ public partial class MainMenu : Control
 
   public override void _ExitTree()
   {
+    Bootstrap.Instance.Console.UnregisterCommand("menu");
     VisibilityChanged -= SyncAudio;
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);
     _sound?.Dispose();
+    _diorama?.Dispose();
     base._ExitTree();
   }
 }

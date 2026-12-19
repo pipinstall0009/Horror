@@ -48,6 +48,49 @@ public class SaveSystemTest : TestClass
   [Setup]
   public void Setup() => _system = new SaveSystem();
 
+  private sealed class Counter(string id, int order) : ISaveChunkProvider
+  {
+    public string ChunkId => id;
+    public int Order => order;
+    public int Value { get; set; }
+    public void Capture(SaveDocument document) => document.SetChunk(id, Value);
+    public void ResetForNewGame() => Value = 0;
+    public void Restore(SaveDocument document)
+    {
+      Value = document.GetChunk<int>(id);
+      if (Value < 0)
+      {
+        throw new System.InvalidOperationException();
+      }
+    }
+  }
+
+  [Test]
+  public void FailedRestoreRollsBackIncludingTheThrowingProvider()
+  {
+    var first = new Counter("a", 1) { Value = 1 };
+    var second = new Counter("b", 2) { Value = 2 };
+    _system.Register(first);
+    _system.Register(second);
+    var document = new SaveDocument();
+    document.SetChunk("a", 7);
+    document.SetChunk("b", -1);
+    Should.Throw<System.AggregateException>(() => _system.Restore(document));
+    first.Value.ShouldBe(1);
+    second.Value.ShouldBe(2);
+  }
+
+  [Test]
+  public void UnknownChunksSurvivePlayButNotANewRun()
+  {
+    var document = new SaveDocument();
+    document.SetChunk("external", 7);
+    _system.Restore(document);
+    _system.Capture().GetChunk<int>("external").ShouldBe(7);
+    _system.ResetForNewGame();
+    _system.Capture().Chunks.ShouldBeEmpty();
+  }
+
   [Test]
   public void CaptureAsksEveryProviderAndOrdersThem()
   {

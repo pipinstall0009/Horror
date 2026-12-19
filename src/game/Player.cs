@@ -100,11 +100,12 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
     Logic.Start();
 
-    Movement = new PlayerMovementComponent(this);
-    Look = new MouseLookComponent(this);
-    CameraEffects = new CameraEffectsComponent(this);
-    Interaction = new InteractionComponent(this);
-    Combat = new WeaponComponent(this);
+    var components = Bootstrap.Instance.Components.Manager;
+    Movement = components.Add(new PlayerMovementComponent(this));
+    Look = components.Add(new MouseLookComponent(this));
+    CameraEffects = components.Add(new CameraEffectsComponent(this));
+    Interaction = components.Add(new InteractionComponent(this));
+    Combat = components.Add(new WeaponComponent(this));
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());
@@ -160,8 +161,11 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
   {
     Repo?.OutOfHealth -= OnOutOfHealth;
 
-    Logic.Stop();
-    _binding.Dispose();
+    if (_binding is not null)
+    {
+      Logic.Stop();
+      _binding.Dispose();
+    }
   }
 
   public bool IsAlive => Repo is not null && Repo.Health.Value > 0;

@@ -1,5 +1,6 @@
 namespace Horror.Logic.Save;
 
+using System;
 using System.Collections.Generic;
 
 /// <summary>
@@ -24,22 +25,27 @@ public interface ISaveSystem
 
 public sealed class SaveSystem : ISaveSystem
 {
+  private readonly Dictionary<string, System.Text.Json.JsonElement> _extensions = new();
+  public Action<string>? Diagnostic { get; init; }
   private readonly List<ISaveChunkProvider> _providers = new();
 
   public IReadOnlyList<ISaveChunkProvider> Providers => _providers;
 
   public void Register(ISaveChunkProvider provider)
   {
-    _providers.RemoveAll(existing => existing.ChunkId == provider.ChunkId);
+    if (_providers.RemoveAll(existing => existing.ChunkId == provider.ChunkId) > 0)
+    {
+      (Diagnostic ?? Console.Error.WriteLine)($"Replaced save provider: {provider.ChunkId}");
+    }
     _providers.Add(provider);
-    _providers.Sort((left, right) => left.Order.CompareTo(right.Order));
+    _providers.Sort((left, right) => left.Order == right.Order ? string.CompareOrdinal(left.ChunkId, right.ChunkId) : left.Order.CompareTo(right.Order));
   }
 
   public void Unregister(ISaveChunkProvider provider) => _providers.Remove(provider);
 
   public SaveDocument Capture()
   {
-    var document = new SaveDocument();
+    var document = new SaveDocument { Chunks = new(_extensions) };
     foreach (var provider in _providers)
     {
       provider.Capture(document);
@@ -50,14 +56,47 @@ public sealed class SaveSystem : ISaveSystem
 
   public void Restore(SaveDocument document)
   {
-    foreach (var provider in _providers)
+    var previous = Capture();
+    var applied = 0;
+    try
     {
-      provider.Restore(document);
+      foreach (var provider in _providers)
+      {
+        applied++;
+        provider.Restore(document);
+      }
+    }
+    catch (Exception failure)
+    {
+      var errors = new List<Exception> { failure };
+      while (applied > 0)
+      {
+        try
+        {
+          _providers[--applied].Restore(previous);
+        }
+        catch (Exception rollback)
+        {
+          errors.Add(rollback);
+        }
+      }
+
+      throw new AggregateException("Save restore failed", errors);
+    }
+
+    _extensions.Clear();
+    foreach (var (id, value) in document.Chunks)
+    {
+      if (!_providers.Exists(provider => provider.ChunkId == id))
+      {
+        _extensions.Add(id, value.Clone());
+      }
     }
   }
 
   public void ResetForNewGame()
   {
+    _extensions.Clear();
     foreach (var provider in _providers)
     {
       provider.ResetForNewGame();

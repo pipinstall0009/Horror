@@ -23,7 +23,7 @@ public sealed class SceneModule : GameModule
   {
     _scenes = context.Bootstrap.Scenes;
     _services = context.Services;
-    _scenes.PreSceneChanged += _services.ClearScene;
+    _scenes.SceneChangeAccepted += _services.ClearScene;
   }
 
   public override void Dispose()
@@ -31,7 +31,7 @@ public sealed class SceneModule : GameModule
     base.Dispose();
     if (_scenes is not null && _services is not null)
     {
-      _scenes.PreSceneChanged -= _services.ClearScene;
+      _scenes.SceneChangeAccepted -= _services.ClearScene;
     }
 
     _scenes = null;

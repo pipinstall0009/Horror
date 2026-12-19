@@ -96,7 +96,15 @@ public class GameRepo : IGameRepo, IDisposable
   public void Autosave() => AutosaveRequested?.Invoke();
   public void Autoload() => AutoloadRequested?.Invoke();
   public void Quicksave() => QuicksaveRequested?.Invoke();
-  public void Quickload() => QuickloadRequested?.Invoke();
+  public System.Func<bool>? CanQuickload { get; init; }
+
+  public void Quickload()
+  {
+    if (CanQuickload?.Invoke() != false)
+    {
+      QuickloadRequested?.Invoke();
+    }
+  }
 
   public void Dispose()
   {

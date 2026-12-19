@@ -5,16 +5,11 @@ using Godot;
 using Horror.Logic.Content;
 
 /// <summary>
-/// Data-driven list of levels. Adding a level is a new entry here (plus its
-/// scene file), not a code change: the world resolves the scene path from the
-/// catalog and falls back to the <c>res://src/game/level/&lt;id&gt;.tscn</c>
-/// convention for anything not listed, so old ids keep working.
+/// Only registered scenes can be loaded by a session or save file.
 /// </summary>
 [GlobalClass]
 public partial class LevelCatalog : Resource
 {
-  public const string ConventionRoot = "res://src/game/level";
-
   [Export] public Godot.Collections.Array<LevelDefinition> Levels { get; set; } = new();
 
   [Export] public string DefaultLevelId { get; set; } = "Level_01";

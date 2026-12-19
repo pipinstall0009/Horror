@@ -47,6 +47,7 @@ public sealed class WeaponChunkProvider : ISaveChunkProvider
 
   public void Restore(SaveDocument document)
   {
+    _combat.Reset();
     if (document.GetChunk<WeaponSaveChunk>(ChunkId) is not { } chunk)
     {
       return;

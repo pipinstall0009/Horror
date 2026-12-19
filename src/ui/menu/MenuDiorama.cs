@@ -1,10 +1,10 @@
 namespace Horror.UI.Menu;
 
 using Godot;
+using Horror.Framework;
 using Horror.Logic.Menu;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The scene tree owns these child nodes and their attached resources.")]
-public sealed class MenuDiorama
+public sealed class MenuDiorama : System.IDisposable
 {
   private Camera3D _cam = null!;
   private OmniLight3D _lamp = null!, _rim = null!;
@@ -60,17 +60,14 @@ public sealed class MenuDiorama
       Cyl(root, rust, 0.06f, 22, new Vector3(-2.7f + (i * 0.14f), 2.9f, -6), new Vector3(90, 0, 0));
     }
 
-    _lamp = new OmniLight3D { LightColor = new Color(1f, 0.72f, 0.4f), LightEnergy = 2.2f, OmniRange = 7f, ShadowEnabled = true, Position = new Vector3(0, 2.9f, -6) };
-    root.AddChild(_lamp);
+    _lamp = root.AttachChild(new OmniLight3D { LightColor = new Color(1f, 0.72f, 0.4f), LightEnergy = 2.2f, OmniRange = 7f, ShadowEnabled = true, Position = new Vector3(0, 2.9f, -6) });
     _bulbMat = new StandardMaterial3D { AlbedoColor = Colors.Black, EmissionEnabled = true, Emission = new Color(1f, 0.7f, 0.4f), EmissionEnergyMultiplier = 3f };
     root.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.06f, Height = 0.12f }, MaterialOverride = _bulbMat, Position = _lamp.Position });
 
-    _shaft = new SpotLight3D { LightColor = MenuTheme.Dominant, LightEnergy = 3.5f, SpotRange = 16f, SpotAngle = 24f, ShadowEnabled = true, Position = new Vector3(2.4f, 2.8f, -14), RotationDegrees = new Vector3(-35, -25, 0) };
-    root.AddChild(_shaft);
-    _rim = new OmniLight3D { LightColor = MenuTheme.Danger, LightEnergy = 0.5f, OmniRange = 5f, Position = new Vector3(0, 1.2f, -17.5f) };
-    root.AddChild(_rim);
+    _shaft = root.AttachChild(new SpotLight3D { LightColor = MenuTheme.Dominant, LightEnergy = 3.5f, SpotRange = 16f, SpotAngle = 24f, ShadowEnabled = true, Position = new Vector3(2.4f, 2.8f, -14), RotationDegrees = new Vector3(-35, -25, 0) });
+    _rim = root.AttachChild(new OmniLight3D { LightColor = MenuTheme.Danger, LightEnergy = 0.5f, OmniRange = 5f, Position = new Vector3(0, 1.2f, -17.5f) });
 
-    _dust = new GpuParticles3D
+    _dust = root.AttachChild(new GpuParticles3D
     {
       Amount = 384,
       Lifetime = 6f,
@@ -91,11 +88,9 @@ public sealed class MenuDiorama
       },
       DrawPass1 = new SphereMesh { Radius = 0.01f, Height = 0.02f, RadialSegments = 4, Rings = 3 },
       Position = new Vector3(0, 1.6f, -6)
-    };
-    root.AddChild(_dust);
+    });
 
-    _cam = new Camera3D { Fov = 58f, Position = new Vector3(0, 1.5f, 2.5f), RotationDegrees = new Vector3(-2, 0, 0) };
-    root.AddChild(_cam);
+    _cam = root.AttachChild(new Camera3D { Fov = 58f, Position = new Vector3(0, 1.5f, 2.5f), RotationDegrees = new Vector3(-2, 0, 0) });
     _cam.MakeCurrent();
   }
 
@@ -161,4 +156,10 @@ public sealed class MenuDiorama
     => parent.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, MaterialOverride = m, Position = pos });
   private static void Cyl(Node3D parent, Material m, float r, float h, Vector3 pos, Vector3 rot)
     => parent.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = r, BottomRadius = r, Height = h }, MaterialOverride = m, Position = pos, RotationDegrees = rot });
+
+  public void Dispose()
+  {
+    _env?.Dispose();
+    _bulbMat?.Dispose();
+  }
 }

@@ -140,11 +140,6 @@ public sealed class ObjectiveRepo : IObjectiveRepo
   {
     foreach (var id in _order)
     {
-      if (_objectives[id].State == EObjectiveState.Completed)
-      {
-        continue;
-      }
-
       _objectives[id] = _objectives[id] with { State = EObjectiveState.Inactive };
     }
 

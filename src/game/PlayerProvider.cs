@@ -15,43 +15,30 @@ public partial class PlayerProvider : Node3D
 
   private Player? _player;
 
-  /// <summary>Spawn request prepared by the save system before a transition.</summary>
-  public SaveDocument? PendingSave { get; set; }
-
-  /// <summary>Entrypoint name requested for the next transition (may be null).</summary>
-  public string? PendingEntrypoint { get; set; }
-
   public Player? Current => _player;
 
-  /// <summary>
-  /// Spawns the player into <paramref name="level"/>. Uses the pending save
-  /// transform when present, otherwise the level's named entrypoint or the
-  /// default "PlayerSpawn" marker.
-  /// </summary>
-  public void Spawn(Node3D level)
+  public void Spawn(Node3D level, string? entrypoint, PlayerSaveChunk? saved)
   {
-    DebugOutput.Log($"[DEBUG] PlayerProvider.Spawn called. Level={level.Name}, PendingSave={(PendingSave is not null ? "yes" : "no")}, PendingEntrypoint={PendingEntrypoint ?? "null"}");
-
+    var marker = string.IsNullOrEmpty(entrypoint) ? "PlayerSpawn" : entrypoint;
+    var position = saved is null
+      ? level.GetNodeOrNull<Marker3D>(marker)?.GlobalPosition
+        ?? throw new System.IO.InvalidDataException($"Missing spawn: {marker}")
+      : new Vector3(saved.X, saved.Y, saved.Z);
+    var yaw = saved?.Yaw ?? 0f;
+    var scene = GD.Load<PackedScene>(PLAYER_SCENE_PATH)
+      ?? throw new System.IO.InvalidDataException(PLAYER_SCENE_PATH);
     Despawn();
-
-    var scene = GD.Load<PackedScene>(PLAYER_SCENE_PATH);
-    if (scene is null)
-    {
-      DebugOutput.LogErr("[DEBUG] PlayerProvider.Spawn: Failed to load Player.tscn!");
-      return;
-    }
     _player = scene.Instantiate<Player>();
     _player.Name = "Player";
     AddChild(_player);
-
-    var position = ResolvePosition(level);
-    var yaw = ResolveYaw();
+    if (_player.Camera is null)
+    {
+      throw new System.IO.InvalidDataException("Player camera is missing");
+    }
 
     _player.GlobalPosition = position;
     _player.Yaw = yaw;
     _player.Rotation = new Vector3(0f, yaw, 0f);
-
-    DebugOutput.Log($"[DEBUG] Player spawned at {position}, yaw={yaw}");
   }
 
   public void Despawn()
@@ -64,34 +51,5 @@ public partial class PlayerProvider : Node3D
     RemoveChild(_player);
     _player.QueueFree();
     _player = null;
-  }
-
-  private Vector3 ResolvePosition(Node3D level)
-  {
-    var save = PendingSave;
-    if (save?.GetChunk<Horror.Logic.Save.PlayerSaveChunk>("player") is { } playerChunk)
-    {
-      return new Vector3(playerChunk.X, playerChunk.Y, playerChunk.Z);
-    }
-
-    var entrypoint = FindEntrypoint(level, PendingEntrypoint);
-    return entrypoint?.GlobalPosition ?? Vector3.Zero;
-  }
-
-  private float ResolveYaw()
-  {
-    if (PendingSave?.GetChunk<Horror.Logic.Save.PlayerSaveChunk>("player") is { } playerChunk)
-    {
-      return playerChunk.Yaw;
-    }
-
-    return 0f;
-  }
-
-  private static Marker3D? FindEntrypoint(Node3D level, string? name)
-  {
-    // Default marker keeps old levels working without an explicit entrypoint.
-    var target = string.IsNullOrEmpty(name) ? "PlayerSpawn" : name;
-    return level.GetNodeOrNull<Marker3D>(target);
   }
 }

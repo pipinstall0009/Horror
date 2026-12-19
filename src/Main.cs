@@ -31,8 +31,8 @@ public partial class Main : Node2D
     CallDeferred(MethodName.RunScene);
   }
 
-  private void RunScene()
-    => GetTree().ChangeSceneToFile("res://src/app/App.tscn");
+  private static void RunScene()
+    => Framework.Bootstrap.Instance.Scenes.ChangeScene("res://src/app/App.tscn");
 
 #if RUN_TESTS
   private void RunTests()

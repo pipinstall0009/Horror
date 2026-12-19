@@ -5,10 +5,10 @@ using System;
 public interface IWorldRepo
 {
   event Action<WorldTransition>? Transitioning;
-  event Action<Transform?>? Transitioned;
+  event Action<string?>? Transitioned;
 
   void Transition(string toLevelName, string? entrypoint = null);
-  void BroadcastTransitioned(Transform? entrypoint);
+  void BroadcastTransitioned(string? entrypoint);
 }
 
 /// <summary>A world transition request: target level plus optional entrypoint.</summary>
@@ -17,10 +17,10 @@ public readonly record struct WorldTransition(string LevelName, string? Entrypoi
 public class WorldRepo : IWorldRepo
 {
   public event Action<WorldTransition>? Transitioning;
-  public event Action<Transform?>? Transitioned;
+  public event Action<string?>? Transitioned;
 
   public void Transition(string toLevelName, string? entrypoint = null)
     => Transitioning?.Invoke(new WorldTransition(toLevelName, entrypoint));
 
-  public void BroadcastTransitioned(Transform? entrypoint) => Transitioned?.Invoke(entrypoint);
+  public void BroadcastTransitioned(string? entrypoint) => Transitioned?.Invoke(entrypoint);
 }

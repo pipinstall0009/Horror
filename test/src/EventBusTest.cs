@@ -8,8 +8,7 @@ using Horror.Logic.Events;
 using Shouldly;
 
 /// <summary>Verifies the publish/subscribe hub used to decouple systems.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
-public class EventBusTest : TestClass
+public sealed class EventBusTest : TestClass, System.IDisposable
 {
   private EventBus _bus = null!;
 
@@ -19,7 +18,7 @@ public class EventBusTest : TestClass
   public void Setup() => _bus = new EventBus();
 
   [Cleanup]
-  public void Cleanup() => _bus.Dispose();
+  public void Dispose() => _bus.Dispose();
 
   [Test]
   public void PublishReachesSubscribers()
