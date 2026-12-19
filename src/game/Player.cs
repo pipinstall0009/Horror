@@ -20,6 +20,9 @@ using Horror.Logic.Player;
 /// </summary>
 public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 {
+  [Export(PropertyHint.Range, "0,1,0.01")] public float ExhaustedSpeedScale { get; set; } = 0.55f;
+  [Export(PropertyHint.Range, "0,100,1")] public float ExhaustedThreshold { get; set; } = 1f;
+  [Export(PropertyHint.Range, "0.0001,0.01,0.0001")] public float MouseRadiansPerPixel { get; set; } = 0.0022f;
   [Export] public float WalkSpeed { get; set; } = 3.4f;
   [Export] public float JumpVelocity { get; set; } = 4.6f;
   [Export] public float Gravity { get; set; } = 14f;

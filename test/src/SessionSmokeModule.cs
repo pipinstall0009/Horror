@@ -129,6 +129,11 @@ public sealed class SessionSmokeModule : GameModule
 
     if (_retrying)
     {
+      if (++_restoredFrames < 120)
+      {
+        return;
+      }
+
       Finish(tree, tree.GetFirstNodeInGroup("player") is Horror.Gameplay.Player { IsAlive: true }
         ? null : "Retry did not restore a living player");
       return;

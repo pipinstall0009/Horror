@@ -17,6 +17,15 @@ public sealed class AudioManagerTest : TestClass
   }
 
   [Test]
+  public void EnemyCuesAreImported()
+  {
+    foreach (var cue in new[] { "enemy_head_hit", "enemy_hurt", "enemy_death" })
+    {
+      GD.Load<AudioStream>($"res://assets/audio/sfx/{cue}.wav").GetLength().ShouldBeGreaterThan(0);
+    }
+  }
+
+  [Test]
   public async Task VoicesAreBoundedAndReleasedOnShutdown()
   {
     var host = new Node();

@@ -227,6 +227,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     _transition++;
     // Remove before queue-free so the node name is released immediately;
     // otherwise the next level would spawn a "Player2" and break name lookups.
+    Bootstrap.Instance.Audio.StopEffects();
     ClearEnemies();
     _provider.Despawn();
 

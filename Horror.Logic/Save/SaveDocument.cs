@@ -68,6 +68,8 @@ public sealed class WorldSaveChunk
 /// <summary>Global game session chunk.</summary>
 public sealed class SessionSaveChunk
 {
+  public Horror.Logic.Menu.NewGameSetup? Setup { get; set; }
+  public int SavesUsed { get; set; }
   public double PlayedSeconds { get; set; }
   public List<string> Flags { get; set; } = new();
 }

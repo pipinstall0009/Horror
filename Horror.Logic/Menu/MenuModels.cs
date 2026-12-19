@@ -46,9 +46,9 @@ public static class DifficultyProfiles
 {
   public static DifficultyProfile Get(Difficulty d) => d switch
   {
-    Difficulty.Story => new DifficultyProfile(0.5f, 0.6f, 0.75f, "Враги реже замечают игрока и slower атакуют. Урон снижен."),
+    Difficulty.Story => new DifficultyProfile(0.5f, 0.6f, 1.25f, "Враги реже замечают игрока и медленнее двигаются. Урон снижен."),
     Difficulty.Normal => new DifficultyProfile(1f, 1f, 1f, "Сбалансированный опыт выживания."),
-    Difficulty.Nightmare => new DifficultyProfile(1.8f, 1.3f, 0.6f, "Враги быстрее, сильнее, патронов в два раза меньше."),
+    Difficulty.Nightmare => new DifficultyProfile(1.8f, 1.3f, 0.6f, "Враги быстрее, сильнее, запас патронов снижен на 40%."),
     _ => new DifficultyProfile(1f, 1f, 1f, ""),
   };
 }

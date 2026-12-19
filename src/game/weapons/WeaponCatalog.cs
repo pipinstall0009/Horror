@@ -21,7 +21,7 @@ public partial class WeaponCatalog : Resource
   [Export] public string StartingWeaponId { get; set; } = "sidearm";
 
   /// <summary>Slots in carried order, as engine-agnostic stats.</summary>
-  public IReadOnlyList<WeaponStats> ToStats()
+  public IReadOnlyList<WeaponStats> ToStats(float ammoScale = 1f)
   {
     var unarmed = Unarmed?.ToStats();
     var result = new List<WeaponStats>();
@@ -30,7 +30,8 @@ public partial class WeaponCatalog : Resource
     {
       if (weapon is not null)
       {
-        result.Add(weapon.ToStats(unarmed));
+        var stats = weapon.ToStats(unarmed);
+        result.Add(stats with { ReserveAmmo = Mathf.RoundToInt(stats.ReserveAmmo * ammoScale) });
       }
     }
 

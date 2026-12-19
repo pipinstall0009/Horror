@@ -34,13 +34,14 @@ public sealed class HitscanResolver
   /// </summary>
   public const uint HitMask = 1 | HitboxLayer;
 
+  private readonly Dictionary<ulong, MeleeCandidate> _targets = new();
   private readonly Random _random;
   private readonly ImpactEffects? _effects;
 
   public HitscanResolver(ImpactEffects? effects = null, int? seed = null)
   {
     _effects = effects;
-    _random = seed is { } value ? new Random(value) : new Random();
+    _random = new Random(seed ?? 0);
   }
 
   /// <summary>Fires one shot of <paramref name="pellets"/> projectiles inside the cone.</summary>
@@ -154,7 +155,15 @@ public sealed class HitscanResolver
       Exclude = excluded,
     };
 
-    var hits = space.IntersectShape(parameters, 16);
+    var capacity = 32;
+    var hits = space.IntersectShape(parameters, capacity);
+    while (hits.Count == capacity && capacity < 4096)
+    {
+      ((Godot.Collections.Array)hits).Dispose();
+      capacity *= 2;
+      hits = space.IntersectShape(parameters, capacity);
+    }
+
     using var hitsStorage = (Godot.Collections.Array)hits;
     if (hits.Count == 0)
     {
@@ -162,11 +171,24 @@ public sealed class HitscanResolver
     }
 
     var arcCosine = Ballistics.ArcCosine(melee.ArcDegrees);
-    var targets = new Dictionary<ulong, MeleeCandidate>();
+    var targets = _targets;
+    targets.Clear();
     var hitWorld = false;
     var any = false;
     var point = Vector3.Zero;
     var normal = Vector3.Up;
+
+    using var visibility = PhysicsRayQueryParameters3D.Create(origin, origin + (forward * reach), 1, excluded);
+    using var surfaceHit = space.IntersectRay(visibility);
+    if (surfaceHit.Count > 0 && surfaceHit["collider"].As<GodotObject>() is Node surfaceNode &&
+        DamageTargets.Find(surfaceNode) is null)
+    {
+      hitWorld = true;
+      any = true;
+      point = surfaceHit["position"].AsVector3();
+      normal = surfaceHit["normal"].AsVector3();
+      _effects?.Spawn(point, normal, ImpactKindOf(surfaceNode), forward);
+    }
 
     foreach (var entry in hits)
     {
@@ -177,14 +199,6 @@ public sealed class HitscanResolver
 
       if (target is null || target is not Node3D body || !target.IsAlive)
       {
-        if (target is null && collider is Node3D worldNode)
-        {
-          hitWorld = true;
-          any = true;
-          point = worldNode.GlobalPosition;
-          _effects?.Spawn(point, Vector3.Up, ImpactKindOf(collider), forward);
-        }
-
         continue;
       }
 
@@ -201,6 +215,13 @@ public sealed class HitscanResolver
 
       var alignment = forward.Dot(offset.Normalized());
       if (alignment < arcCosine)
+      {
+        continue;
+      }
+
+      visibility.To = contact;
+      using var blocker = space.IntersectRay(visibility);
+      if (blocker.Count != 0 && !ReferenceEquals(DamageTargets.Find(blocker["collider"].As<GodotObject>() as Node), target))
       {
         continue;
       }
@@ -250,6 +271,7 @@ public sealed class HitscanResolver
       }
     }
 
+    targets.Clear();
     return new ShotOutcome(hitFlesh, critical, killed, hitWorld, any, point, normal);
   }
 

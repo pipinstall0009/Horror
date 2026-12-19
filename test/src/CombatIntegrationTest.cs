@@ -69,6 +69,19 @@ public sealed class CombatIntegrationTest : TestClass, System.IDisposable
   public void Dispose() => _arena.QueueFree();
 
   [Test]
+  public void ThinWallBlocksMeleeDamage()
+  {
+    var enemy = SpawnEnemy(new Vector3(0f, 0f, -1.5f));
+    var wall = new StaticBody3D { CollisionLayer = 1, Position = new Vector3(0f, 1f, -0.75f) };
+    wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(3f, 3f, 0.1f) } });
+    _arena.AddChild(wall);
+    Settle(wall);
+    var outcome = Sweep(StatsOf("knife").Melee, new Vector3(0f, 1f, 0f));
+    outcome.HitFlesh.ShouldBeFalse();
+    enemy.Repo.Health.Value.ShouldBe(EnemyHealth);
+  }
+
+  [Test]
   public void ShotHitsTheTorsoAndTakesTheZoneMultiplier()
   {
     var enemy = SpawnEnemy(new Vector3(0f, 0f, -8f));
@@ -204,7 +217,7 @@ public sealed class CombatIntegrationTest : TestClass, System.IDisposable
   }
 
   [Test]
-  public void EnoughHitsKillAnEnemy()
+  public async System.Threading.Tasks.Task EnoughHitsKillAnEnemy()
   {
     var enemy = SpawnEnemy(new Vector3(0f, 0f, -8f));
     var pistol = StatsOf("sidearm");
@@ -222,6 +235,8 @@ public sealed class CombatIntegrationTest : TestClass, System.IDisposable
     killed.ShouldBeTrue();
     enemy.IsAlive.ShouldBeFalse();
     enemy.Repo.Health.Value.ShouldBeLessThanOrEqualTo(0);
+    Horror.Framework.Bootstrap.Instance.Audio.StopEffects();
+    await _scene.ToSignal(_scene.GetTree().CreateTimer(0.15), SceneTreeTimer.SignalName.Timeout);
   }
 
   [Test]

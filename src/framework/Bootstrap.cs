@@ -149,6 +149,7 @@ public partial class Bootstrap : Node
 
     _quitting = true;
     _modules.Get<OptionsModule>().Flush();
+    Audio.StopEffects();
     await Blackout.FadeToBlackAsync(0.35f);
     GetTree().Quit();
   }

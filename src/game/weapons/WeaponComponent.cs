@@ -58,11 +58,7 @@ public sealed class WeaponComponent : Component
     _playerRepo = services.Get<IPlayerRepo>();
     _events = Bootstrap.Instance.Events;
 
-    services.TryGet<WeaponCatalog>(out var catalog);
-    _repo.Configure(
-      catalog?.ToStats() ?? System.Array.Empty<WeaponStats>(),
-      catalog is not null ? catalog.StartingWeaponId : "sidearm"
-    );
+    var rules = services.Get<Horror.Logic.Session.RunRules>();
 
     // Impact feedback lives on the player so it dies with the level, but it is
     // top-level in the tree so effects stay where the hits landed.
@@ -70,7 +66,7 @@ public sealed class WeaponComponent : Component
 
     _view = camera.AttachChild(new WeaponView { Name = "WeaponView" });
 
-    _resolver = new HitscanResolver(_effects);
+    _resolver = new HitscanResolver(_effects, rules.StreamSeed(1));
 
     _logic = new CombatLogic();
     _binding = _logic.Bind();
@@ -90,7 +86,7 @@ public sealed class WeaponComponent : Component
       .Handle((in CombatLogic.Output.Jammed output) => OnJammed())
       .Handle((in CombatLogic.Output.JamCleared output) => OnJamCleared());
 
-    _logic.Set(new CombatLogic.Data());
+    _logic.Set(new CombatLogic.Data { Random = new System.Random(rules.StreamSeed(2)) });
     _logic.Set<ICombatRepo>(_repo);
     _logic.Start();
     _logic.Input(new CombatLogic.Input.Equipped());

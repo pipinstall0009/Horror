@@ -345,6 +345,7 @@ public partial class MainMenu : Control
     S.NewGame.Seed = S.NewGame.ResolveSeed((uint)DateTime.UtcNow.Ticks);
     _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
     _autosave.Flush();
+    Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>().Begin(S.NewGame);
     _bridge.NewGame();
   }
 

@@ -25,7 +25,6 @@ public partial class WeaponStatusWidget : Control
   private ProgressBar _reload = null!;
   private float _remaining;
   private float _duration;
-  private string _shownWeapon = string.Empty;
 
   public override void _Ready()
   {
@@ -114,9 +113,18 @@ public partial class WeaponStatusWidget : Control
     _reload.Visible = false;
   }
 
+  private (WeaponStats? Stats, int Ammo, int Reserve, int Magazine) _last;
+
   private void Refresh()
   {
     var slot = _combat?.Current;
+    var next = (slot?.Stats, slot?.Ammo.Ammo.Value ?? 0, slot?.Ammo.Reserve.Value ?? 0, slot?.Ammo.MagazineSize.Value ?? 0);
+    if (_last == next)
+    {
+      return;
+    }
+
+    _last = next;
 
     if (slot is null)
     {
@@ -125,11 +133,7 @@ public partial class WeaponStatusWidget : Control
       return;
     }
 
-    if (!string.Equals(_shownWeapon, slot.Stats.Id, StringComparison.Ordinal))
-    {
-      _shownWeapon = slot.Stats.Id;
-      _name.Text = $"{slot.Stats.DisplayName}  {DescribeMode(slot.Stats)}";
-    }
+    _name.Text = $"{slot.Stats.DisplayName}  {DescribeMode(slot.Stats)}";
 
     if (!slot.Stats.Ranged)
     {

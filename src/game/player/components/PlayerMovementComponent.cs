@@ -53,10 +53,10 @@ public sealed class PlayerMovementComponent : Component
     }
 
     var input = player.MoveInput;
-    var direction = (player.GlobalTransform.Basis * new Vector3(input.X, 0f, input.Y)).Normalized();
+    var direction = (player.GlobalTransform.Basis * new Vector3(input.X, 0f, input.Y)).LimitLength();
 
-    var exhausted = player.Repo.Stamina.Value <= 1f;
-    var speed = player.WalkSpeed * player.SpeedMultiplier * (exhausted ? 0.55f : 1f);
+    var exhausted = player.Repo.Stamina.Value <= player.ExhaustedThreshold;
+    var speed = player.WalkSpeed * player.SpeedMultiplier * (exhausted ? player.ExhaustedSpeedScale : 1f);
 
     velocity.X = direction.X * speed;
     velocity.Z = direction.Z * speed;

@@ -45,6 +45,6 @@ public partial class CombatLogic : LogicBlock<CombatLogic.State>, ICombatLogic
     public int ComboStep { get; set; }
 
     /// <summary>Deterministic RNG for jam rolls.</summary>
-    public Random Random { get; set; } = new();
+    public Random Random { get; set; } = new(0);
   }
 }

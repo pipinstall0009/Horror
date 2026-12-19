@@ -61,6 +61,7 @@ public partial class Game : Node, IStateInfo
     var services = Bootstrap.Instance.Services;
     // Clear session flags before World instantiates pickups and doors.
     _gameRepo.Starting += OnNewRunStarting;
+    services.Register(_sessionChunk.Rules);
     services.Register<IGameRepo>(_gameRepo);
     services.Register<IPlayerRepo>(_playerRepo);
     services.Register<ISaveSystem>(_saveSystem);
@@ -101,7 +102,7 @@ public partial class Game : Node, IStateInfo
       .Handle((in GameLogic.Output.LoadGame output) => OnLoad(output.SaveName))
       .Handle((in GameLogic.Output.DeleteSave output) => OnDelete(output.SaveName))
       .Handle((in GameLogic.Output.Autosave output) => OnSave(SaveManager.AutosaveSlot))
-      .Handle((in GameLogic.Output.Autoload output) => Restore(_checkpoint))
+      .Handle((in GameLogic.Output.Autoload output) => Restore(_checkpoint, true))
       .Handle((in GameLogic.Output.Quicksave output) => OnQuicksave())
       .Handle((in GameLogic.Output.Quickload output) => OnQuickload())
       .Handle((in GameLogic.Output.GameOver output) => OnGameOver());
@@ -146,7 +147,7 @@ public partial class Game : Node, IStateInfo
     services.Contribute<ISaveChunkProvider>(_sessionChunk);
     services.Contribute<ISaveChunkProvider>(new InventoryChunkProvider(_inventoryRepo));
     services.Contribute<ISaveChunkProvider>(new ObjectiveChunkProvider(_objectiveRepo));
-    services.Contribute<ISaveChunkProvider>(new WeaponChunkProvider(_combatRepo));
+    services.Contribute<ISaveChunkProvider>(new WeaponChunkProvider(_combatRepo, ConfigureWeapons));
 
     foreach (var provider in services.GetAll<ISaveChunkProvider>())
     {
@@ -205,6 +206,13 @@ public partial class Game : Node, IStateInfo
     Bootstrap.Instance.QuickSaves.Clear();
     _checkpoint = null;
     _saveSystem.ResetForNewGame();
+    ConfigureWeapons();
+  }
+
+  private void ConfigureWeapons()
+  {
+    var catalog = Bootstrap.Instance.Services.Get<Weapons.WeaponCatalog>();
+    _combatRepo.Configure(catalog.ToStats(_sessionChunk.Rules.Profile.AmmoMul), catalog.StartingWeaponId);
   }
 
   private void CaptureCheckpoint()
@@ -291,9 +299,16 @@ public partial class Game : Node, IStateInfo
 
   private void OnSave(string slot)
   {
+    if (!_sessionChunk.Rules.TrySpendSave())
+    {
+      Bootstrap.Instance.Logger.Warn("Лимит сохранений исчерпан.");
+      return;
+    }
+
     var document = _saveSystem.Capture();
     if (!Bootstrap.Instance.Saves.Write(slot, document))
     {
+      _sessionChunk.Rules.RefundSave();
       return;
     }
 
@@ -314,13 +329,19 @@ public partial class Game : Node, IStateInfo
     }
   }
 
-  private bool Restore(SaveDocument? document)
+  private bool Restore(SaveDocument? document, bool sameRun = false)
   {
     try
     {
       if (document?.GetChunk<WorldSaveChunk>("world") is { } world && _world.CanLoad(world.LevelName))
       {
+        var spent = _sessionChunk.Rules.SavesUsed;
         _saveSystem.Restore(document);
+        if (sameRun)
+        {
+          _sessionChunk.Rules.RetainUsage(spent);
+        }
+
         return true;
       }
 
@@ -337,11 +358,17 @@ public partial class Game : Node, IStateInfo
 
   private void OnQuicksave()
   {
+    if (!_sessionChunk.Rules.TrySpendSave())
+    {
+      Bootstrap.Instance.Logger.Warn("Лимит сохранений исчерпан.");
+      return;
+    }
+
     Bootstrap.Instance.QuickSaves.Store(_saveSystem.Capture());
     Bootstrap.Instance.Logger.Log("Быстрое сохранение создано.");
   }
 
-  private void OnQuickload() => Restore(Bootstrap.Instance.QuickSaves.Document);
+  private void OnQuickload() => Restore(Bootstrap.Instance.QuickSaves.Document, true);
 
   private void OnDelete(string slot)
   {
@@ -413,5 +440,13 @@ public partial class Game : Node, IStateInfo
     _playerRepo.Reset();
   }
 
-  private void OnGameOver() => OnHudVisibilityChanged(false);
+  private void OnGameOver()
+  {
+    OnHudVisibilityChanged(false);
+    if (_sessionChunk.Rules.Setup.Permadeath)
+    {
+      _checkpoint = null;
+      Bootstrap.Instance.QuickSaves.Clear();
+    }
+  }
 }

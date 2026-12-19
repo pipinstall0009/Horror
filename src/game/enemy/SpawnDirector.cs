@@ -31,6 +31,7 @@ public partial class SpawnDirector : Node3D
       return;
     }
 
+    var rules = Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>();
     var group = GetTree().GetNodesInGroup("enemy_spawn");
     using var groupStorage = (Godot.Collections.Array)group;
     var markers = group
@@ -52,8 +53,10 @@ public partial class SpawnDirector : Node3D
         var enemy = scene.Instantiate<Enemy>();
         enemy.Name = $"Enemy_{_enemies.Count + 1}";
         enemy.Kind = kind;
+        enemy.Rules = rules;
+        enemy.SpawnIndex = _enemies.Count;
+        enemy.Position = ToLocal(marker.GlobalPosition);
         AddChild(enemy);
-        enemy.GlobalPosition = marker.GlobalPosition;
         _enemies.Add(enemy);
       }
       catch (Exception exception)

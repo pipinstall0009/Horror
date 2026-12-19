@@ -21,6 +21,8 @@ public sealed class InteractionComponent : Component
   private readonly Player _player;
   private IInteractionRepo _repo = null!;
   private IInteractable? _focus;
+  private PhysicsRayQueryParameters3D? _ray;
+  private bool _requested;
   private string _lastPrompt = string.Empty;
 
   public InteractionComponent(Player player) : base(player)
@@ -38,6 +40,10 @@ public sealed class InteractionComponent : Component
       return;
     }
 
+    var excluded = new Godot.Collections.Array<Rid> { player.GetRid() };
+    using var storage = (Godot.Collections.Array)excluded;
+    _ray = PhysicsRayQueryParameters3D.Create(Vector3.Zero, Vector3.Forward, INTERACTABLE_MASK, excluded);
+    _ray.CollideWithAreas = true;
     SetPhysicsProcess(true);
     SetUnhandledInput(true);
   }
@@ -48,10 +54,22 @@ public sealed class InteractionComponent : Component
     {
       Publish(string.Empty);
       _focus = null;
+      _requested = false;
       return;
     }
 
+    var previous = _focus;
     _focus = Raycast();
+    if (_requested)
+    {
+      _requested = false;
+      if (_focus is Node node && !node.IsQueuedForDeletion() && ReferenceEquals(previous, _focus) && _focus.CanInteract)
+      {
+        _focus.Interact(_player);
+        _focus = null;
+      }
+    }
+
     Publish(_focus?.CanInteract == true ? _focus.Prompt : string.Empty);
   }
 
@@ -63,14 +81,22 @@ public sealed class InteractionComponent : Component
     }
 
     var target = _focus;
-    if (target is null || !target.CanInteract)
+    if (!_player.InputEnabled || target is not Node node || !GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion() || !target.CanInteract)
     {
       return;
     }
 
-    _focus = null;
-    target.Interact(_player);
+    _requested = true;
     _player.GetViewport()?.SetInputAsHandled();
+  }
+
+  protected override void ExitTree()
+  {
+    _ray?.Dispose();
+    _ray = null;
+    _focus = null;
+    _requested = false;
+    Publish(string.Empty);
   }
 
   private IInteractable? Raycast()
@@ -85,11 +111,9 @@ public sealed class InteractionComponent : Component
     var from = camera.GlobalPosition;
     var to = from - (camera.GlobalTransform.Basis.Z.Normalized() * RANGE);
 
-    var excluded = new Godot.Collections.Array<Rid> { _player.GetRid() };
-    using var excludedStorage = (Godot.Collections.Array)excluded;
-    using var query = PhysicsRayQueryParameters3D.Create(from, to, INTERACTABLE_MASK, excluded);
-    query.CollideWithAreas = true;
-
+    var query = _ray!;
+    query.From = from;
+    query.To = to;
     using var result = space.IntersectRay(query);
     if (result.Count == 0)
     {

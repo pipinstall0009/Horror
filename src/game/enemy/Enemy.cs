@@ -16,6 +16,11 @@ using Horror.Logic.Events;
 public partial class Enemy : CharacterBody3D, IDamageable
 {
   private const uint WORLD_MASK = 1;
+  internal Horror.Logic.Session.RunRules Rules { get; set; } = new();
+  internal int SpawnIndex { get; set; }
+  private System.Random _patrol = null!;
+  private float _damageScale;
+  private float _speedScale;
 
   /// <summary>How long a heavy hit knocks the enemy's AI out.</summary>
   private const double HIT_REACTION_SECONDS = 0.32d;
@@ -68,10 +73,21 @@ public partial class Enemy : CharacterBody3D, IDamageable
     _mesh = GetNodeOrNull<MeshInstance3D>("Mesh");
     EnsureHitboxes();
 
+    var rules = Rules;
+    _patrol = new System.Random(rules.StreamSeed(100 + SpawnIndex));
+    _damageScale = rules.Profile.EnemyDamageMul;
+    _speedScale = rules.Setup.Difficulty switch
+    {
+      Horror.Logic.Menu.Difficulty.Normal => 1f,
+      Horror.Logic.Menu.Difficulty.Story => 0.8f,
+      Horror.Logic.Menu.Difficulty.Nightmare => 1.25f,
+      _ => 1f,
+    };
     _sightRange = SightRange > 0f ? SightRange : Mathf.Max(DetectRange * 2f, DetectRange + 6f);
+    _sightRange *= rules.Profile.EnemySightMul;
     // Staggered by instance, so a group of enemies does not trace its rays on the
     // same frame.
-    _perception = new PerceptionCadence(SightSampleInterval, GetInstanceId() % 100 / 100d);
+    _perception = new PerceptionCadence(SightSampleInterval, SpawnIndex * 37 % 100 / 100d);
 
     _binding = _logic.Bind();
     _binding
@@ -123,7 +139,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
       FeedPerception(delta);
       ApplyKnockback(ref velocity, delta);
 
-      var speed = _moveSpeed * DifficultySpeedMultiplier();
+      var speed = _moveSpeed * _speedScale;
       var toTarget = _moveTarget - GlobalPosition;
       toTarget.Y = 0f;
 
@@ -374,8 +390,8 @@ public partial class Enemy : CharacterBody3D, IDamageable
   /// </summary>
   private void RequestPatrolTarget()
   {
-    var angle = GD.RandRange(0d, System.Math.Tau);
-    var radius = GD.RandRange(PatrolRadius * 0.35d, PatrolRadius);
+    var angle = _patrol.NextDouble() * System.Math.Tau;
+    var radius = PatrolRadius * (0.35d + (0.65d * _patrol.NextDouble()));
     var point = _home + new Vector3(
       (float)(System.Math.Cos(angle) * radius),
       0f,
@@ -396,31 +412,15 @@ public partial class Enemy : CharacterBody3D, IDamageable
       return;
     }
 
-    if (FlatDistance(target.GlobalPosition) > AttackRange + 0.75f)
+    if (GlobalPosition.DistanceTo(target.GlobalPosition) > AttackRange || !HasLineOfSight(target))
     {
       return;
     }
 
-    var amount = (int)(damage * DifficultyDamageMultiplier());
+    var amount = (int)(damage * _damageScale);
     target.ApplyDamage(new DamageInfo(amount, Kind, GlobalPosition));
   }
 
   private static void PlaySfx(string name, float volumeDb)
     => Bootstrap.Instance.AudioRepo.PlaySfx(name, volumeDb);
-
-  private static float DifficultySpeedMultiplier()
-    => Bootstrap.Instance.Options.Difficulty.Value switch
-    {
-      0 => 0.8f,
-      2 => 1.25f,
-      _ => 1f,
-    };
-
-  private static float DifficultyDamageMultiplier()
-    => Bootstrap.Instance.Options.Difficulty.Value switch
-    {
-      0 => 0.6f,
-      2 => 1.6f,
-      _ => 1f,
-    };
 }

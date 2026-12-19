@@ -39,7 +39,7 @@ public sealed class MouseLookComponent : Component
     }
 
     var options = Bootstrap.Instance.Options;
-    var sensitivity = 0.0022f * options.MouseSensitivity.Value;
+    var sensitivity = _player.MouseRadiansPerPixel * options.MouseSensitivity.Value;
     var vertical = options.InvertYAxis.Value ? -motion.Relative.Y : motion.Relative.Y;
 
     _player.Yaw -= motion.Relative.X * sensitivity;

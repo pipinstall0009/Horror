@@ -12,6 +12,7 @@ using Horror.Logic.Session;
 /// </summary>
 public sealed class SessionChunkProvider : ISaveChunkProvider, ISessionFlags
 {
+  public RunRules Rules { get; } = new();
   public double PlayedSeconds { get; set; }
 
   public List<string> Flags { get; } = new();
@@ -23,6 +24,8 @@ public sealed class SessionChunkProvider : ISaveChunkProvider, ISessionFlags
   public void Capture(SaveDocument document)
     => document.SetChunk(ChunkId, new SessionSaveChunk
     {
+      Setup = Rules.Setup,
+      SavesUsed = Rules.SavesUsed,
       PlayedSeconds = PlayedSeconds,
       Flags = Flags,
     });
@@ -30,6 +33,7 @@ public sealed class SessionChunkProvider : ISaveChunkProvider, ISessionFlags
   public void Restore(SaveDocument document)
   {
     var chunk = document.GetChunk<SessionSaveChunk>(ChunkId);
+    Rules.Begin(chunk?.Setup ?? new(), chunk?.SavesUsed ?? 0);
     PlayedSeconds = chunk?.PlayedSeconds ?? 0d;
 
     Flags.Clear();

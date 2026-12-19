@@ -301,6 +301,13 @@ public sealed class AudioManager : IDisposable
     _musicPlayer.Stream = null;
     _ambiencePlayer.Stop();
     _ambiencePlayer.Stream = null;
+    StopEffects();
+    _missing.Clear();
+    _cache.Clear();
+  }
+
+  public void StopEffects()
+  {
     foreach (var voice in _sfxPlayers)
     {
       voice.Stop();
@@ -313,7 +320,5 @@ public sealed class AudioManager : IDisposable
       voice.Stream = null;
     }
 
-    _missing.Clear();
-    _cache.Clear();
   }
 }

@@ -14,6 +14,7 @@ using Horror.Logic.Combat;
 public sealed class CameraEffectsComponent : Component
 {
   private readonly Player _player;
+  private Random _noise = null!;
   private Camera3D _camera = null!;
   private ICombatRepo? _combat;
   private Vector3 _basePosition;
@@ -38,6 +39,7 @@ public sealed class CameraEffectsComponent : Component
       return;
     }
 
+    _noise = new Random(Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>().StreamSeed(3));
     _camera = player.Camera;
     _basePosition = _camera.Position;
     player.Repo.Damaged += OnDamaged;
@@ -68,7 +70,7 @@ public sealed class CameraEffectsComponent : Component
     }
 
     _recoil.X += Mathf.Clamp(amount, 0f, 9f);
-    _recoil.Y += (float)GD.RandRange(-amount, amount) * 0.35f;
+    _recoil.Y += ((_noise.NextSingle() * 2f) - 1f) * amount * 0.35f;
   }
 
   protected override void Process(double delta)
@@ -113,8 +115,8 @@ public sealed class CameraEffectsComponent : Component
       _shakeTime -= delta;
       var amplitude = (float)Math.Max(_shakeTime, 0d) * 0.25f;
       offset += new Vector3(
-        (float)GD.RandRange(-amplitude, amplitude),
-        (float)GD.RandRange(-amplitude, amplitude),
+        ((_noise.NextSingle() * 2f) - 1f) * amplitude,
+        ((_noise.NextSingle() * 2f) - 1f) * amplitude,
         0f
       );
     }

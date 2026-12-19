@@ -39,6 +39,24 @@ public sealed class GameLogicTest : TestClass, System.IDisposable
   }
 
   [Test]
+  public void RunSetupSurvivesRestoreAndDoesNotShareMutableMenuData()
+  {
+    var setup = new Horror.Logic.Menu.NewGameSetup { Seed = 111, LimitedSaves = true, Difficulty = Horror.Logic.Menu.Difficulty.Nightmare };
+    var session = new Horror.Gameplay.Save.SessionChunkProvider();
+    session.Rules.Begin(setup);
+    setup.Seed = 222;
+    session.Rules.TrySpendSave().ShouldBeTrue();
+    var document = new Horror.Logic.Save.SaveDocument();
+    session.Capture(document);
+    var restored = new Horror.Gameplay.Save.SessionChunkProvider();
+    restored.Restore(document);
+    restored.Rules.Setup.Seed.ShouldBe(111u);
+    restored.Rules.StreamSeed(2).ShouldBe(session.Rules.StreamSeed(2));
+    restored.Rules.StreamSeed(2).ShouldNotBe(session.Rules.StreamSeed(1));
+    restored.Rules.TrySpendSave().ShouldBeFalse();
+  }
+
+  [Test]
   public void MissingSnapshotDoesNotRequestALoad()
   {
     using var game = new GameRepo { CanQuickload = () => false };

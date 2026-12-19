@@ -15,9 +15,12 @@ public sealed class WeaponChunkProvider : ISaveChunkProvider
 {
   private readonly ICombatRepo _combat;
 
-  public WeaponChunkProvider(ICombatRepo combat)
+  private readonly System.Action? _configure;
+
+  public WeaponChunkProvider(ICombatRepo combat, System.Action? configure = null)
   {
     _combat = combat;
+    _configure = configure;
   }
 
   public string ChunkId => "weapon";
@@ -47,6 +50,7 @@ public sealed class WeaponChunkProvider : ISaveChunkProvider
 
   public void Restore(SaveDocument document)
   {
+    _configure?.Invoke();
     _combat.Reset();
     if (document.GetChunk<WeaponSaveChunk>(ChunkId) is not { } chunk)
     {

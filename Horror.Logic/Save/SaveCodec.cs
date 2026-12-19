@@ -110,7 +110,7 @@ public static class SaveCodec
           float.IsFinite(player.Yaw) && float.IsFinite(player.Battery) && float.IsFinite(player.Stamina),
         "world" => !string.IsNullOrWhiteSpace(value.Deserialize(Json.WorldSaveChunk)?.LevelName),
         "session" => value.Deserialize(Json.SessionSaveChunk) is { Flags: not null } session &&
-          session.PlayedSeconds >= 0 && session.PlayedSeconds < TimeSpan.MaxValue.TotalSeconds,
+          session.SavesUsed >= 0 && session.PlayedSeconds >= 0 && session.PlayedSeconds < TimeSpan.MaxValue.TotalSeconds,
         "inventory" => value.Deserialize(Json.InventorySaveChunk) is { Items: not null } inventory &&
           inventory.Items.TrueForAll(item => item.Amount > 0 && !string.IsNullOrWhiteSpace(item.ItemId)),
         "objectives" => value.Deserialize(Json.ObjectiveSaveChunk) is { Active: not null, Completed: not null } objectives &&

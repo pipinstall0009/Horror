@@ -279,6 +279,12 @@ public partial class PauseMenu : CanvasLayer
         _bridge.Resume();
         break;
       case PauseAction.Save:
+        if (!Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>().CanSave)
+        {
+          Toast("Лимит сохранений исчерпан.");
+          break;
+        }
+
         _bridge.QuickSave();
         Toast("Быстрое сохранение создано в памяти.");
         break;
