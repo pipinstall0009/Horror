@@ -2,7 +2,6 @@ namespace Horror.Logic;
 
 using System;
 using System.Collections.Generic;
-using Chickensoft.Collections;
 
 public delegate void BlackoutCallback();
 
@@ -16,7 +15,7 @@ public interface IAppRepo
   event Action<BlackoutCallback>? BlackoutRequested;
 
   /// <summary>Number of owners currently holding the mouse cursor visible.</summary>
-  IAutoProp<int> MouseReleases { get; }
+  IReadOnlyValue<int> MouseReleases { get; }
 
   void RequestQuit();
   void CaptureMouse(string owner);
@@ -26,13 +25,13 @@ public interface IAppRepo
 
 public class AppRepo : IAppRepo, IDisposable
 {
-  private readonly AutoProp<int> _mouseReleases = new(0);
+  private readonly ObservableValue<int> _mouseReleases = new(0);
   private readonly HashSet<string> _mouseReleaseOwners = new();
 
   public event Action? QuitRequested;
   public event Action<BlackoutCallback>? BlackoutRequested;
 
-  public IAutoProp<int> MouseReleases => _mouseReleases;
+  public IReadOnlyValue<int> MouseReleases => _mouseReleases;
 
   public void RequestQuit() => QuitRequested?.Invoke();
 
@@ -42,7 +41,7 @@ public class AppRepo : IAppRepo, IDisposable
     // are ignored so one system cannot cancel another system's release.
     if (_mouseReleaseOwners.Remove(owner))
     {
-      _mouseReleases.OnNext(_mouseReleaseOwners.Count);
+      _mouseReleases.Set(_mouseReleaseOwners.Count);
     }
   }
 
@@ -50,7 +49,7 @@ public class AppRepo : IAppRepo, IDisposable
   {
     if (_mouseReleaseOwners.Add(owner))
     {
-      _mouseReleases.OnNext(_mouseReleaseOwners.Count);
+      _mouseReleases.Set(_mouseReleaseOwners.Count);
     }
   }
 
@@ -59,7 +58,6 @@ public class AppRepo : IAppRepo, IDisposable
   public void Dispose()
   {
     _mouseReleaseOwners.Clear();
-    _mouseReleases.OnCompleted();
     _mouseReleases.Dispose();
 
     GC.SuppressFinalize(this);

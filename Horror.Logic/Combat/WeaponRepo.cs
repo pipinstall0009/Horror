@@ -1,7 +1,6 @@
 namespace Horror.Logic.Combat;
 
 using System;
-using Chickensoft.Collections;
 
 /// <summary>
 /// Ammo state for the equipped weapon. Kept apart from the logic block so the HUD
@@ -9,9 +8,9 @@ using Chickensoft.Collections;
 /// </summary>
 public interface IWeaponRepo : IDisposable
 {
-  IAutoProp<int> Ammo { get; }
-  IAutoProp<int> MagazineSize { get; }
-  IAutoProp<int> Reserve { get; }
+  IReadOnlyValue<int> Ammo { get; }
+  IReadOnlyValue<int> MagazineSize { get; }
+  IReadOnlyValue<int> Reserve { get; }
 
   bool CanFire { get; }
 
@@ -32,15 +31,15 @@ public interface IWeaponRepo : IDisposable
 
 public sealed class WeaponRepo : IWeaponRepo
 {
-  private readonly AutoProp<int> _ammo = new(0);
-  private readonly AutoProp<int> _magazineSize = new(12);
-  private readonly AutoProp<int> _reserve = new(0);
+  private readonly ObservableValue<int> _ammo = new(0);
+  private readonly ObservableValue<int> _magazineSize = new(12);
+  private readonly ObservableValue<int> _reserve = new(0);
 
   private int _startingReserve;
 
-  public IAutoProp<int> Ammo => _ammo;
-  public IAutoProp<int> MagazineSize => _magazineSize;
-  public IAutoProp<int> Reserve => _reserve;
+  public IReadOnlyValue<int> Ammo => _ammo;
+  public IReadOnlyValue<int> MagazineSize => _magazineSize;
+  public IReadOnlyValue<int> Reserve => _reserve;
 
   public bool CanFire => _ammo.Value > 0;
 
@@ -51,7 +50,7 @@ public sealed class WeaponRepo : IWeaponRepo
       return false;
     }
 
-    _ammo.OnNext(_ammo.Value - 1);
+    _ammo.Set(_ammo.Value - 1);
     return true;
   }
 
@@ -64,38 +63,35 @@ public sealed class WeaponRepo : IWeaponRepo
     }
 
     var moved = Math.Min(missing, _reserve.Value);
-    _ammo.OnNext(_ammo.Value + moved);
-    _reserve.OnNext(_reserve.Value - moved);
+    _ammo.Set(_ammo.Value + moved);
+    _reserve.Set(_reserve.Value - moved);
     return true;
   }
 
   public void Configure(int magazineSize, int ammo, int reserve)
   {
-    _magazineSize.OnNext(Math.Max(magazineSize, 1));
-    _ammo.OnNext(Math.Clamp(ammo, 0, _magazineSize.Value));
+    _magazineSize.Set(Math.Max(magazineSize, 1));
+    _ammo.Set(Math.Clamp(ammo, 0, _magazineSize.Value));
     _startingReserve = Math.Max(reserve, 0);
-    _reserve.OnNext(_startingReserve);
+    _reserve.Set(_startingReserve);
   }
 
   public void Reset()
   {
-    _ammo.OnNext(_magazineSize.Value);
-    _reserve.OnNext(_startingReserve);
+    _ammo.Set(_magazineSize.Value);
+    _reserve.Set(_startingReserve);
   }
 
   public void Restore(int ammo, int reserve)
   {
-    _ammo.OnNext(Math.Clamp(ammo, 0, _magazineSize.Value));
-    _reserve.OnNext(Math.Max(reserve, 0));
+    _ammo.Set(Math.Clamp(ammo, 0, _magazineSize.Value));
+    _reserve.Set(Math.Max(reserve, 0));
   }
 
   public void Dispose()
   {
-    _ammo.OnCompleted();
     _ammo.Dispose();
-    _magazineSize.OnCompleted();
     _magazineSize.Dispose();
-    _reserve.OnCompleted();
     _reserve.Dispose();
 
     GC.SuppressFinalize(this);

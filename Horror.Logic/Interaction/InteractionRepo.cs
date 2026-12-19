@@ -1,7 +1,6 @@
 namespace Horror.Logic.Interaction;
 
 using System;
-using Chickensoft.Collections;
 
 /// <summary>
 /// What the player is currently looking at. The HUD observes
@@ -11,7 +10,7 @@ using Chickensoft.Collections;
 public interface IInteractionRepo : IDisposable
 {
   /// <summary>Prompt text for the focused object, or empty when nothing is focused.</summary>
-  IAutoProp<string> Prompt { get; }
+  IReadOnlyValue<string> Prompt { get; }
 
   bool HasFocus { get; }
 
@@ -22,9 +21,9 @@ public interface IInteractionRepo : IDisposable
 
 public sealed class InteractionRepo : IInteractionRepo
 {
-  private readonly AutoProp<string> _prompt = new(string.Empty);
+  private readonly ObservableValue<string> _prompt = new(string.Empty);
 
-  public IAutoProp<string> Prompt => _prompt;
+  public IReadOnlyValue<string> Prompt => _prompt;
 
   public bool HasFocus => !string.IsNullOrEmpty(_prompt.Value);
 
@@ -32,7 +31,7 @@ public sealed class InteractionRepo : IInteractionRepo
   {
     if (!string.Equals(_prompt.Value, prompt, StringComparison.Ordinal))
     {
-      _prompt.OnNext(prompt);
+      _prompt.Set(prompt);
     }
   }
 
@@ -40,7 +39,6 @@ public sealed class InteractionRepo : IInteractionRepo
 
   public void Dispose()
   {
-    _prompt.OnCompleted();
     _prompt.Dispose();
     GC.SuppressFinalize(this);
   }

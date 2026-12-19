@@ -37,6 +37,22 @@ public sealed class PlayerLogicTest : TestClass, System.IDisposable
   }
 
   [Test]
+  public void HealthSyncReplaysOnceAndUnsubscribes()
+  {
+    var calls = 0;
+    void observe(int value) => calls++;
+    _playerRepo.Health.Sync += observe;
+    calls.ShouldBe(1);
+    _playerRepo.SetHealth(_playerRepo.Health.Value);
+    calls.ShouldBe(1);
+    _playerRepo.SetHealth(17);
+    calls.ShouldBe(2);
+    _playerRepo.Health.Sync -= observe;
+    _playerRepo.SetHealth(18);
+    calls.ShouldBe(2);
+  }
+
+  [Test]
   public void InvalidCostsCannotCreateResources()
   {
     _playerRepo.DrainStamina(20);

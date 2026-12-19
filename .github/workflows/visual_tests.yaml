@@ -48,10 +48,10 @@ jobs:
       # readable message, and verify the shipping configuration too (the Release
       # build excludes test/** from the assembly).
       - name: 🏗 Build (Debug, with tests)
-        run: dotnet build
+        run: dotnet build -warnaserror
 
       - name: 🏗 Build (Release, tests excluded)
-        run: dotnet build -c Release
+        run: dotnet build -c Release -warnaserror
 
       - run: dotnet format Horror.slnx --verify-no-changes --no-restore
 
@@ -80,10 +80,15 @@ jobs:
 
       - name: 🧑‍🔬 Generate .NET Bindings
         run: |
-          godot --headless --import
-          godot --headless --run-tests --quit-on-finish
           set -o pipefail
-          godot --headless --fixed-fps 60 --quit-after 900 -- --autostart --smoke-session | tee session.log
+          if grep -F 'addons/godot_mcp_toolkit/' project.godot; then
+            echo "Keep local editor plugins in override.cfg"
+            exit 1
+          fi
+          godot --headless --import
+          godot --headless --run-tests --quit-on-finish | tee tests.log
+          grep -E 'Test results: Passed: [1-9][0-9]* \| Failed: 0' tests.log
+          godot --headless --max-fps 60 --quit-after 900 -- --autostart --smoke-session | tee session.log
           grep -Fx "SMOKE PASS" session.log
 
       - name: 🌋 Run Tests in Godot

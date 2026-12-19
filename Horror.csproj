@@ -12,9 +12,6 @@
     <Title>Horror</Title>
     <Version>0.1.0</Version>
     <Description>Horror game built on the Chickensoft / Yolk / CSharpGodotTools architecture.</Description>
-    <!-- CS0618: AutoProp is deprecated in favour of Chickensoft.Sync's AutoValue;
-         kept for parity with the yolk template until the migration lands. -->
-    <NoWarn>$(NoWarn);CS0618</NoWarn>
 
     <SkipTests Condition="'$(SKIP_TESTS)' != ''">true</SkipTests>
     <RunTests>false</RunTests>

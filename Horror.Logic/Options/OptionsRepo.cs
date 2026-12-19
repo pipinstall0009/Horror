@@ -1,7 +1,6 @@
 namespace Horror.Logic.Options;
 
 using System;
-using Chickensoft.Collections;
 
 /// <summary>
 /// Player-facing options. Values are plain data; the framework layer applies
@@ -11,24 +10,24 @@ public interface IOptionsRepo : IDisposable
 {
   event Action? Changed;
 
-  IAutoProp<bool> OptionsVisible { get; }
-  IAutoProp<bool> Fullscreen { get; }
-  IAutoProp<bool> VSync { get; }
-  IAutoProp<bool> ShowFps { get; }
-  IAutoProp<float> MouseSensitivity { get; }
-  IAutoProp<float> MasterVolume { get; }
-  IAutoProp<float> MusicVolume { get; }
-  IAutoProp<float> SfxVolume { get; }
-  IAutoProp<float> AmbienceVolume { get; }
+  IReadOnlyValue<bool> OptionsVisible { get; }
+  IReadOnlyValue<bool> Fullscreen { get; }
+  IReadOnlyValue<bool> VSync { get; }
+  IReadOnlyValue<bool> ShowFps { get; }
+  IReadOnlyValue<float> MouseSensitivity { get; }
+  IReadOnlyValue<float> MasterVolume { get; }
+  IReadOnlyValue<float> MusicVolume { get; }
+  IReadOnlyValue<float> SfxVolume { get; }
+  IReadOnlyValue<float> AmbienceVolume { get; }
 
   // Gameplay / video options added for the extended settings menu.
-  IAutoProp<float> FieldOfView { get; }
-  IAutoProp<bool> InvertYAxis { get; }
-  IAutoProp<bool> HeadBob { get; }
-  IAutoProp<bool> ScreenShake { get; }
-  IAutoProp<bool> ShowHud { get; }
-  IAutoProp<int> Difficulty { get; }
-  IAutoProp<bool> SpawnEnemies { get; }
+  IReadOnlyValue<float> FieldOfView { get; }
+  IReadOnlyValue<bool> InvertYAxis { get; }
+  IReadOnlyValue<bool> HeadBob { get; }
+  IReadOnlyValue<bool> ScreenShake { get; }
+  IReadOnlyValue<bool> ShowHud { get; }
+  IReadOnlyValue<int> Difficulty { get; }
+  IReadOnlyValue<bool> SpawnEnemies { get; }
 
   void SetOptionsVisible(bool visible);
   void SetFullscreen(bool fullscreen);
@@ -75,160 +74,160 @@ public sealed class OptionsSnapshot
 
 public class OptionsRepo : IOptionsRepo
 {
-  private readonly AutoProp<bool> _optionsVisible = new(false);
-  private readonly AutoProp<bool> _fullscreen = new(false);
-  private readonly AutoProp<bool> _vsync = new(true);
-  private readonly AutoProp<bool> _showFps = new(false);
-  private readonly AutoProp<float> _mouseSensitivity = new(1f);
-  private readonly AutoProp<float> _masterVolume = new(1f);
-  private readonly AutoProp<float> _musicVolume = new(0.8f);
-  private readonly AutoProp<float> _sfxVolume = new(1f);
-  private readonly AutoProp<float> _ambienceVolume = new(0.7f);
+  private readonly ObservableValue<bool> _optionsVisible = new(false);
+  private readonly ObservableValue<bool> _fullscreen = new(false);
+  private readonly ObservableValue<bool> _vsync = new(true);
+  private readonly ObservableValue<bool> _showFps = new(false);
+  private readonly ObservableValue<float> _mouseSensitivity = new(1f);
+  private readonly ObservableValue<float> _masterVolume = new(1f);
+  private readonly ObservableValue<float> _musicVolume = new(0.8f);
+  private readonly ObservableValue<float> _sfxVolume = new(1f);
+  private readonly ObservableValue<float> _ambienceVolume = new(0.7f);
 
-  private readonly AutoProp<float> _fieldOfView = new(75f);
-  private readonly AutoProp<bool> _invertYAxis = new(false);
-  private readonly AutoProp<bool> _headBob = new(true);
-  private readonly AutoProp<bool> _screenShake = new(true);
-  private readonly AutoProp<bool> _showHud = new(true);
-  private readonly AutoProp<int> _difficulty = new(1);
+  private readonly ObservableValue<float> _fieldOfView = new(75f);
+  private readonly ObservableValue<bool> _invertYAxis = new(false);
+  private readonly ObservableValue<bool> _headBob = new(true);
+  private readonly ObservableValue<bool> _screenShake = new(true);
+  private readonly ObservableValue<bool> _showHud = new(true);
+  private readonly ObservableValue<int> _difficulty = new(1);
 
   /// <summary>
   /// Enemies spawn in the level by default: they are the game's content, and the
   /// combat system needs something to fight. The option stays for players who want
   /// to explore without being hunted.
   /// </summary>
-  private readonly AutoProp<bool> _spawnEnemies = new(true);
+  private readonly ObservableValue<bool> _spawnEnemies = new(true);
 
   public event Action? Changed;
 
-  public IAutoProp<bool> OptionsVisible => _optionsVisible;
-  public IAutoProp<bool> Fullscreen => _fullscreen;
-  public IAutoProp<bool> VSync => _vsync;
-  public IAutoProp<bool> ShowFps => _showFps;
-  public IAutoProp<float> MouseSensitivity => _mouseSensitivity;
-  public IAutoProp<float> MasterVolume => _masterVolume;
-  public IAutoProp<float> MusicVolume => _musicVolume;
-  public IAutoProp<float> SfxVolume => _sfxVolume;
+  public IReadOnlyValue<bool> OptionsVisible => _optionsVisible;
+  public IReadOnlyValue<bool> Fullscreen => _fullscreen;
+  public IReadOnlyValue<bool> VSync => _vsync;
+  public IReadOnlyValue<bool> ShowFps => _showFps;
+  public IReadOnlyValue<float> MouseSensitivity => _mouseSensitivity;
+  public IReadOnlyValue<float> MasterVolume => _masterVolume;
+  public IReadOnlyValue<float> MusicVolume => _musicVolume;
+  public IReadOnlyValue<float> SfxVolume => _sfxVolume;
 
-  public IAutoProp<float> AmbienceVolume => _ambienceVolume;
+  public IReadOnlyValue<float> AmbienceVolume => _ambienceVolume;
 
-  public IAutoProp<float> FieldOfView => _fieldOfView;
-  public IAutoProp<bool> InvertYAxis => _invertYAxis;
-  public IAutoProp<bool> HeadBob => _headBob;
-  public IAutoProp<bool> ScreenShake => _screenShake;
-  public IAutoProp<bool> ShowHud => _showHud;
-  public IAutoProp<int> Difficulty => _difficulty;
-  public IAutoProp<bool> SpawnEnemies => _spawnEnemies;
+  public IReadOnlyValue<float> FieldOfView => _fieldOfView;
+  public IReadOnlyValue<bool> InvertYAxis => _invertYAxis;
+  public IReadOnlyValue<bool> HeadBob => _headBob;
+  public IReadOnlyValue<bool> ScreenShake => _screenShake;
+  public IReadOnlyValue<bool> ShowHud => _showHud;
+  public IReadOnlyValue<int> Difficulty => _difficulty;
+  public IReadOnlyValue<bool> SpawnEnemies => _spawnEnemies;
 
-  public void SetOptionsVisible(bool visible) => _optionsVisible.OnNext(visible);
+  public void SetOptionsVisible(bool visible) => _optionsVisible.Set(visible);
 
   public void SetFullscreen(bool fullscreen)
   {
-    _fullscreen.OnNext(fullscreen);
+    _fullscreen.Set(fullscreen);
     Changed?.Invoke();
   }
 
   public void SetVSync(bool vsync)
   {
-    _vsync.OnNext(vsync);
+    _vsync.Set(vsync);
     Changed?.Invoke();
   }
 
   public void SetShowFps(bool showFps)
   {
-    _showFps.OnNext(showFps);
+    _showFps.Set(showFps);
     Changed?.Invoke();
   }
 
   public void SetMouseSensitivity(float sensitivity)
   {
-    _mouseSensitivity.OnNext(Math.Clamp(sensitivity, 0.1f, 4f));
+    _mouseSensitivity.Set(Math.Clamp(sensitivity, 0.1f, 4f));
     Changed?.Invoke();
   }
 
   public void SetMasterVolume(float volume)
   {
-    _masterVolume.OnNext(Math.Clamp(volume, 0f, 1f));
+    _masterVolume.Set(Math.Clamp(volume, 0f, 1f));
     Changed?.Invoke();
   }
 
   public void SetMusicVolume(float volume)
   {
-    _musicVolume.OnNext(Math.Clamp(volume, 0f, 1f));
+    _musicVolume.Set(Math.Clamp(volume, 0f, 1f));
     Changed?.Invoke();
   }
 
   public void SetSfxVolume(float volume)
   {
-    _sfxVolume.OnNext(Math.Clamp(volume, 0f, 1f));
+    _sfxVolume.Set(Math.Clamp(volume, 0f, 1f));
     Changed?.Invoke();
   }
 
   public void SetAmbienceVolume(float volume)
   {
-    _ambienceVolume.OnNext(Math.Clamp(volume, 0f, 1f));
+    _ambienceVolume.Set(Math.Clamp(volume, 0f, 1f));
     Changed?.Invoke();
   }
 
   public void SetFieldOfView(float fieldOfView)
   {
-    _fieldOfView.OnNext(Math.Clamp(fieldOfView, 60f, 110f));
+    _fieldOfView.Set(Math.Clamp(fieldOfView, 60f, 110f));
     Changed?.Invoke();
   }
 
   public void SetInvertYAxis(bool invert)
   {
-    _invertYAxis.OnNext(invert);
+    _invertYAxis.Set(invert);
     Changed?.Invoke();
   }
 
   public void SetHeadBob(bool enabled)
   {
-    _headBob.OnNext(enabled);
+    _headBob.Set(enabled);
     Changed?.Invoke();
   }
 
   public void SetScreenShake(bool enabled)
   {
-    _screenShake.OnNext(enabled);
+    _screenShake.Set(enabled);
     Changed?.Invoke();
   }
 
   public void SetShowHud(bool enabled)
   {
-    _showHud.OnNext(enabled);
+    _showHud.Set(enabled);
     Changed?.Invoke();
   }
 
   public void SetDifficulty(int difficulty)
   {
-    _difficulty.OnNext(Math.Clamp(difficulty, 0, 2));
+    _difficulty.Set(Math.Clamp(difficulty, 0, 2));
     Changed?.Invoke();
   }
 
   public void SetSpawnEnemies(bool enabled)
   {
-    _spawnEnemies.OnNext(enabled);
+    _spawnEnemies.Set(enabled);
     Changed?.Invoke();
   }
 
   public void Apply(OptionsSnapshot snapshot)
   {
-    _fullscreen.OnNext(snapshot.Fullscreen);
-    _vsync.OnNext(snapshot.VSync);
-    _showFps.OnNext(snapshot.ShowFps);
-    _mouseSensitivity.OnNext(Math.Clamp(snapshot.MouseSensitivity, 0.1f, 4f));
-    _masterVolume.OnNext(Math.Clamp(snapshot.MasterVolume, 0f, 1f));
-    _musicVolume.OnNext(Math.Clamp(snapshot.MusicVolume, 0f, 1f));
-    _sfxVolume.OnNext(Math.Clamp(snapshot.SfxVolume, 0f, 1f));
-    _ambienceVolume.OnNext(Math.Clamp(snapshot.AmbienceVolume, 0f, 1f));
-    _fieldOfView.OnNext(Math.Clamp(snapshot.FieldOfView, 60f, 110f));
-    _invertYAxis.OnNext(snapshot.InvertYAxis);
-    _headBob.OnNext(snapshot.HeadBob);
-    _screenShake.OnNext(snapshot.ScreenShake);
-    _showHud.OnNext(snapshot.ShowHud);
-    _difficulty.OnNext(Math.Clamp(snapshot.Difficulty, 0, 2));
-    _spawnEnemies.OnNext(snapshot.SpawnEnemies);
+    _fullscreen.Set(snapshot.Fullscreen);
+    _vsync.Set(snapshot.VSync);
+    _showFps.Set(snapshot.ShowFps);
+    _mouseSensitivity.Set(Math.Clamp(snapshot.MouseSensitivity, 0.1f, 4f));
+    _masterVolume.Set(Math.Clamp(snapshot.MasterVolume, 0f, 1f));
+    _musicVolume.Set(Math.Clamp(snapshot.MusicVolume, 0f, 1f));
+    _sfxVolume.Set(Math.Clamp(snapshot.SfxVolume, 0f, 1f));
+    _ambienceVolume.Set(Math.Clamp(snapshot.AmbienceVolume, 0f, 1f));
+    _fieldOfView.Set(Math.Clamp(snapshot.FieldOfView, 60f, 110f));
+    _invertYAxis.Set(snapshot.InvertYAxis);
+    _headBob.Set(snapshot.HeadBob);
+    _screenShake.Set(snapshot.ScreenShake);
+    _showHud.Set(snapshot.ShowHud);
+    _difficulty.Set(Math.Clamp(snapshot.Difficulty, 0, 2));
+    _spawnEnemies.Set(snapshot.SpawnEnemies);
     Changed?.Invoke();
   }
 

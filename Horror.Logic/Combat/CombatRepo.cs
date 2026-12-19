@@ -3,7 +3,6 @@ namespace Horror.Logic.Combat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Chickensoft.Collections;
 
 /// <summary>One weapon the player carries: its stats plus its own ammo pool.</summary>
 public sealed class WeaponSlot : IDisposable
@@ -38,11 +37,11 @@ public readonly record struct WeaponAmmoState(string Id, int Ammo, int Reserve);
 /// </summary>
 public interface ICombatRepo : IDisposable
 {
-  IAutoProp<string> CurrentId { get; }
-  IAutoProp<int> CurrentSlot { get; }
-  IAutoProp<float> Bloom { get; }
-  IAutoProp<bool> Aiming { get; }
-  IAutoProp<bool> Blocking { get; }
+  IReadOnlyValue<string> CurrentId { get; }
+  IReadOnlyValue<int> CurrentSlot { get; }
+  IReadOnlyValue<float> Bloom { get; }
+  IReadOnlyValue<bool> Aiming { get; }
+  IReadOnlyValue<bool> Blocking { get; }
 
   IReadOnlyList<WeaponSlot> Slots { get; }
 
@@ -82,11 +81,11 @@ public interface ICombatRepo : IDisposable
 public sealed class CombatRepo : ICombatRepo
 {
   private readonly List<WeaponSlot> _slots = new();
-  private readonly AutoProp<string> _currentId = new(string.Empty);
-  private readonly AutoProp<int> _currentSlot = new(-1);
-  private readonly AutoProp<float> _bloom = new(0f);
-  private readonly AutoProp<bool> _aiming = new(false);
-  private readonly AutoProp<bool> _blocking = new(false);
+  private readonly ObservableValue<string> _currentId = new(string.Empty);
+  private readonly ObservableValue<int> _currentSlot = new(-1);
+  private readonly ObservableValue<float> _bloom = new(0f);
+  private readonly ObservableValue<bool> _aiming = new(false);
+  private readonly ObservableValue<bool> _blocking = new(false);
 
   private double _blockSeconds;
 
@@ -98,11 +97,11 @@ public sealed class CombatRepo : ICombatRepo
   private List<WeaponAmmoState>? _pendingAmmo;
   private string? _pendingWeaponId;
 
-  public IAutoProp<string> CurrentId => _currentId;
-  public IAutoProp<int> CurrentSlot => _currentSlot;
-  public IAutoProp<float> Bloom => _bloom;
-  public IAutoProp<bool> Aiming => _aiming;
-  public IAutoProp<bool> Blocking => _blocking;
+  public IReadOnlyValue<string> CurrentId => _currentId;
+  public IReadOnlyValue<int> CurrentSlot => _currentSlot;
+  public IReadOnlyValue<float> Bloom => _bloom;
+  public IReadOnlyValue<bool> Aiming => _aiming;
+  public IReadOnlyValue<bool> Blocking => _blocking;
 
   public IReadOnlyList<WeaponSlot> Slots => _slots;
 
@@ -141,8 +140,8 @@ public sealed class CombatRepo : ICombatRepo
 
     if (_slots.Count == 0)
     {
-      _currentId.OnNext(string.Empty);
-      _currentSlot.OnNext(-1);
+      _currentId.Set(string.Empty);
+      _currentSlot.Set(-1);
       return;
     }
 
@@ -219,8 +218,8 @@ public sealed class CombatRepo : ICombatRepo
       return false;
     }
 
-    _currentSlot.OnNext(slot);
-    _currentId.OnNext(_slots[slot].Stats.Id);
+    _currentSlot.Set(slot);
+    _currentId.Set(_slots[slot].Stats.Id);
     SetBloom(0f);
     SetAiming(false);
     return true;
@@ -240,9 +239,9 @@ public sealed class CombatRepo : ICombatRepo
   public WeaponSlot? Find(string weaponId)
     => _slots.FirstOrDefault(slot => string.Equals(slot.Stats.Id, weaponId, StringComparison.Ordinal));
 
-  public void SetBloom(float bloom) => _bloom.OnNext(MathF.Max(bloom, 0f));
+  public void SetBloom(float bloom) => _bloom.Set(MathF.Max(bloom, 0f));
 
-  public void SetAiming(bool aiming) => _aiming.OnNext(aiming);
+  public void SetAiming(bool aiming) => _aiming.Set(aiming);
 
   public void SetBlocking(bool blocking)
   {
@@ -251,7 +250,7 @@ public sealed class CombatRepo : ICombatRepo
       return;
     }
 
-    _blocking.OnNext(blocking);
+    _blocking.Set(blocking);
     _blockSeconds = 0d;
   }
 
@@ -291,7 +290,7 @@ public sealed class CombatRepo : ICombatRepo
 
     SetBloom(0f);
     SetAiming(false);
-    _blocking.OnNext(false);
+    _blocking.Set(false);
     _blockSeconds = 0d;
   }
 
@@ -304,15 +303,10 @@ public sealed class CombatRepo : ICombatRepo
 
     _slots.Clear();
 
-    _currentId.OnCompleted();
     _currentId.Dispose();
-    _currentSlot.OnCompleted();
     _currentSlot.Dispose();
-    _bloom.OnCompleted();
     _bloom.Dispose();
-    _aiming.OnCompleted();
     _aiming.Dispose();
-    _blocking.OnCompleted();
     _blocking.Dispose();
 
     GC.SuppressFinalize(this);

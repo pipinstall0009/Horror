@@ -9,20 +9,20 @@ using Shouldly;
 /// <summary>Verifies weapon timing, ammo and reload rules.</summary>
 public sealed class WeaponLogicTest : TestClass, System.IDisposable
 {
-  private WeaponRepo _repo = null!;
-  private WeaponLogic _logic = null!;
+  private CombatRepo _combat = null!;
+  private IWeaponRepo Ammo => _combat.Current!.Ammo;
+  private CombatLogic _logic = null!;
 
   public WeaponLogicTest(Node testScene) : base(testScene) { }
 
   [Setup]
   public void Setup()
   {
-    _repo = new WeaponRepo();
-    _repo.Configure(12, 12, 36);
-
-    _logic = new WeaponLogic();
-    _logic.Set(new WeaponLogic.Data());
-    _logic.Set<IWeaponRepo>(_repo);
+    _combat = new CombatRepo();
+    _combat.Configure([new WeaponStats { Id = "sidearm", Mode = EFireMode.Semi, FireInterval = 0.25f, MagazineSize = 12, ReserveAmmo = 36 }], "sidearm");
+    _logic = new CombatLogic();
+    _logic.Set(new CombatLogic.Data());
+    _logic.Set<ICombatRepo>(_combat);
     _logic.Start();
   }
 
@@ -30,83 +30,84 @@ public sealed class WeaponLogicTest : TestClass, System.IDisposable
   public void Dispose()
   {
     _logic.Stop();
-    _repo.Dispose();
+    _combat.Dispose();
   }
 
   [Test]
   public void StartsIdle()
-    => _logic.Value.ShouldBeOfType<WeaponLogic.State.Idle>();
+    => _logic.Value.ShouldBeOfType<CombatLogic.State.Idle>();
 
   [Test]
   public void FiringConsumesAmmoAndCoolsDown()
   {
     var shots = new List<int>();
     using var binding = _logic.Bind();
-    binding.Handle((in WeaponLogic.Output.Fire output) => shots.Add(output.Damage));
+    binding.Handle((in CombatLogic.Output.Fire output) => shots.Add(output.Pellets));
 
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
 
     shots.Count.ShouldBe(1);
-    _repo.Ammo.Value.ShouldBe(11);
-    _logic.Value.ShouldBeOfType<WeaponLogic.State.Cooldown>();
+    Ammo.Ammo.Value.ShouldBe(11);
+    _logic.Value.ShouldBeOfType<CombatLogic.State.Firing>();
   }
 
   [Test]
   public void CooldownBlocksASecondShot()
   {
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
 
-    _repo.Ammo.Value.ShouldBe(11);
+    Ammo.Ammo.Value.ShouldBe(11);
 
-    _logic.Input(new WeaponLogic.Input.Tick(0.3));
-    _logic.Value.ShouldBeOfType<WeaponLogic.State.Idle>();
+    _logic.Input(new CombatLogic.Input.Tick(0.3, false, 100));
+    _logic.Value.ShouldBeOfType<CombatLogic.State.Idle>();
 
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
-    _repo.Ammo.Value.ShouldBe(10);
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
+    Ammo.Ammo.Value.ShouldBe(10);
   }
 
   [Test]
   public void ReloadMovesRoundsFromReserve()
   {
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
-    _logic.Input(new WeaponLogic.Input.Tick(0.3));
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
+    _logic.Input(new CombatLogic.Input.Tick(0.3, false, 100));
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
 
-    _repo.Ammo.Value.ShouldBe(10);
-    _repo.Reserve.Value.ShouldBe(36);
+    Ammo.Ammo.Value.ShouldBe(10);
+    Ammo.Reserve.Value.ShouldBe(36);
 
-    _logic.Input(new WeaponLogic.Input.Reload());
-    _logic.Value.ShouldBeOfType<WeaponLogic.State.Reloading>();
+    _logic.Input(new CombatLogic.Input.Reload());
+    _logic.Value.ShouldBeOfType<CombatLogic.State.Reloading>();
 
-    _logic.Input(new WeaponLogic.Input.Tick(2.0));
+    _logic.Input(new CombatLogic.Input.Tick(2.0, false, 100));
 
-    _logic.Value.ShouldBeOfType<WeaponLogic.State.Idle>();
-    _repo.Ammo.Value.ShouldBe(12);
-    _repo.Reserve.Value.ShouldBe(34);
+    _logic.Value.ShouldBeOfType<CombatLogic.State.Idle>();
+    Ammo.Ammo.Value.ShouldBe(12);
+    Ammo.Reserve.Value.ShouldBe(34);
   }
 
   [Test]
-  public void FiringWithNoAmmoGoesEmpty()
+  public void EmptyWeaponRemainsIdleWithoutConsumingRounds()
   {
-    _repo.Restore(0, 0);
+    Ammo.Restore(0, 0);
 
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
 
-    _logic.Value.ShouldBeOfType<WeaponLogic.State.Empty>();
-    _repo.Ammo.Value.ShouldBe(0);
+    _logic.Value.ShouldBeOfType<CombatLogic.State.Idle>();
+    Ammo.Reserve.Value.ShouldBe(0);
+    Ammo.Ammo.Value.ShouldBe(0);
   }
 
   [Test]
   public void EmptyEmitsDryFire()
   {
-    _repo.Restore(0, 0);
+    Ammo.Restore(0, 0);
 
     var dryFires = 0;
     using var binding = _logic.Bind();
-    binding.Handle((in WeaponLogic.Output.DryFire output) => dryFires++);
+    binding.Handle((in CombatLogic.Output.DryFire output) => dryFires++);
 
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
 
     dryFires.ShouldBeGreaterThan(0);
   }
@@ -114,12 +115,12 @@ public sealed class WeaponLogicTest : TestClass, System.IDisposable
   [Test]
   public void ResetRefillsMagazineAndReserve()
   {
-    _logic.Input(new WeaponLogic.Input.TriggerDown());
-    _repo.Ammo.Value.ShouldBe(11);
+    _logic.Input(new CombatLogic.Input.Tick(0, true, 100));
+    Ammo.Ammo.Value.ShouldBe(11);
 
-    _repo.Reset();
+    Ammo.Reset();
 
-    _repo.Ammo.Value.ShouldBe(12);
-    _repo.Reserve.Value.ShouldBe(36);
+    Ammo.Ammo.Value.ShouldBe(12);
+    Ammo.Reserve.Value.ShouldBe(36);
   }
 }

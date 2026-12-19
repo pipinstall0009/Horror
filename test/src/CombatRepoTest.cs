@@ -44,6 +44,14 @@ public sealed class CombatRepoTest : TestClass, System.IDisposable
   public void Dispose() => _repo.Dispose();
 
   [Test]
+  public void ReconfiguringSameIdWithNewStatsReplacesStaleSlots()
+  {
+    _repo.Configure([Gun("pistol", 9), Knife], "pistol");
+    _repo.Current!.Stats.MagazineSize.ShouldBe(9);
+    _repo.Current.Ammo.Ammo.Value.ShouldBe(9);
+  }
+
+  [Test]
   public void StartsOnTheConfiguredWeapon()
   {
     _repo.CurrentId.Value.ShouldBe("pistol");

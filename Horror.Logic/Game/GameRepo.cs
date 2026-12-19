@@ -1,7 +1,6 @@
 namespace Horror.Logic.Game;
 
 using System;
-using Chickensoft.Collections;
 
 /// <summary>
 /// Game-wide commands and notifications. UI nodes talk to the repository, the
@@ -27,7 +26,7 @@ public interface IGameRepo
   event Action? QuicksaveRequested;
   event Action? QuickloadRequested;
 
-  IAutoProp<EPauseMode> PauseMode { get; }
+  IReadOnlyValue<EPauseMode> PauseMode { get; }
 
   void RequestPause();
   void RequestStart();
@@ -52,7 +51,7 @@ public interface IGameRepo
 
 public class GameRepo : IGameRepo, IDisposable
 {
-  private readonly AutoProp<EPauseMode> _pauseMode = new(EPauseMode.NotPaused);
+  private readonly ObservableValue<EPauseMode> _pauseMode = new(EPauseMode.NotPaused);
 
   public event Action? PauseRequested;
   public event Action? Start;
@@ -72,7 +71,7 @@ public class GameRepo : IGameRepo, IDisposable
   public event Action? QuicksaveRequested;
   public event Action? QuickloadRequested;
 
-  public IAutoProp<EPauseMode> PauseMode => _pauseMode;
+  public IReadOnlyValue<EPauseMode> PauseMode => _pauseMode;
 
   public void RequestPause() => PauseRequested?.Invoke();
   public void RequestStart() => Start?.Invoke();
@@ -84,9 +83,9 @@ public class GameRepo : IGameRepo, IDisposable
   public void BroadcastGameOver() => GameOver?.Invoke();
 
   public void Pause(bool pausedByPlayer = false)
-    => _pauseMode.OnNext(pausedByPlayer ? EPauseMode.PausedByPlayer : EPauseMode.Paused);
+    => _pauseMode.Set(pausedByPlayer ? EPauseMode.PausedByPlayer : EPauseMode.Paused);
 
-  public void Resume() => _pauseMode.OnNext(EPauseMode.NotPaused);
+  public void Resume() => _pauseMode.Set(EPauseMode.NotPaused);
 
   public void Save(string saveName) => SaveRequested?.Invoke(saveName);
   public void Load(string saveName) => LoadRequested?.Invoke(saveName);
@@ -108,7 +107,6 @@ public class GameRepo : IGameRepo, IDisposable
 
   public void Dispose()
   {
-    _pauseMode.OnCompleted();
     _pauseMode.Dispose();
 
     GC.SuppressFinalize(this);

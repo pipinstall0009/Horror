@@ -21,6 +21,9 @@ _scratch/
 
 # Editor tooling (large local addon with binaries, not part of the game)
 addons/ziva_agent/
+addons/godot_mcp_toolkit/
+/.mcp.json
+/override.cfg
 
 # Editors / OS
 .vs/
