@@ -16,9 +16,8 @@ public partial class MainMenu : Control
 {
   private static readonly JsonSerializerOptions ExportOptions = new() { WriteIndented = true };
   private readonly MainMenuController _nav = new();
-  private readonly MainMenuRepo _repo = new();
+  private MainMenuRepo _repo = null!;
   private readonly FileSaveSlotReader _slots = new();
-  private readonly MenuSettingsStore _store = new();
   private SettingsAutosave _autosave = null!;
   private MenuSoundBank _sound = null!;
   private MenuDiorama _diorama = null!;
@@ -54,8 +53,8 @@ public partial class MainMenu : Control
     SetAnchorsPreset(LayoutPreset.FullRect);
     MouseFilter = MouseFilterEnum.Ignore;
     SetProcessInput(true);
-    _repo.Settings.CopyFrom(_store.Load());
-    _autosave = new SettingsAutosave(_store, _repo.Settings);
+    _repo = Bootstrap.Instance.Services.Get<MainMenuRepo>();
+    _autosave = Bootstrap.Instance.Services.Get<SettingsAutosave>();
     _sound = new MenuSoundBank();
     _sound.Init(this);
     VisibilityChanged += SyncAudio;
@@ -78,6 +77,7 @@ public partial class MainMenu : Control
 
     BuildBackground();
     BuildUi();
+    VisibilityChanged += RefreshVisibility;
     ApplySettings();
     OnFocus(_repo.ContinueAvailable ? 0 : 1);
     RegisterConsole();
@@ -116,7 +116,7 @@ public partial class MainMenu : Control
 
     var post = new ColorRect { MouseFilter = MouseFilterEnum.Ignore };
     post.SetAnchorsPreset(LayoutPreset.FullRect);
-    var shader = ResourceLoader.Load<Shader>("res://src/ui/menu/menu_post.gdshader");
+    var shader = ResourceLoader.Load<Shader>(MenuTheme.PostShaderUid);
     _post = new ShaderMaterial();
     if (shader != null)
     {
@@ -709,11 +709,25 @@ public partial class MainMenu : Control
     }
   }
 
+  private void RefreshVisibility()
+  {
+    _vp.RenderTargetUpdateMode = IsVisibleInTree() ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+    if (IsVisibleInTree())
+    {
+      _repo.SetSlots(_slots.ReadSlots());
+      RebuildLoadRows();
+      SyncSetupControls();
+      _settings.Refresh();
+      ApplySettings();
+    }
+  }
+
   private void SyncAudio() => _sound.SetActive(IsVisibleInTree());
 
   public override void _ExitTree()
   {
     Bootstrap.Instance.Console.UnregisterCommand("menu");
+    VisibilityChanged -= RefreshVisibility;
     VisibilityChanged -= SyncAudio;
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);

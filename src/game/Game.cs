@@ -61,6 +61,11 @@ public partial class Game : Node, IStateInfo
     var services = Bootstrap.Instance.Services;
     // Clear session flags before World instantiates pickups and doors.
     _gameRepo.Starting += OnNewRunStarting;
+    var menu = new Horror.Logic.Menu.MainMenuRepo();
+    var store = new Horror.UI.Menu.MenuSettingsStore();
+    menu.Settings.CopyFrom(store.Load());
+    services.Register(menu);
+    services.Register(new Horror.UI.Menu.SettingsAutosave(store, menu.Settings));
     services.Register(_sessionChunk.Rules);
     services.Register<IGameRepo>(_gameRepo);
     services.Register<IPlayerRepo>(_playerRepo);
@@ -84,10 +89,10 @@ public partial class Game : Node, IStateInfo
   {
     AddToGroup("state");
 
-    _world = GetNode<World>("World");
-    _hud = GetNode<Hud>("UI/Hud");
-    _mainMenu = GetNode<MainMenu>("UI/MainMenu");
-    _pauseMenu = GetNode<PauseMenu>("UI/PauseMenu");
+    _world = GetNode<World>(nameof(World));
+    _hud = GetNode<Hud>($"UI/{nameof(Hud)}");
+    _mainMenu = GetNode<MainMenu>($"UI/{nameof(MainMenu)}");
+    _pauseMenu = GetNode<PauseMenu>($"UI/{nameof(PauseMenu)}");
 
     RegisterSaveChunks();
     _world.LoadFailed += OnWorldFailed;

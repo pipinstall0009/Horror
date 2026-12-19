@@ -194,7 +194,7 @@ public sealed class MenuSettings
   }
 }
 
-public interface IMenuSettingsStore { MenuSettings Load(); void Save(MenuSettings settings); }
+public interface IMenuSettingsStore { MenuSettings Load(); bool Save(MenuSettings settings); }
 
 public readonly record struct SaveSlotInfo(string SlotId, string LevelId, double PlaytimeSeconds, long SavedAtUnix, bool IsValid);
 

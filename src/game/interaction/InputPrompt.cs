@@ -12,15 +12,17 @@ public static class InputPrompt
   {
     var events = InputMap.ActionGetEvents(action);
     using var storage = (Godot.Collections.Array)events;
+    string? fallback = null;
     foreach (var @event in events)
     {
+      fallback ??= @event.AsText();
       if (@event is InputEventKey key && key.PhysicalKeycode != Key.None)
       {
         return OS.GetKeycodeString(key.PhysicalKeycode);
       }
     }
 
-    return action;
+    return fallback ?? action;
   }
 
   /// <summary>Builds a "&lt;key&gt; — &lt;verb&gt;" prompt.</summary>

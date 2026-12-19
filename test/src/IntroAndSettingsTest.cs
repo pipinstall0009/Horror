@@ -2,6 +2,7 @@ namespace Horror.Tests;
 
 using Chickensoft.GoDotTest;
 using Horror.Logic.Menu;
+using Shouldly;
 
 public sealed class IntroTimelineTest : TestClass
 {
@@ -12,6 +13,25 @@ public sealed class IntroTimelineTest : TestClass
     {
       throw new System.InvalidOperationException(msg);
     }
+  }
+
+  private sealed class RetryingStore : Horror.Logic.Menu.IMenuSettingsStore
+  {
+    public int Attempts { get; private set; }
+    public Horror.Logic.Menu.MenuSettings Load() => new();
+    public bool Save(Horror.Logic.Menu.MenuSettings settings) => ++Attempts >= 2;
+  }
+
+  [Test]
+  public void AutosaveRetriesOnlyUntilSuccess()
+  {
+    var store = new RetryingStore();
+    var autosave = new Horror.UI.Menu.SettingsAutosave(store, new());
+    autosave.MarkDirty();
+    autosave.Flush();
+    autosave.Tick(3);
+    autosave.Flush();
+    store.Attempts.ShouldBe(2);
   }
 
   [Test]

@@ -30,7 +30,21 @@ public partial class PickupItem : StaticBody3D, IInteractable
     }
   }
 
-  public string Prompt => InputPrompt.For("interact", $"взять {DisplayName}");
+  private int _revision = -1;
+  private string _prompt = string.Empty;
+
+  private string PromptForBinding()
+  {
+    if (_revision != InputBindingStore.Revision)
+    {
+      _revision = InputBindingStore.Revision;
+      _prompt = InputPrompt.For("interact", $"взять {DisplayName}");
+    }
+
+    return _prompt;
+  }
+
+  public string Prompt => PromptForBinding();
 
   public bool CanInteract => _gate.State == InteractionState.Available;
 

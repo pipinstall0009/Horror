@@ -8,6 +8,7 @@ public readonly record struct PaletteDef(Color Bg, Color Surface, Color SurfaceH
 
 public static class MenuTheme
 {
+  public const string PostShaderUid = "uid://cwrx1mlc6vkxk";
   private static readonly Dictionary<MenuPalette, PaletteDef> Palettes = new()
   {
     [MenuPalette.Ash] = new(new Color("#0B0E11"), new Color("#161B22"), new Color("#1E2630"), new Color("#E8E3D8"), new Color("#8A9199"), new Color("#3E5C5A"), new Color("#5FA8A0"), new Color("#C1121F"), new Color("#FFB000"), new Color("#7A9E4F"), new Color("#4F7A9E")),

@@ -34,9 +34,23 @@ public partial class SimpleInteractable : StaticBody3D, IInteractable
     }
   }
 
+  private int _revision = -1;
+  private string _prompt = string.Empty;
+
+  private string PromptForBinding()
+  {
+    if (_revision != InputBindingStore.Revision)
+    {
+      _revision = InputBindingStore.Revision;
+      _prompt = InputPrompt.For("interact", PromptText);
+    }
+
+    return _prompt;
+  }
+
   public string Prompt => _gate.State == InteractionState.Locked
     ? LockedPrompt
-    : InputPrompt.For("interact", PromptText);
+    : PromptForBinding();
 
   public bool CanInteract => _gate.State != InteractionState.Completed;
 

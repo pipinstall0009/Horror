@@ -35,7 +35,7 @@ public sealed class InputBindingStore
       return;
     }
 
-    var config = new ConfigFile();
+    using var config = new ConfigFile();
     if (config.Load(FilePath) != Error.Ok)
     {
       _logger.Error($"Не удалось прочитать {FilePath}.");
@@ -53,13 +53,12 @@ public sealed class InputBindingStore
 
       var value = config.GetValue("bindings", action, Variant.From(0));
       var keycode = value.AsInt32();
-      if (keycode <= 0)
+      if (keycode <= 0 || !System.Enum.IsDefined((Key)keycode))
       {
         continue;
       }
 
-      InputMap.ActionEraseEvents(action);
-      InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = (Key)keycode });
+      ReplaceKey(action, (Key)keycode);
     }
   }
 
@@ -72,8 +71,13 @@ public sealed class InputBindingStore
       return;
     }
 
-    InputMap.ActionEraseEvents(action);
-    InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    if (key == Key.None || !System.Enum.IsDefined(key))
+    {
+      _logger.Warn($"Недопустимый код клавиши {key}");
+      return;
+    }
+
+    ReplaceKey(action, key);
     Save();
   }
 
@@ -87,7 +91,6 @@ public sealed class InputBindingStore
     }
 
     // Project defaults live in project.godot; erase the override and reload.
-    InputMap.ActionEraseEvents(action);
     LoadDefaults(action);
     Save();
   }
@@ -105,7 +108,6 @@ public sealed class InputBindingStore
         continue;
       }
 
-      InputMap.ActionEraseEvents(action);
       LoadDefaults(action);
     }
 
@@ -122,7 +124,9 @@ public sealed class InputBindingStore
   /// <summary>Returns the key currently bound to an action, or null.</summary>
   public Key? GetBoundKey(string action)
   {
-    foreach (var godotEvent in InputMap.ActionGetEvents(action))
+    var events = InputMap.ActionGetEvents(action);
+    using var storage = (Godot.Collections.Array)events;
+    foreach (var godotEvent in events)
     {
       if (godotEvent is InputEventKey key && key.PhysicalKeycode != Key.None)
       {
@@ -135,7 +139,7 @@ public sealed class InputBindingStore
 
   private void Save()
   {
-    var config = new ConfigFile();
+    using var config = new ConfigFile();
 
     foreach (var action in RebindableActions)
     {
@@ -156,6 +160,24 @@ public sealed class InputBindingStore
   /// Re-adds the shipped default event for an action by re-reading it from the
   /// engine's built-in default project settings snapshot.
   /// </summary>
+  internal static int Revision { get; private set; }
+
+  internal static void ReplaceKey(string action, Key key)
+  {
+    var events = InputMap.ActionGetEvents(action);
+    using var storage = (Godot.Collections.Array)events;
+    foreach (var input in events)
+    {
+      if (input is InputEventKey)
+      {
+        InputMap.ActionEraseEvent(action, input);
+      }
+    }
+
+    InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    Revision++;
+  }
+
   private static void LoadDefaults(string action)
   {
     // Defaults are encoded here so a reset does not depend on project.godot
@@ -179,7 +201,7 @@ public sealed class InputBindingStore
 
     if (defaults.TryGetValue(action, out var key))
     {
-      InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+      ReplaceKey(action, key);
     }
   }
 }

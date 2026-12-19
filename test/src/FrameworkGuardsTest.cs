@@ -23,6 +23,26 @@ public class FrameworkGuardsTest : TestClass
   public FrameworkGuardsTest(Node testScene) : base(testScene) { }
 
   [Test]
+  public void RebindingKeepsNonKeyboardEvents()
+  {
+    const string action = "unit_test_multidevice";
+    InputMap.AddAction(action);
+    try
+    {
+      using var mouse = new InputEventMouseButton { ButtonIndex = MouseButton.Left };
+      InputMap.ActionAddEvent(action, mouse);
+      InputBindingStore.ReplaceKey(action, Key.E);
+      InputBindingStore.ReplaceKey(action, Key.F);
+      InputMap.ActionHasEvent(action, mouse).ShouldBeTrue();
+      new InputBindingStore(_logger).GetBoundKey(action).ShouldBe(Key.F);
+    }
+    finally
+    {
+      InputMap.EraseAction(action);
+    }
+  }
+
+  [Test]
   public void RebindingAnActionThatDoesNotExistChangesNothing()
   {
     var store = new InputBindingStore(_logger);

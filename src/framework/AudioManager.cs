@@ -89,9 +89,8 @@ public sealed class AudioManager : IDisposable
     audioRepo.AmbienceStopRequested += StopAmbience;
   }
 
-  public void ApplyVolumes(float master, float music, float sfx, float ambience)
+  public void ApplyVolumes(float music, float sfx, float ambience)
   {
-    SetBusVolume("Master", master);
     SetBusVolume("Music", music);
     SetBusVolume("Sfx", sfx);
     SetBusVolume("Ambience", ambience);

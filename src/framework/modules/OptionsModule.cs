@@ -82,7 +82,14 @@ public sealed class OptionsModule : GameModule
       context.Logger.Log($"Угол обзора: {_options.FieldOfView.Value:0}.");
     }, "fov <градусы> — угол обзора");
 
-    console.RegisterCommand("fullscreen", _ => _options?.SetFullscreen(!_options.Fullscreen.Value));
+    console.RegisterCommand("fullscreen", _ =>
+    {
+      var settings = context.Services.Get<Horror.Logic.Menu.MainMenuRepo>().Settings;
+      settings.Window = settings.Window == Horror.Logic.Menu.MenuWindowMode.Fullscreen
+        ? Horror.Logic.Menu.MenuWindowMode.Windowed : Horror.Logic.Menu.MenuWindowMode.Fullscreen;
+      Horror.UI.Menu.MenuSettingsApplier.Apply(settings, context.Host.GetViewport());
+      context.Services.Get<Horror.UI.Menu.SettingsAutosave>().MarkDirty();
+    });
   }
 
   public override void Process(double delta)
@@ -113,6 +120,7 @@ public sealed class OptionsModule : GameModule
 
     if (_options is not null && _store is not null && !_store.Save(_options.ToSnapshot()))
     {
+      _savePending = true;
       _logger?.Warn("Настройки не записаны — изменения будут потеряны при выходе.");
     }
   }

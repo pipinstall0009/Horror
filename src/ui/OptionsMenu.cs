@@ -18,12 +18,9 @@ public partial class OptionsMenu : Control
 
   // Video tab
   private HSlider _fovSlider = null!;
-  private CheckBox _fullscreenCheck = null!;
-  private CheckBox _vsyncCheck = null!;
   private CheckBox _showFpsCheck = null!;
 
   // Audio tab
-  private HSlider _masterSlider = null!;
   private HSlider _musicSlider = null!;
   private HSlider _sfxSlider = null!;
   private HSlider _ambienceSlider = null!;
@@ -38,7 +35,6 @@ public partial class OptionsMenu : Control
   private CheckBox _screenShakeCheck = null!;
   private CheckBox _showHudCheck = null!;
   private CheckBox _spawnEnemiesCheck = null!;
-  private OptionButton _difficultyButton = null!;
 
   // Rebinding state: the action currently waiting for a key press.
   private string? _rebindingAction;
@@ -108,11 +104,8 @@ public partial class OptionsMenu : Control
   private void SyncControls()
   {
     _fovSlider.SetValueNoSignal(_options.FieldOfView.Value);
-    _fullscreenCheck.SetPressedNoSignal(_options.Fullscreen.Value);
-    _vsyncCheck.SetPressedNoSignal(_options.VSync.Value);
     _showFpsCheck.SetPressedNoSignal(_options.ShowFps.Value);
 
-    _masterSlider.SetValueNoSignal(_options.MasterVolume.Value);
     _musicSlider.SetValueNoSignal(_options.MusicVolume.Value);
     _sfxSlider.SetValueNoSignal(_options.SfxVolume.Value);
     _ambienceSlider.SetValueNoSignal(_options.AmbienceVolume.Value);
@@ -124,7 +117,6 @@ public partial class OptionsMenu : Control
     _screenShakeCheck.SetPressedNoSignal(_options.ScreenShake.Value);
     _showHudCheck.SetPressedNoSignal(_options.ShowHud.Value);
     _spawnEnemiesCheck.SetPressedNoSignal(_options.SpawnEnemies.Value);
-    _difficultyButton.Select(_options.Difficulty.Value);
 
     foreach (var (action, button) in _rebindButtons)
     {
@@ -171,10 +163,6 @@ public partial class OptionsMenu : Control
 
     _fovSlider = SliderRow(box, "Угол обзора", 60, 110, 1, _options.FieldOfView.Value,
       value => _options.SetFieldOfView((float)value));
-    _fullscreenCheck = ToggleRow(box, "Полный экран", _options.Fullscreen.Value,
-      value => _options.SetFullscreen(value));
-    _vsyncCheck = ToggleRow(box, "Вертикальная синхронизация", _options.VSync.Value,
-      value => _options.SetVSync(value));
     _showFpsCheck = ToggleRow(box, "Показывать FPS", _options.ShowFps.Value,
       value => _options.SetShowFps(value));
 
@@ -185,8 +173,6 @@ public partial class OptionsMenu : Control
   {
     var box = Ui.VBox(12);
 
-    _masterSlider = SliderRow(box, "Общая громкость", 0, 1, 0.01, _options.MasterVolume.Value,
-      value => _options.SetMasterVolume((float)value));
     _musicSlider = SliderRow(box, "Громкость музыки", 0, 1, 0.01, _options.MusicVolume.Value,
       value => _options.SetMusicVolume((float)value));
     _sfxSlider = SliderRow(box, "Громкость эффектов", 0, 1, 0.01, _options.SfxVolume.Value,
@@ -270,20 +256,6 @@ public partial class OptionsMenu : Control
   private ScrollContainer BuildGameplayTab()
   {
     var box = Ui.VBox(12);
-
-    var difficultyRow = new HBoxContainer();
-    difficultyRow.AddThemeConstantOverride("separation", 16);
-    var difficultyText = Ui.Label("Сложность", 18);
-    difficultyText.CustomMinimumSize = new Vector2(220, 0);
-    difficultyRow.AddChild(difficultyText);
-
-    _difficultyButton = new OptionButton { CustomMinimumSize = new Vector2(180, 40) };
-    _difficultyButton.AddItem("Лёгкая");
-    _difficultyButton.AddItem("Обычная");
-    _difficultyButton.AddItem("Тяжёлая");
-    _difficultyButton.ItemSelected += index => _options.SetDifficulty((int)index);
-    difficultyRow.AddChild(_difficultyButton);
-    box.AddChild(difficultyRow);
 
     _headBobCheck = ToggleRow(box, "Покачивание камеры", _options.HeadBob.Value,
       value => _options.SetHeadBob(value));

@@ -10,9 +10,15 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
   public MenuSettings Load()
   {
     var s = new MenuSettings();
-    var cfg = new ConfigFile();
+    using var cfg = new ConfigFile();
+    if (!FileAccess.FileExists(Path))
+    {
+      return s;
+    }
+
     if (cfg.Load(Path) != Error.Ok)
     {
+      GD.PushWarning($"Не удалось прочитать {Path}.");
       return s;
     }
 
@@ -78,11 +84,16 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     return s;
   }
 
-  public void Save(MenuSettings settings)
+  public bool Save(MenuSettings settings)
   {
     settings.Clamp();
-    var cfg = new ConfigFile();
-    cfg.Load(Path);
+    using var cfg = new ConfigFile();
+    if (FileAccess.FileExists(Path) && cfg.Load(Path) != Error.Ok)
+    {
+      GD.PushWarning($"Файл {Path} повреждён, перезапись отменена.");
+      return false;
+    }
+
     cfg.SetValue("audio", "master", settings.Master);
     cfg.SetValue("audio", "ambience", settings.Ambience);
     cfg.SetValue("audio", "ui", settings.Ui);
@@ -137,7 +148,13 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     cfg.SetValue("newgame", "permadeath", n.Permadeath);
     cfg.SetValue("newgame", "limited_saves", n.LimitedSaves);
     cfg.SetValue("newgame", "seed", n.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
-    cfg.Save(Path);
+    if (cfg.Save(Path) != Error.Ok)
+    {
+      GD.PushWarning($"Не удалось записать {Path}.");
+      return false;
+    }
+
+    return true;
   }
 }
 
@@ -162,5 +179,12 @@ public sealed class SettingsAutosave
       Flush();
     }
   }
-  public void Flush() { if (!_dirty) { return; } _dirty = false; _store.Save(_settings); }
+  public void Flush()
+  {
+    if (_dirty)
+    {
+      _dirty = !_store.Save(_settings);
+      _wait = 2;
+    }
+  }
 }

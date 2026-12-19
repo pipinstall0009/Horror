@@ -15,7 +15,6 @@ public partial class PauseMenu : CanvasLayer
 {
   private readonly PauseController _nav = new();
   private readonly FileSaveSlotReader _slots = new();
-  private readonly MenuSettingsStore _store = new();
   private MenuSettings _s = null!;
   private SettingsAutosave _autosave = null!;
   private MenuSoundBank _sound = null!;
@@ -43,8 +42,8 @@ public partial class PauseMenu : CanvasLayer
     Layer = 50;
     ProcessMode = ProcessModeEnum.Always;
     Visible = false;
-    _s = _store.Load();
-    _autosave = new SettingsAutosave(_store, _s);
+    _s = Bootstrap.Instance.Services.Get<MainMenuRepo>().Settings;
+    _autosave = Bootstrap.Instance.Services.Get<SettingsAutosave>();
     _sound = new MenuSoundBank();
     _sound.Init(this, false);
     _sound.SoundPlayed += OnSound;
@@ -62,7 +61,7 @@ public partial class PauseMenu : CanvasLayer
   {
     var dim = new ColorRect { MouseFilter = Control.MouseFilterEnum.Stop };
     dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-    _post = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://src/ui/menu/menu_post.gdshader") };
+    _post = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>(MenuTheme.PostShaderUid) };
     dim.Material = _post;
     AddChild(dim);
 
@@ -326,7 +325,6 @@ public partial class PauseMenu : CanvasLayer
 
     _open = true;
     Visible = true;
-    _s.CopyFrom(_store.Load());
     _themeKey = "";
     ApplySettings();
     _settings.Refresh();
