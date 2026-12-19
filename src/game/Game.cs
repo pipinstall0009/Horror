@@ -107,6 +107,14 @@ public partial class Game : Node, IStateInfo
       Bootstrap.Instance.Logger.Log($"Состояние игры: {StateLabel}");
       DebugOutput.Log("[DEBUG] Game state changed: " + StateLabel);
       ApplyMenuVisibility(state is GameLogic.State.Standby);
+      if (state is GameLogic.State.InGame.Paused { IsPlayerPause: true })
+      {
+        _pauseMenu.Open();
+      }
+      else
+      {
+        _pauseMenu.Close();
+      }
     });
 
     _logic.Set(new GameLogic.Data());
@@ -209,7 +217,6 @@ public partial class Game : Node, IStateInfo
   {
     _mainMenu.Visible = visible;
     _mainMenu.ProcessMode = visible ? ProcessModeEnum.Always : ProcessModeEnum.Disabled;
-    _pauseMenu.Visible = false;
     if (visible)
     {
       _world.UnloadAll();
@@ -231,10 +238,9 @@ public partial class Game : Node, IStateInfo
   public override void _UnhandledInput(InputEvent @event)
   {
     if (@event.IsActionPressed("pause")
-      && _state is GameLogic.State.InGame.Playing or GameLogic.State.InGame.Paused)
+      && _state is GameLogic.State.InGame.Playing)
     {
-      _logic.Input(new GameLogic.Input.OnPauseUserInput());
-      _pauseMenu.Toggle();
+      _gameRepo.RequestPause();
       GetViewport().SetInputAsHandled();
       return;
     }

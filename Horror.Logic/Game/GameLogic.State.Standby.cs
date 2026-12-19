@@ -16,7 +16,12 @@ public partial class GameLogic
 
         // The main menu lives outside the paused game tree: do not freeze the
         // scene tree here, so menu animations and world systems keep running.
-        this.OnEnter(() => Get<IGameRepo>().Resume());
+        this.OnEnter(() =>
+        {
+          Get<IAppRepo>().ReleaseMouse(nameof(Standby));
+          Get<IGameRepo>().Resume();
+        });
+        this.OnExit(() => Get<IAppRepo>().CaptureMouse(nameof(Standby)));
       }
 
       private void OnGameStartRequested() => Input(new Input.Start());

@@ -31,8 +31,6 @@ public partial class GameLogic
           game.AutoloadRequested -= OnGameAutoloadRequested;
           game.GameOverRequested -= OnGameOverRequested;
         });
-
-        this.OnEnter(() => Get<IGameRepo>().BroadcastStarting());
       }
 
       private void OnGameAutosaveRequested() => Output(new Output.Autosave());

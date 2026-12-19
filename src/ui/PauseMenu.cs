@@ -3,8 +3,11 @@ namespace Horror.UI;
 using System;
 using System.Collections.Generic;
 using Godot;
+using Horror.Framework;
 using Horror.Game.Menu;
 using Horror.Game.Save;
+using Horror.Logic;
+using Horror.Logic.Game;
 using Horror.Logic.Menu;
 using Horror.UI.Menu;
 
@@ -45,7 +48,8 @@ public partial class PauseMenu : CanvasLayer
     _sound = new MenuSoundBank();
     _sound.Init(this, false);
     _sound.SoundPlayed += OnSound;
-    _bridge = new PauseBridge(this);
+    var services = Bootstrap.Instance.Services;
+    _bridge = new PauseBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
     _nav.FocusChanged += OnFocus;
     _nav.PanelChanged += OnPanel;
     _nav.ActionRequested += OnAction;
@@ -212,7 +216,7 @@ public partial class PauseMenu : CanvasLayer
     {
       var b = new Button { Text = $"{s.SlotId} · {s.LevelId} · {DateTimeOffset.FromUnixTimeSeconds(s.SavedAtUnix):dd.MM HH:mm}", Alignment = HorizontalAlignment.Left, Disabled = !s.IsValid };
       var id = s.SlotId;
-      b.Pressed += () => { _sound.Play("menu_select"); _autosave.Flush(); Close(); _bridge.Load(id); };
+      b.Pressed += () => { _sound.Play("menu_select"); _autosave.Flush(); _bridge.Load(id); };
       _loadRows.AddChild(b);
     }
   }
@@ -272,14 +276,14 @@ public partial class PauseMenu : CanvasLayer
     switch (a)
     {
       case PauseAction.Resume:
-        Close();
+        _bridge.Resume();
         break;
       case PauseAction.Save:
-        Toast(_bridge.QuickSave() ? "Игра сохранена." : "Сохранение недоступно в этой сцене.");
+        _bridge.QuickSave();
+        Toast("Быстрое сохранение создано в памяти.");
         break;
       case PauseAction.ConfirmMenu:
         _autosave.Flush();
-        Close();
         _bridge.QuitToMenu();
         break;
       case PauseAction.ConfirmQuit:
@@ -315,7 +319,6 @@ public partial class PauseMenu : CanvasLayer
     }
 
     _open = true;
-    GetTree().Paused = true;
     Visible = true;
     _s.CopyFrom(_store.Load());
     _themeKey = "";
@@ -343,39 +346,21 @@ public partial class PauseMenu : CanvasLayer
     _open = false;
     _autosave.Flush();
     MenuSettingsApplier.SetDuck(1f);
-    GetTree().Paused = false;
     Visible = false;
     _sound.Play("menu_back");
   }
 
-  public void Toggle()
-  {
-    if (_open)
-    {
-      Close();
-    }
-    else
-    {
-      Open();
-    }
-  }
-
-
   public override void _Input(InputEvent @event)
   {
     var cancel = @event.IsActionPressed("ui_cancel") || (InputMap.HasAction("pause") && @event.IsActionPressed("pause"));
-    if (!cancel)
+    if (!_open || !cancel)
     {
       return;
     }
 
-    if (!_open)
+    if (_shown == PausePanel.Main)
     {
-      Open();
-    }
-    else if (_shown == PausePanel.Main)
-    {
-      Close();
+      _bridge.Resume();
     }
     else
     {
@@ -390,9 +375,9 @@ public partial class PauseMenu : CanvasLayer
     if (what == NotificationApplicationFocusOut)
     {
       MenuSettingsApplier.SetFocused(false);
-      if (_s is { AutoPauseOnFocusLoss: true } && !_open && GetTree() != null && !GetTree().Paused && Visible == false && GetTree().CurrentScene != null && GetTree().CurrentScene.Name != "MainMenu")
+      if (_s is { AutoPauseOnFocusLoss: true } && !_open)
       {
-        Open();
+        _bridge.Pause();
       }
     }
     else if (what == NotificationApplicationFocusIn)
@@ -438,7 +423,6 @@ public partial class PauseMenu : CanvasLayer
   {
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);
-    GetTree()?.Paused = false;
     _sound?.Dispose();
     base._ExitTree();
   }

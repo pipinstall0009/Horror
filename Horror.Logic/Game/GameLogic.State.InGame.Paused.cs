@@ -11,6 +11,9 @@ public partial class GameLogic
       /// <summary>The game is paused by the player.</summary>
       public partial record Paused : InGame, IGet<Input.OnPauseUserInput>
       {
+        // Death and the quit transition also freeze the world but own different UI.
+        public bool IsPlayerPause => GetType() == typeof(Paused);
+
         public Paused()
         {
           OnAttach(() => Get<IGameRepo>().PauseMode.Changed += OnGamePausedChanged);
@@ -18,10 +21,27 @@ public partial class GameLogic
 
           this.OnEnter(() =>
           {
+            if (IsPlayerPause)
+            {
+              Get<IAppRepo>().ReleaseMouse(nameof(Paused));
+              Get<IGameRepo>().QuicksaveRequested += OnQuicksave;
+            }
+
             Get<IGameRepo>().Pause(true);
             Output(new Output.UpdateVisibility(false));
           });
+
+          this.OnExit(() =>
+          {
+            if (IsPlayerPause)
+            {
+              Get<IGameRepo>().QuicksaveRequested -= OnQuicksave;
+              Get<IAppRepo>().CaptureMouse(nameof(Paused));
+            }
+          });
         }
+
+        private void OnQuicksave() => Output(new Output.Quicksave());
 
         public Transition On(in Input.OnPauseUserInput input) => To<Playing>();
 

@@ -1,7 +1,9 @@
 namespace Horror.Tests;
 
 using Chickensoft.GoDotTest;
+using Chickensoft.LogicBlocks;
 using Godot;
+using Horror.Game.Menu;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Shouldly;
@@ -35,6 +37,76 @@ public class GameLogicTest : TestClass
     _logic.Stop();
     _gameRepo.Dispose();
     _appRepo.Dispose();
+  }
+
+  [Test]
+  public void MenuCommandsFollowTheActiveSession()
+  {
+    var menu = new MenuGameBridge(_gameRepo, _appRepo);
+    var pause = new PauseBridge(_gameRepo, _appRepo);
+    var saves = 0;
+    using var binding = _logic.Bind();
+    binding.Handle((in GameLogic.Output.Quicksave _) => saves++);
+
+    pause.Pause();
+    pause.QuickSave();
+    saves.ShouldBe(0);
+    _logic.Value.ShouldBeOfType<GameLogic.State.Standby>();
+    _appRepo.MouseReleases.Value.ShouldBe(1);
+
+    menu.NewGame();
+    _gameRepo.BroadcastReady();
+    _appRepo.MouseReleases.Value.ShouldBe(0);
+    for (var cycle = 1; cycle <= 100; cycle++)
+    {
+      pause.Pause();
+      pause.Pause();
+      pause.QuickSave();
+      saves.ShouldBe(cycle);
+      _gameRepo.PauseMode.Value.ShouldBe(EPauseMode.PausedByPlayer);
+      _appRepo.MouseReleases.Value.ShouldBe(1);
+      pause.Resume();
+      _appRepo.MouseReleases.Value.ShouldBe(0);
+      _logic.Value.ShouldBeOfType<GameLogic.State.InGame.Playing>();
+    }
+
+    _gameRepo.RequestGameOver();
+    pause.QuickSave();
+    pause.Pause();
+    saves.ShouldBe(100);
+    _logic.Value.ShouldBeOfType<GameLogic.State.InGame.Paused.Over>();
+  }
+
+  [Test]
+  public void PauseLoadPreservesTheExactSlotThroughBlackout()
+  {
+    var bridge = new PauseBridge(_gameRepo, _appRepo);
+    _gameRepo.RequestStart();
+    _gameRepo.BroadcastReady();
+    bridge.Pause();
+    BlackoutCallback? blackout = null;
+    _appRepo.BlackoutRequested += callback => blackout = callback;
+    string? slot = null;
+    using var binding = _logic.Bind();
+    binding.Handle((in GameLogic.Output.LoadGame output) => slot = output.SaveName);
+
+    bridge.Load("Глава 2");
+    _logic.Value.ShouldBeOfType<GameLogic.State.Loading>();
+    blackout.ShouldNotBeNull().Invoke();
+    slot.ShouldBe("Глава 2");
+  }
+
+  [Test]
+  public void EnteringPlayAfterRestoreNeverBroadcastsANewRun()
+  {
+    var starts = 0;
+    _gameRepo.Starting += () => starts++;
+    _gameRepo.Load("saved");
+    _gameRepo.BroadcastReady();
+    _logic.Value.ShouldBeOfType<GameLogic.State.InGame.Playing>();
+    _gameRepo.RequestPause();
+    _gameRepo.Resume();
+    starts.ShouldBe(0);
   }
 
   [Test]

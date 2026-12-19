@@ -9,6 +9,7 @@ using Chickensoft.Collections;
 /// </summary>
 public interface IGameRepo
 {
+  event Action? PauseRequested;
   event Action? Start;
   event Action? Starting;
   event Action? Ready;
@@ -28,6 +29,7 @@ public interface IGameRepo
 
   IAutoProp<EPauseMode> PauseMode { get; }
 
+  void RequestPause();
   void RequestStart();
   void BroadcastStarting();
   void BroadcastReady();
@@ -52,6 +54,7 @@ public class GameRepo : IGameRepo, IDisposable
 {
   private readonly AutoProp<EPauseMode> _pauseMode = new(EPauseMode.NotPaused);
 
+  public event Action? PauseRequested;
   public event Action? Start;
   public event Action? Starting;
   public event Action? Ready;
@@ -71,6 +74,7 @@ public class GameRepo : IGameRepo, IDisposable
 
   public IAutoProp<EPauseMode> PauseMode => _pauseMode;
 
+  public void RequestPause() => PauseRequested?.Invoke();
   public void RequestStart() => Start?.Invoke();
   public void BroadcastStarting() => Starting?.Invoke();
   public void BroadcastReady() => Ready?.Invoke();

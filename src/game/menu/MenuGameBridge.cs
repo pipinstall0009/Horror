@@ -1,28 +1,20 @@
 namespace Horror.Game.Menu;
 
-using Godot;
-using Horror.Framework;
-using Horror.Logic.Menu;
+using Horror.Logic;
+using Horror.Logic.Game;
 
-public sealed class MenuGameBridge
+public sealed class MenuGameBridge(IGameRepo game, IAppRepo app)
 {
-  public string GameScenePath = "res://src/game/level/Level_01.tscn";
-  private readonly Node _owner;
-  public MenuGameBridge(Node owner) { _owner = owner; }
+  public void NewGame() => game.RequestStart();
 
-  public void NewGame() => RequestStart();
-  public void NewGame(NewGameSetup setup) => RequestStart();
-  public void Continue(string? slot) => Load(slot ?? string.Empty);
-  public void Load(string slot)
+  public void Continue(string? slot)
   {
-    var game = Bootstrap.Instance.Services.Get<Horror.Logic.Game.IGameRepo>();
-    game.Load(slot);
+    if (!string.IsNullOrWhiteSpace(slot))
+    {
+      Load(slot);
+    }
   }
 
-  private static void RequestStart()
-  {
-    var game = Bootstrap.Instance.Services.Get<Horror.Logic.Game.IGameRepo>();
-    game.RequestStart();
-  }
-  public void Quit() => _owner.GetTree().Quit();
+  public void Load(string slot) => game.Load(slot);
+  public void Quit() => app.RequestQuit();
 }

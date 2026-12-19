@@ -7,6 +7,8 @@ using Godot;
 using Horror.Framework;
 using Horror.Game.Menu;
 using Horror.Game.Save;
+using Horror.Logic;
+using Horror.Logic.Game;
 using Horror.Logic.Menu;
 using Horror.UI.Menu;
 
@@ -63,8 +65,8 @@ public partial class MainMenu : Control
       _sound.SetActive(false);
     }
     _sound.SoundPlayed += OnSound;
-    _bridge = new MenuGameBridge(this);
-    Input.MouseMode = Input.MouseModeEnum.Visible;
+    var services = Bootstrap.Instance.Services;
+    _bridge = new MenuGameBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
     _repo.SetSlots(_slots.ReadSlots());
     _nav.SetContinueEnabled(_repo.ContinueAvailable);
     _nav.SetItems(MainMenuController.MainItemCount);
@@ -343,7 +345,7 @@ public partial class MainMenu : Control
     S.NewGame.Seed = S.NewGame.ResolveSeed((uint)DateTime.UtcNow.Ticks);
     _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
     _autosave.Flush();
-    _bridge.NewGame(S.NewGame);
+    _bridge.NewGame();
   }
 
   private void RebuildLoadRows()

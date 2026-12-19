@@ -82,6 +82,9 @@ jobs:
         run: |
           godot --headless --import
           godot --headless --run-tests --quit-on-finish
+          set -o pipefail
+          godot --headless --fixed-fps 60 --quit-after 900 -- --autostart --smoke-session | tee session.log
+          grep -Fx "SMOKE PASS" session.log
 
       - name: 🌋 Run Tests in Godot
         run: |

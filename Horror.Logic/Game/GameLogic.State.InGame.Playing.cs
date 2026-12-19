@@ -19,6 +19,7 @@ public partial class GameLogic
           OnAttach(() =>
           {
             var game = Get<IGameRepo>();
+            game.PauseRequested += OnPauseRequested;
             game.QuicksaveRequested += OnQuicksaveRequested;
             game.QuickloadRequested += OnQuickloadRequested;
           });
@@ -26,6 +27,7 @@ public partial class GameLogic
           OnDetach(() =>
           {
             var game = Get<IGameRepo>();
+            game.PauseRequested -= OnPauseRequested;
             game.QuicksaveRequested -= OnQuicksaveRequested;
             game.QuickloadRequested -= OnQuickloadRequested;
           });
@@ -38,6 +40,7 @@ public partial class GameLogic
           });
         }
 
+        private void OnPauseRequested() => Input(new Input.OnPauseUserInput());
         private void OnQuicksaveRequested() => Input(new Input.Quicksave());
         private void OnQuickloadRequested() => Input(new Input.Quickload());
 
