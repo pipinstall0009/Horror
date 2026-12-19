@@ -58,6 +58,8 @@ public partial class Game : Node, IStateInfo
   public override void _EnterTree()
   {
     var services = Bootstrap.Instance.Services;
+    // Clear session flags before World instantiates pickups and doors.
+    _gameRepo.Starting += OnNewRunStarting;
     services.Register<IGameRepo>(_gameRepo);
     services.Register<IPlayerRepo>(_playerRepo);
     services.Register<ISaveSystem>(_saveSystem);
@@ -123,7 +125,6 @@ public partial class Game : Node, IStateInfo
     _logic.Start();
 
     Bootstrap.Instance.Options.Changed += ApplyHudVisibility;
-    _gameRepo.Starting += OnNewRunStarting;
   }
 
   /// <summary>

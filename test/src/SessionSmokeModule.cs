@@ -4,9 +4,11 @@ using System.Linq;
 using Godot;
 using Horror.Framework.Modules;
 using Horror.Game.Menu;
+using Horror.Gameplay.Interaction;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Items;
+using Horror.Logic.Objectives;
 
 public sealed class SessionSmokeModule : GameModule
 {
@@ -60,7 +62,30 @@ public sealed class SessionSmokeModule : GameModule
     if (!_restoring)
     {
       var pause = new PauseBridge(_game, context.Services.Get<IAppRepo>());
-      inventory.Add("keycard");
+      if (tree.GetFirstNodeInGroup("player") is not Node3D player ||
+          tree.Root.FindChild("ServiceDoor", true, false) is not IInteractable door ||
+          tree.Root.FindChild("KeycardPickup", true, false) is not IInteractable card)
+      {
+        Finish(tree, "Level_01 is missing the player, door or card");
+        return;
+      }
+
+      var objectives = context.Services.Get<IObjectiveRepo>();
+      door.Interact(player);
+      if (objectives.HasFlag("door_opened"))
+      {
+        Finish(tree, "Door opened without a keycard");
+        return;
+      }
+
+      card.Interact(player);
+      door.Interact(player);
+      if (!objectives.HasFlag("door_opened"))
+      {
+        Finish(tree, "Keycard failed to open the door");
+        return;
+      }
+
       pause.Pause();
       pause.QuickSave();
       if (!tree.Paused || context.Bootstrap.QuickSaves.Document is null)
@@ -86,7 +111,9 @@ public sealed class SessionSmokeModule : GameModule
     // Exercise a full second of resumed physics after the world is replaced.
     if (++_restoredFrames >= 60)
     {
-      Finish(tree, null);
+      var respawned = tree.Root.FindChild("ServiceDoor", true, false) is not null ||
+        tree.Root.FindChild("KeycardPickup", true, false) is not null;
+      Finish(tree, respawned ? "Collected object respawned" : null);
     }
   }
 

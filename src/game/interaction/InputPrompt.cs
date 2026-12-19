@@ -10,7 +10,9 @@ public static class InputPrompt
 {
   public static string KeyName(string action)
   {
-    foreach (var @event in InputMap.ActionGetEvents(action))
+    var events = InputMap.ActionGetEvents(action);
+    using var storage = (Godot.Collections.Array)events;
+    foreach (var @event in events)
     {
       if (@event is InputEventKey key && key.PhysicalKeycode != Key.None)
       {

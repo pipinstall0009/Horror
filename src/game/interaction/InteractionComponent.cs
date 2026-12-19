@@ -15,8 +15,8 @@ public sealed class InteractionComponent : Component
 {
   private const float RANGE = 3.5f;
 
-  /// <summary>Physics layer 3 (Interactable).</summary>
-  private const uint INTERACTABLE_MASK = 4;
+  /// <summary>World geometry blocks interaction through walls.</summary>
+  private const uint INTERACTABLE_MASK = 1 | 4;
 
   private readonly Player _player;
   private IInteractionRepo _repo = null!;
@@ -70,6 +70,7 @@ public sealed class InteractionComponent : Component
       return;
     }
 
+    _focus = null;
     target.Interact(_player);
     _player.GetViewport()?.SetInputAsHandled();
   }

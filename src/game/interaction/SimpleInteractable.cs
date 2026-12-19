@@ -2,6 +2,8 @@ namespace Horror.Gameplay.Interaction;
 
 using Godot;
 using Horror.Framework;
+using Horror.Logic.Interaction;
+using Horror.Logic.Items;
 using Horror.Logic.Objectives;
 
 /// <summary>
@@ -15,26 +17,40 @@ public partial class SimpleInteractable : StaticBody3D, IInteractable
   [Export] public string Flag { get; set; } = string.Empty;
   [Export] public bool SingleUse { get; set; } = true;
 
-  private bool _used;
+  [Export] public string RequiredItemId { get; set; } = string.Empty;
+  [Export] public string LockedPrompt { get; set; } = "Заперто";
+  [Export] public bool RemoveOnUse { get; set; }
 
-  public string Prompt => InputPrompt.For("interact", PromptText);
+  private InteractionGate _gate = null!;
 
-  public bool CanInteract => !(_used && SingleUse);
+  public override void _Ready()
+  {
+    var services = Bootstrap.Instance.Services;
+    _gate = new InteractionGate(services.Get<IInventoryRepo>(), services.Get<IObjectiveRepo>(),
+      Flag, RequiredItemId, SingleUse);
+    if (RemoveOnUse && _gate.State == InteractionState.Completed)
+    {
+      QueueFree();
+    }
+  }
+
+  public string Prompt => _gate.State == InteractionState.Locked
+    ? LockedPrompt
+    : InputPrompt.For("interact", PromptText);
+
+  public bool CanInteract => _gate.State != InteractionState.Completed;
 
   public void Interact(Node3D interactor)
   {
-    _used = true;
-    Bootstrap.Instance.AudioRepo.PlaySfx("interact", -12f);
-    Bootstrap.Instance.Logger.Log($"Взаимодействие: {PromptText}.");
-
-    if (string.IsNullOrEmpty(Flag))
+    if (!_gate.TryUse())
     {
       return;
     }
 
-    if (Bootstrap.Instance.Services.TryGet<IObjectiveRepo>(out var objectives))
+    Bootstrap.Instance.AudioRepo.PlaySfx("interact", -12f);
+    if (RemoveOnUse)
     {
-      objectives!.SetFlag(Flag);
+      QueueFree();
     }
   }
 }

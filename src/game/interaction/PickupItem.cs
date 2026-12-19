@@ -2,7 +2,9 @@ namespace Horror.Gameplay.Interaction;
 
 using Godot;
 using Horror.Framework;
+using Horror.Logic.Interaction;
 using Horror.Logic.Items;
+using Horror.Logic.Objectives;
 
 /// <summary>
 /// A pickup the player can collect. It only knows its item id and how many to
@@ -14,21 +16,28 @@ public partial class PickupItem : StaticBody3D, IInteractable
   [Export] public int Amount { get; set; } = 1;
   [Export] public string DisplayName { get; set; } = "предмет";
 
+  [Export] public string CollectedFlag { get; set; } = string.Empty;
+
+  private InteractionGate _gate = null!;
+
+  public override void _Ready()
+  {
+    var services = Bootstrap.Instance.Services;
+    _gate = new InteractionGate(services.Get<IInventoryRepo>(), services.Get<IObjectiveRepo>(), CollectedFlag);
+    if (_gate.State == InteractionState.Completed)
+    {
+      QueueFree();
+    }
+  }
+
   public string Prompt => InputPrompt.For("interact", $"взять {DisplayName}");
 
-  public bool CanInteract => true;
+  public bool CanInteract => _gate.State == InteractionState.Available;
 
   public void Interact(Node3D interactor)
   {
-    if (!Bootstrap.Instance.Services.TryGet<IInventoryRepo>(out var inventory))
+    if (!_gate.TryCollect(ItemId, Amount))
     {
-      Bootstrap.Instance.Logger.Warn("Инвентарь недоступен — предмет не подобран.");
-      return;
-    }
-
-    if (!inventory!.Add(ItemId, Amount))
-    {
-      Bootstrap.Instance.Logger.Log("Инвентарь полон.");
       return;
     }
 

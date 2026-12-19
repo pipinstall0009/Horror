@@ -51,7 +51,18 @@ public sealed class InventoryRepo : IInventoryRepo
 
   public int Capacity { get; }
 
-  public int Count(string itemId) => _items.FirstOrDefault(stack => stack.ItemId == itemId).Amount;
+  public int Count(string itemId)
+  {
+    foreach (var stack in _items)
+    {
+      if (stack.ItemId == itemId)
+      {
+        return stack.Amount;
+      }
+    }
+
+    return 0;
+  }
 
   public bool Has(string itemId) => Count(itemId) > 0;
 
@@ -65,6 +76,11 @@ public sealed class InventoryRepo : IInventoryRepo
     var index = _items.FindIndex(stack => stack.ItemId == itemId);
     if (index >= 0)
     {
+      if (amount > int.MaxValue - _items[index].Amount)
+      {
+        return false;
+      }
+
       _items[index] = _items[index] with { Amount = _items[index].Amount + amount };
     }
     else
