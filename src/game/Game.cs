@@ -17,6 +17,7 @@ using Horror.Logic.Objectives;
 using Horror.Logic.Player;
 using Horror.Logic.Save;
 using Horror.Ui;
+using Horror.UI;
 
 /// <summary>
 /// Owns the game repositories and the <see cref="GameLogic"/> state machine, and
@@ -47,6 +48,8 @@ public partial class Game : Node, IStateInfo
 
   private World _world = null!;
   private Hud _hud = null!;
+  private MainMenu _mainMenu = null!;
+  private PauseMenu _pauseMenu = null!;
 
   private double _stuckSeconds;
   private bool _captureThumbnailOnNextFrame;
@@ -81,6 +84,8 @@ public partial class Game : Node, IStateInfo
 
     _world = GetNode<World>("World");
     _hud = GetNode<Hud>("UI/Hud");
+    _mainMenu = GetNode<MainMenu>("UI/MainMenu");
+    _pauseMenu = GetNode<PauseMenu>("UI/PauseMenu");
 
     RegisterSaveChunks();
 
@@ -104,6 +109,7 @@ public partial class Game : Node, IStateInfo
       StateLabel = state.GetType().Name;
       Bootstrap.Instance.Logger.Log($"Состояние игры: {StateLabel}");
       DebugOutput.Log("[DEBUG] Game state changed: " + StateLabel);
+      ApplyMenuVisibility(state is GameLogic.State.Standby);
     });
 
     _logic.Set(new GameLogic.Data());
@@ -202,6 +208,20 @@ public partial class Game : Node, IStateInfo
     _gameRepo.Dispose();
   }
 
+  private void ApplyMenuVisibility(bool visible)
+  {
+    _mainMenu.Visible = visible;
+    _mainMenu.ProcessMode = visible ? ProcessModeEnum.Always : ProcessModeEnum.Disabled;
+    _pauseMenu.Visible = false;
+    if (visible)
+    {
+      _world.UnloadAll();
+      _hudRequestedVisible = false;
+      _hud.Visible = false;
+      GetViewport().GuiReleaseFocus();
+    }
+  }
+
   private void OnHudVisibilityChanged(bool visible)
   {
     _hudRequestedVisible = visible;
@@ -217,6 +237,7 @@ public partial class Game : Node, IStateInfo
       && _state is GameLogic.State.InGame.Playing or GameLogic.State.InGame.Paused)
     {
       _logic.Input(new GameLogic.Input.OnPauseUserInput());
+      _pauseMenu.Toggle();
       GetViewport().SetInputAsHandled();
       return;
     }
@@ -262,14 +283,12 @@ public partial class Game : Node, IStateInfo
     var document = Bootstrap.Instance.Saves.Read(slot);
     if (document is null)
     {
-      // Nothing to load: start a fresh run instead of leaving the player stuck.
-      Bootstrap.Instance.Logger.Warn($"Сохранение '{slot}' не найдено — начинаем новую игру.");
-      StartNewGame();
+      // A bad slot must not silently erase progress by starting a new game.
+      Bootstrap.Instance.Logger.Warn($"Сохранение '{slot}' не найдено или повреждено.");
+      return;
     }
-    else
-    {
-      _saveSystem.Restore(document);
-    }
+
+    _saveSystem.Restore(document);
   }
 
   private void OnQuicksave()

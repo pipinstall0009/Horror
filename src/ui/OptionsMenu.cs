@@ -26,6 +26,7 @@ public partial class OptionsMenu : Control
   private HSlider _masterSlider = null!;
   private HSlider _musicSlider = null!;
   private HSlider _sfxSlider = null!;
+  private HSlider _ambienceSlider = null!;
 
   // Controls tab
   private HSlider _sensitivitySlider = null!;
@@ -114,6 +115,7 @@ public partial class OptionsMenu : Control
     _masterSlider.SetValueNoSignal(_options.MasterVolume.Value);
     _musicSlider.SetValueNoSignal(_options.MusicVolume.Value);
     _sfxSlider.SetValueNoSignal(_options.SfxVolume.Value);
+    _ambienceSlider.SetValueNoSignal(_options.AmbienceVolume.Value);
 
     _sensitivitySlider.SetValueNoSignal(_options.MouseSensitivity.Value);
     _invertYCheck.SetPressedNoSignal(_options.InvertYAxis.Value);
@@ -189,6 +191,8 @@ public partial class OptionsMenu : Control
       value => _options.SetMusicVolume((float)value));
     _sfxSlider = SliderRow(box, "Громкость эффектов", 0, 1, 0.01, _options.SfxVolume.Value,
       value => _options.SetSfxVolume((float)value));
+    _ambienceSlider = SliderRow(box, "Громкость обстановки", 0, 1, 0.01, _options.AmbienceVolume.Value,
+      value => _options.SetAmbienceVolume((float)value));
 
     return WrapScroll(box, "Аудио");
   }

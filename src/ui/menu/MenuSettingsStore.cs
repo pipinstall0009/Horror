@@ -1,0 +1,151 @@
+using Godot;
+using Horror.Logic.Menu;
+
+namespace Horror.UI.Menu;
+
+public sealed class MenuSettingsStore : IMenuSettingsStore
+{
+  private const string Path = "user://menu_settings.cfg";
+
+  public MenuSettings Load()
+  {
+    var s = new MenuSettings();
+    var cfg = new ConfigFile();
+    if (cfg.Load(Path) != Error.Ok) return s;
+    s.Master = (float)cfg.GetValue("audio", "master", s.Master);
+    s.Ambience = (float)cfg.GetValue("audio", "ambience", s.Ambience);
+    s.Ui = (float)cfg.GetValue("audio", "ui", s.Ui);
+    s.Muted = (bool)cfg.GetValue("audio", "muted", s.Muted);
+    s.NightMode = (bool)cfg.GetValue("audio", "night_mode", s.NightMode);
+    s.PauseDuck = (float)cfg.GetValue("audio", "pause_duck", s.PauseDuck);
+    s.UiSounds = (bool)cfg.GetValue("audio", "ui_sounds", s.UiSounds);
+
+    s.Window = (MenuWindowMode)(int)cfg.GetValue("video", "window", (int)s.Window);
+    s.Vsync = (MenuVSync)(int)cfg.GetValue("video", "vsync", (int)s.Vsync);
+    s.FpsLimit = (int)cfg.GetValue("video", "fps_limit", s.FpsLimit);
+    s.RenderScale = (float)cfg.GetValue("video", "render_scale", s.RenderScale);
+    s.Msaa = (MenuMsaa)(int)cfg.GetValue("video", "msaa", (int)s.Msaa);
+    s.Shadows = (bool)cfg.GetValue("video", "shadows", s.Shadows);
+    s.Glow = (bool)cfg.GetValue("video", "glow", s.Glow);
+    s.VolumetricFog = (bool)cfg.GetValue("video", "volumetric_fog", s.VolumetricFog);
+    s.Anisotropic = (bool)cfg.GetValue("video", "anisotropic", s.Anisotropic);
+
+    s.UiScale = (float)cfg.GetValue("ui", "scale", s.UiScale);
+    s.BigFont = (bool)cfg.GetValue("ui", "big_font", s.BigFont);
+    s.HighContrast = (bool)cfg.GetValue("ui", "high_contrast", s.HighContrast);
+    s.PanelOpacity = (float)cfg.GetValue("ui", "panel_opacity", s.PanelOpacity);
+    s.UiSpeed = (float)cfg.GetValue("ui", "speed", s.UiSpeed);
+    s.ReducedMotion = (bool)cfg.GetValue("ui", "reduced_motion", s.ReducedMotion);
+    s.SoundCaptions = (bool)cfg.GetValue("ui", "sound_captions", s.SoundCaptions);
+    s.ToastSeconds = (float)cfg.GetValue("ui", "toast_seconds", s.ToastSeconds);
+    s.ShowFps = (bool)cfg.GetValue("ui", "show_fps", s.ShowFps);
+    s.InvertParallaxY = (bool)cfg.GetValue("ui", "invert_y", s.InvertParallaxY);
+
+    s.Drift = (bool)cfg.GetValue("scene", "drift", s.Drift);
+    s.Quality = (MenuQuality)(int)cfg.GetValue("scene", "quality", (int)s.Quality);
+    s.PlayIntro = (bool)cfg.GetValue("scene", "play_intro", s.PlayIntro);
+    s.IntroSeen = (bool)cfg.GetValue("scene", "intro_seen", s.IntroSeen);
+    s.AutoPauseOnFocusLoss = (bool)cfg.GetValue("scene", "auto_pause", s.AutoPauseOnFocusLoss);
+    s.BackgroundFps = (int)cfg.GetValue("scene", "background_fps", s.BackgroundFps);
+
+    var a = s.Atmosphere;
+    a.Fog = (float)cfg.GetValue("atmosphere", "fog", a.Fog);
+    a.Lamp = (float)cfg.GetValue("atmosphere", "lamp", a.Lamp);
+    a.Flicker = (float)cfg.GetValue("atmosphere", "flicker", a.Flicker);
+    a.Dust = (int)cfg.GetValue("atmosphere", "dust", a.Dust);
+    a.DriftSpeed = (float)cfg.GetValue("atmosphere", "drift_speed", a.DriftSpeed);
+    a.Parallax = (float)cfg.GetValue("atmosphere", "parallax", a.Parallax);
+    a.Grain = (float)cfg.GetValue("atmosphere", "grain", a.Grain);
+    a.Vignette = (float)cfg.GetValue("atmosphere", "vignette", a.Vignette);
+    a.Aberration = (float)cfg.GetValue("atmosphere", "aberration", a.Aberration);
+    a.Exposure = (float)cfg.GetValue("atmosphere", "exposure", a.Exposure);
+    a.Palette = (MenuPalette)(int)cfg.GetValue("atmosphere", "palette", (int)a.Palette);
+
+    var n = s.NewGame;
+    n.Difficulty = (Difficulty)(int)cfg.GetValue("newgame", "difficulty", (int)n.Difficulty);
+    n.Permadeath = (bool)cfg.GetValue("newgame", "permadeath", n.Permadeath);
+    n.LimitedSaves = (bool)cfg.GetValue("newgame", "limited_saves", n.LimitedSaves);
+    if (uint.TryParse((string)cfg.GetValue("newgame", "seed", "0"), out var seed)) n.Seed = seed;
+    s.Clamp();
+    return s;
+  }
+
+  public void Save(MenuSettings s)
+  {
+    s.Clamp();
+    var cfg = new ConfigFile();
+    cfg.Load(Path);
+    cfg.SetValue("audio", "master", s.Master);
+    cfg.SetValue("audio", "ambience", s.Ambience);
+    cfg.SetValue("audio", "ui", s.Ui);
+    cfg.SetValue("audio", "muted", s.Muted);
+    cfg.SetValue("audio", "night_mode", s.NightMode);
+    cfg.SetValue("audio", "pause_duck", s.PauseDuck);
+    cfg.SetValue("audio", "ui_sounds", s.UiSounds);
+
+    cfg.SetValue("video", "window", (int)s.Window);
+    cfg.SetValue("video", "vsync", (int)s.Vsync);
+    cfg.SetValue("video", "fps_limit", s.FpsLimit);
+    cfg.SetValue("video", "render_scale", s.RenderScale);
+    cfg.SetValue("video", "msaa", (int)s.Msaa);
+    cfg.SetValue("video", "shadows", s.Shadows);
+    cfg.SetValue("video", "glow", s.Glow);
+    cfg.SetValue("video", "volumetric_fog", s.VolumetricFog);
+    cfg.SetValue("video", "anisotropic", s.Anisotropic);
+
+    cfg.SetValue("ui", "scale", s.UiScale);
+    cfg.SetValue("ui", "big_font", s.BigFont);
+    cfg.SetValue("ui", "high_contrast", s.HighContrast);
+    cfg.SetValue("ui", "panel_opacity", s.PanelOpacity);
+    cfg.SetValue("ui", "speed", s.UiSpeed);
+    cfg.SetValue("ui", "reduced_motion", s.ReducedMotion);
+    cfg.SetValue("ui", "sound_captions", s.SoundCaptions);
+    cfg.SetValue("ui", "toast_seconds", s.ToastSeconds);
+    cfg.SetValue("ui", "show_fps", s.ShowFps);
+    cfg.SetValue("ui", "invert_y", s.InvertParallaxY);
+
+    cfg.SetValue("scene", "drift", s.Drift);
+    cfg.SetValue("scene", "quality", (int)s.Quality);
+    cfg.SetValue("scene", "play_intro", s.PlayIntro);
+    cfg.SetValue("scene", "intro_seen", s.IntroSeen);
+    cfg.SetValue("scene", "auto_pause", s.AutoPauseOnFocusLoss);
+    cfg.SetValue("scene", "background_fps", s.BackgroundFps);
+
+    var a = s.Atmosphere;
+    cfg.SetValue("atmosphere", "fog", a.Fog);
+    cfg.SetValue("atmosphere", "lamp", a.Lamp);
+    cfg.SetValue("atmosphere", "flicker", a.Flicker);
+    cfg.SetValue("atmosphere", "dust", a.Dust);
+    cfg.SetValue("atmosphere", "drift_speed", a.DriftSpeed);
+    cfg.SetValue("atmosphere", "parallax", a.Parallax);
+    cfg.SetValue("atmosphere", "grain", a.Grain);
+    cfg.SetValue("atmosphere", "vignette", a.Vignette);
+    cfg.SetValue("atmosphere", "aberration", a.Aberration);
+    cfg.SetValue("atmosphere", "exposure", a.Exposure);
+    cfg.SetValue("atmosphere", "palette", (int)a.Palette);
+
+    var n = s.NewGame;
+    cfg.SetValue("newgame", "difficulty", (int)n.Difficulty);
+    cfg.SetValue("newgame", "permadeath", n.Permadeath);
+    cfg.SetValue("newgame", "limited_saves", n.LimitedSaves);
+    cfg.SetValue("newgame", "seed", n.Seed.ToString());
+    cfg.Save(Path);
+  }
+}
+
+public sealed class SettingsAutosave
+{
+  private readonly IMenuSettingsStore _store;
+  private readonly MenuSettings _settings;
+  private double _wait;
+  private bool _dirty;
+  public SettingsAutosave(IMenuSettingsStore store, MenuSettings settings) { _store = store; _settings = settings; }
+  public void MarkDirty() { _dirty = true; _wait = 0.4; }
+  public void Tick(double delta)
+  {
+    if (!_dirty) return;
+    _wait -= delta;
+    if (_wait <= 0) Flush();
+  }
+  public void Flush() { if (!_dirty) return; _dirty = false; _store.Save(_settings); }
+}

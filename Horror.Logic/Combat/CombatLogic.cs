@@ -1,5 +1,6 @@
 namespace Horror.Logic.Combat;
 
+using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 
@@ -42,5 +43,8 @@ public partial class CombatLogic : LogicBlock<CombatLogic.State>, ICombatLogic
 
     /// <summary>Position in the light-attack combo, advanced when a hit lands.</summary>
     public int ComboStep { get; set; }
+
+    /// <summary>Deterministic RNG for jam rolls.</summary>
+    public Random Random { get; set; } = new();
   }
 }

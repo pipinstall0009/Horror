@@ -3,6 +3,8 @@ state "CombatLogic State" as Horror_Logic_Combat_CombatLogic_State {
   state "Idle" as Horror_Logic_Combat_CombatLogic_State_Idle
   state "Firing" as Horror_Logic_Combat_CombatLogic_State_Firing
   state "Reloading" as Horror_Logic_Combat_CombatLogic_State_Reloading
+  state "Jammed" as Horror_Logic_Combat_CombatLogic_State_Jammed
+  state "ClearingJam" as Horror_Logic_Combat_CombatLogic_State_ClearingJam
   state "Blocking" as Horror_Logic_Combat_CombatLogic_State_Blocking
   state "Staggered" as Horror_Logic_Combat_CombatLogic_State_Staggered
   state "Dead" as Horror_Logic_Combat_CombatLogic_State_Dead
@@ -26,15 +28,27 @@ Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLog
 Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Blocking : Block
 Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Idle : Aim
 Horror_Logic_Combat_CombatLogic_State_Blocking --> Horror_Logic_Combat_CombatLogic_State_Idle : Block
+Horror_Logic_Combat_CombatLogic_State_ClearingJam --> Horror_Logic_Combat_CombatLogic_State_ClearingJam : Aim
+Horror_Logic_Combat_CombatLogic_State_ClearingJam --> Horror_Logic_Combat_CombatLogic_State_ClearingJam : Block
+Horror_Logic_Combat_CombatLogic_State_ClearingJam --> Horror_Logic_Combat_CombatLogic_State_ClearingJam : HeavyAttack
+Horror_Logic_Combat_CombatLogic_State_ClearingJam --> Horror_Logic_Combat_CombatLogic_State_ClearingJam : LightAttack
+Horror_Logic_Combat_CombatLogic_State_ClearingJam --> Horror_Logic_Combat_CombatLogic_State_ClearingJam : Reload
+Horror_Logic_Combat_CombatLogic_State_Jammed --> Horror_Logic_Combat_CombatLogic_State_Jammed : Aim
+Horror_Logic_Combat_CombatLogic_State_Jammed --> Horror_Logic_Combat_CombatLogic_State_Jammed : Block
+Horror_Logic_Combat_CombatLogic_State_Jammed --> Horror_Logic_Combat_CombatLogic_State_Jammed : HeavyAttack
+Horror_Logic_Combat_CombatLogic_State_Jammed --> Horror_Logic_Combat_CombatLogic_State_Jammed : LightAttack
+Horror_Logic_Combat_CombatLogic_State_Jammed --> Horror_Logic_Combat_CombatLogic_State_Jammed : Reload
 Horror_Logic_Combat_CombatLogic_State_Meleeing_Recovery --> Horror_Logic_Combat_CombatLogic_State_Meleeing_Recovery : LightAttack
 Horror_Logic_Combat_CombatLogic_State_Reloading --> Horror_Logic_Combat_CombatLogic_State_Reloading : Reload
 
 Horror_Logic_Combat_CombatLogic_State : OnEquipped → WeaponEquipped
 Horror_Logic_Combat_CombatLogic_State : StartMelee() → MeleeStarted, StaminaDenied
-Horror_Logic_Combat_CombatLogic_State : TryFire() → DryFire, Fire
+Horror_Logic_Combat_CombatLogic_State : TryFire() → DryFire, Fire, Jammed
 Horror_Logic_Combat_CombatLogic_State_Blocking : OnEnter → BlockChanged
 Horror_Logic_Combat_CombatLogic_State_Blocking : OnExit → BlockChanged
+Horror_Logic_Combat_CombatLogic_State_ClearingJam : OnTick() → JamCleared
 Horror_Logic_Combat_CombatLogic_State_Dead : OnEnter → Died
+Horror_Logic_Combat_CombatLogic_State_Jammed : OnEnter → Jammed
 Horror_Logic_Combat_CombatLogic_State_Meleeing : Land() → MeleeSwing, StaminaSpent
 Horror_Logic_Combat_CombatLogic_State_Reloading : OnEnter → ReloadStarted
 Horror_Logic_Combat_CombatLogic_State_Reloading : OnTick() → ReloadFinished

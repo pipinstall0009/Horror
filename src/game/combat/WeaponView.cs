@@ -28,14 +28,18 @@ public partial class WeaponView : Node3D
   private const float RECOIL_SECONDS = 0.13f;
   private const float AIM_BLEND_SPEED = 8f;
   private const float FLASH_SECONDS = 0.045f;
+  private const float INSPECT_SECONDS = 1.2f;
+  private const float JAM_CLEAR_SECONDS = 1.0f;
 
   private Node3D _rig = null!;
   private Node3D? _magazine;
   private Vector3 _magazineRest;
   private MeshInstance3D? _muzzleQuad;
   private OmniLight3D? _muzzleLight;
+  private SpotLight3D? _flashlight;
   private string _weaponId = string.Empty;
   private bool _meleeOnly;
+  private bool _flashlightEnabled;
 
   private Vector3 _sway;
   private Vector2 _swayTarget;
@@ -57,6 +61,11 @@ public partial class WeaponView : Node3D
   private float _equipTime;
   private float _equipDuration;
 
+  private float _inspectTime;
+  private float _inspectDuration;
+  private float _jamTime;
+  private float _jamDuration;
+
   /// <summary>World position of the barrel tip, used as the origin of tracers.</summary>
   public Vector3 MuzzlePosition => _muzzleQuad?.GlobalPosition ?? GlobalPosition;
 
@@ -66,6 +75,19 @@ public partial class WeaponView : Node3D
     AddChild(_rig);
 
     BuildWeapon("sidearm", EFireMode.Semi);
+
+    // Weapon-mounted flashlight: always present but disabled until a weapon
+    // with HasFlashlight equips it.
+    _flashlight = new SpotLight3D
+    {
+      Name = "WeaponFlashlight",
+      Position = new Vector3(0f, 0.02f, -0.3f),
+      SpotAngle = 45f,
+      ShadowEnabled = true,
+      Visible = false,
+    };
+    _rig.AddChild(_flashlight);
+
     SetProcess(true);
   }
 
@@ -134,6 +156,48 @@ public partial class WeaponView : Node3D
     _equipTime = _equipDuration;
   }
 
+  /// <summary>Enables/disables the weapon-mounted flashlight for this weapon.</summary>
+  public void SetFlashlightAvailable(bool available)
+  {
+    if (_flashlight is not null)
+    {
+      _flashlight.Visible = available && _flashlightEnabled;
+    }
+  }
+
+  /// <summary>Toggles the weapon-mounted flashlight on/off.</summary>
+  public void ToggleFlashlight()
+  {
+    if (_flashlight is null)
+    {
+      return;
+    }
+
+    _flashlightEnabled = !_flashlightEnabled;
+    _flashlight.Visible = _flashlightEnabled;
+  }
+
+  /// <summary>Plays the inspection animation: weapon comes up, character checks it.</summary>
+  public void PlayInspect(double seconds)
+  {
+    _inspectDuration = Mathf.Max((float)seconds, 0.5f);
+    _inspectTime = _inspectDuration;
+  }
+
+  /// <summary>Plays the weapon-jam visual: bolt stays open, gun rattles.</summary>
+  public void PlayJam()
+  {
+    _jamDuration = 0.4f;
+    _jamTime = _jamDuration;
+  }
+
+  /// <summary>Plays the jam-clear visual: bolt cycles, gun is ready again.</summary>
+  public void PlayJamClear()
+  {
+    _jamDuration = JAM_CLEAR_SECONDS;
+    _jamTime = _jamDuration;
+  }
+
   public override void _Process(double delta)
   {
     var step = (float)delta;
@@ -177,6 +241,8 @@ public partial class WeaponView : Node3D
     ApplyReload(ref position, ref rotation, step);
     ApplySwing(ref position, ref rotation, step);
     ApplyEquip(ref position, ref rotation, step);
+    ApplyInspect(ref position, ref rotation, step);
+    ApplyJam(ref position, ref rotation, step);
 
     _rig.Position = position;
     _rig.RotationDegrees = rotation;
@@ -261,6 +327,50 @@ public partial class WeaponView : Node3D
     rotation += new Vector3(-34f * lift, 0f, 0f);
   }
 
+  /// <summary>Brings the weapon up close for inspection: character looks at it.</summary>
+  private void ApplyInspect(ref Vector3 position, ref Vector3 rotation, float step)
+  {
+    if (_inspectTime <= 0f)
+    {
+      return;
+    }
+
+    _inspectTime = Mathf.Max(_inspectTime - step, 0f);
+    var progress = 1f - (_inspectTime / _inspectDuration);
+    var arc = Mathf.Sin(progress * Mathf.Pi);
+
+    // Weapon comes up and tilts toward the face, then returns.
+    position += new Vector3(0f, -0.1f * arc, 0.08f * arc);
+    rotation += new Vector3(-25f * arc, 5f * arc, 10f * arc);
+  }
+
+  /// <summary>Weapon rattles while jammed, then cycles the bolt to clear it.</summary>
+  private void ApplyJam(ref Vector3 position, ref Vector3 rotation, float step)
+  {
+    if (_jamTime <= 0f)
+    {
+      return;
+    }
+
+    _jamTime = Mathf.Max(_jamTime - step, 0f);
+    var progress = 1f - (_jamTime / _jamDuration);
+
+    if (_jamDuration > 0.6f)
+    {
+      // Clearing: bolt cycles back and forth.
+      var cycle = Mathf.Sin(progress * Mathf.Pi * 2f);
+      position += new Vector3(0.02f * cycle, 0f, 0f);
+      rotation += new Vector3(0f, 0f, 8f * cycle);
+    }
+    else
+    {
+      // Jammed: jittery rattling.
+      var jitter = Mathf.Sin(progress * Mathf.Pi * 8f) * 0.02f;
+      position += new Vector3(jitter, jitter * 0.5f, 0f);
+      rotation += new Vector3(4f * jitter, 0f, 0f);
+    }
+  }
+
   // ------------------------------------------------------------- model building
 
   private void BuildWeapon(string weaponId, EFireMode mode)
@@ -277,6 +387,13 @@ public partial class WeaponView : Node3D
     _magazine = null;
     _muzzleQuad = null;
     _muzzleLight = null;
+
+    // Re-add the flashlight after clearing children.
+    if (_flashlight is not null)
+    {
+      _rig.AddChild(_flashlight);
+      _flashlight.Visible = false;
+    }
 
     switch (weaponId)
     {

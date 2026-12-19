@@ -38,5 +38,11 @@ public partial class CombatLogic
     public readonly record struct Staggered;
 
     public readonly record struct Died;
+
+    /// <summary>Weapon jammed: the action must be cycled before firing again.</summary>
+    public readonly record struct Jammed;
+
+    /// <summary>Jam cleared: weapon is operational again.</summary>
+    public readonly record struct JamCleared;
   }
 }

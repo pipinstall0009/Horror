@@ -42,4 +42,7 @@ MagazineSize = 1
 ReserveAmmo = 0
 Pellets = 1
 EquipSeconds = 0.3
+HasFlashlight = false
+JamChance = 0.0
+InspectSeconds = 0.8
 Melee = SubResource("MeleeDefinition_knife")

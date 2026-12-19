@@ -60,6 +60,15 @@ public partial class WeaponDefinition : Resource
 
   [Export] public double EquipSeconds { get; set; } = 0.45d;
 
+  /// <summary>Weapon has a mounted flashlight.</summary>
+  [Export] public bool HasFlashlight { get; set; } = false;
+
+  /// <summary>Chance (0..1) that a shot jams the weapon.</summary>
+  [Export] public float JamChance { get; set; } = 0f;
+
+  /// <summary>Seconds to clear a jam / inspect the weapon.</summary>
+  [Export] public double InspectSeconds { get; set; } = 1.2d;
+
   /// <summary>Melee profile used while this weapon is equipped.</summary>
   [Export] public MeleeDefinition? Melee { get; set; }
 
@@ -89,6 +98,9 @@ public partial class WeaponDefinition : Resource
     Recoil = Recoil,
     AimFovScale = AimFovScale,
     EquipSeconds = EquipSeconds,
+    HasFlashlight = HasFlashlight,
+    JamChance = JamChance,
+    InspectSeconds = InspectSeconds,
     Melee = Melee?.ToStats() ?? fallbackMelee ?? new MeleeStats(),
   };
 }

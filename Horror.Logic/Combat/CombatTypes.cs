@@ -98,6 +98,15 @@ public sealed class WeaponStats
   /// <summary>Draw time when switching to this weapon.</summary>
   public double EquipSeconds { get; init; } = 0.45d;
 
+  /// <summary>Weapon has a mounted flashlight.</summary>
+  public bool HasFlashlight { get; init; } = false;
+
+  /// <summary>Chance (0..1) that a shot jams the weapon. Horror guns are unreliable.</summary>
+  public float JamChance { get; init; } = 0f;
+
+  /// <summary>Seconds to clear a jam / inspect the weapon.</summary>
+  public double InspectSeconds { get; init; } = 1.2d;
+
   /// <summary>Melee profile used with this weapon equipped (quick melee / bash).</summary>
   public MeleeStats Melee { get; init; } = new();
 

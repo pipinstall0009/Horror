@@ -19,6 +19,7 @@ public interface IOptionsRepo : IDisposable
   IAutoProp<float> MasterVolume { get; }
   IAutoProp<float> MusicVolume { get; }
   IAutoProp<float> SfxVolume { get; }
+  IAutoProp<float> AmbienceVolume { get; }
 
   // Gameplay / video options added for the extended settings menu.
   IAutoProp<float> FieldOfView { get; }
@@ -37,6 +38,7 @@ public interface IOptionsRepo : IDisposable
   void SetMasterVolume(float volume);
   void SetMusicVolume(float volume);
   void SetSfxVolume(float volume);
+  void SetAmbienceVolume(float volume);
 
   void SetFieldOfView(float fieldOfView);
   void SetInvertYAxis(bool invert);
@@ -60,6 +62,7 @@ public sealed class OptionsSnapshot
   public float MasterVolume { get; set; } = 1f;
   public float MusicVolume { get; set; } = 0.8f;
   public float SfxVolume { get; set; } = 1f;
+  public float AmbienceVolume { get; set; } = 0.7f;
 
   public float FieldOfView { get; set; } = 75f;
   public bool InvertYAxis { get; set; }
@@ -80,6 +83,7 @@ public class OptionsRepo : IOptionsRepo
   private readonly AutoProp<float> _masterVolume = new(1f);
   private readonly AutoProp<float> _musicVolume = new(0.8f);
   private readonly AutoProp<float> _sfxVolume = new(1f);
+  private readonly AutoProp<float> _ambienceVolume = new(0.7f);
 
   private readonly AutoProp<float> _fieldOfView = new(75f);
   private readonly AutoProp<bool> _invertYAxis = new(false);
@@ -105,6 +109,8 @@ public class OptionsRepo : IOptionsRepo
   public IAutoProp<float> MasterVolume => _masterVolume;
   public IAutoProp<float> MusicVolume => _musicVolume;
   public IAutoProp<float> SfxVolume => _sfxVolume;
+
+  public IAutoProp<float> AmbienceVolume => _ambienceVolume;
 
   public IAutoProp<float> FieldOfView => _fieldOfView;
   public IAutoProp<bool> InvertYAxis => _invertYAxis;
@@ -155,6 +161,12 @@ public class OptionsRepo : IOptionsRepo
   public void SetSfxVolume(float volume)
   {
     _sfxVolume.OnNext(Math.Clamp(volume, 0f, 1f));
+    Changed?.Invoke();
+  }
+
+  public void SetAmbienceVolume(float volume)
+  {
+    _ambienceVolume.OnNext(Math.Clamp(volume, 0f, 1f));
     Changed?.Invoke();
   }
 
@@ -209,6 +221,7 @@ public class OptionsRepo : IOptionsRepo
     _masterVolume.OnNext(Math.Clamp(snapshot.MasterVolume, 0f, 1f));
     _musicVolume.OnNext(Math.Clamp(snapshot.MusicVolume, 0f, 1f));
     _sfxVolume.OnNext(Math.Clamp(snapshot.SfxVolume, 0f, 1f));
+    _ambienceVolume.OnNext(Math.Clamp(snapshot.AmbienceVolume, 0f, 1f));
     _fieldOfView.OnNext(Math.Clamp(snapshot.FieldOfView, 60f, 110f));
     _invertYAxis.OnNext(snapshot.InvertYAxis);
     _headBob.OnNext(snapshot.HeadBob);
@@ -228,6 +241,7 @@ public class OptionsRepo : IOptionsRepo
     MasterVolume = _masterVolume.Value,
     MusicVolume = _musicVolume.Value,
     SfxVolume = _sfxVolume.Value,
+    AmbienceVolume = _ambienceVolume.Value,
     FieldOfView = _fieldOfView.Value,
     InvertYAxis = _invertYAxis.Value,
     HeadBob = _headBob.Value,
@@ -243,6 +257,7 @@ public class OptionsRepo : IOptionsRepo
     {
       _optionsVisible, _fullscreen, _vsync, _showFps,
       _mouseSensitivity, _masterVolume, _musicVolume, _sfxVolume,
+      _ambienceVolume,
       _fieldOfView, _invertYAxis, _headBob, _screenShake,
       _showHud, _difficulty, _spawnEnemies,
     })

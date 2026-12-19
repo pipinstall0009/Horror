@@ -44,7 +44,12 @@ public partial class CombatLogic
           return To<Reloading>();
         }
 
-        return TryFire() ? To<Firing>() : ToSelf();
+        return TryFire() switch
+        {
+          FireResult.Fired => To<Firing>(),
+          FireResult.Jammed => To<Jammed>(),
+          _ => ToSelf()
+        };
       }
 
       public override Transition On(in Input.Reload input) => TryReload();
@@ -105,7 +110,13 @@ public partial class CombatLogic
         {
           _freshPress = false;
 
-          if (!TryFire())
+          var result = TryFire();
+          if (result == FireResult.Jammed)
+          {
+            _shotsLeft = 0;
+            return To<Jammed>();
+          }
+          if (result == FireResult.Dry)
           {
             _shotsLeft = 0;
             return WhenDry();
@@ -123,7 +134,13 @@ public partial class CombatLogic
         }
 
         _freshPress = false;
-        return TryFire() ? ToSelf() : WhenDry();
+        var shotResult = TryFire();
+        return shotResult switch
+        {
+          FireResult.Fired => ToSelf(),
+          FireResult.Jammed => To<Jammed>(),
+          _ => WhenDry()
+        };
       }
 
       public override Transition On(in Input.Reload input) => TryReload();
@@ -169,6 +186,84 @@ public partial class CombatLogic
 
       private double ReloadSeconds()
         => Get<ICombatRepo>().Current?.Stats.ReloadSeconds ?? 1.6d;
+    }
+
+    /// <summary>Weapon is jammed: cycling the action is required to fire again.</summary>
+    public partial record Jammed : State
+    {
+      private double _elapsed;
+
+      public Jammed()
+      {
+        this.OnEnter(() =>
+        {
+          _elapsed = 0d;
+          Output(new Output.Jammed());
+        });
+      }
+
+      protected override Transition OnTick(in Input.Tick input, bool risingTrigger)
+      {
+        return ToSelf();
+      }
+
+      public override Transition On(in Input.ClearJam input)
+      {
+        _elapsed = 0d;
+        return To<ClearingJam>();
+      }
+
+      public override Transition On(in Input.Inspect input) => ToSelf();
+
+      public override Transition On(in Input.Reload input) => ToSelf();
+
+      public override Transition On(in Input.LightAttack input) => ToSelf();
+
+      public override Transition On(in Input.HeavyAttack input) => ToSelf();
+
+      public override Transition On(in Input.Block input) => ToSelf();
+
+      public override Transition On(in Input.Aim input) => ToSelf();
+    }
+
+    /// <summary>Clearing the jam: cycling the action, timer-based.</summary>
+    public partial record ClearingJam : State
+    {
+      private double _elapsed;
+
+      public ClearingJam()
+      {
+        this.OnEnter(() => _elapsed = 0d);
+      }
+
+      protected override Transition OnTick(in Input.Tick input, bool risingTrigger)
+      {
+        var stats = Get<ICombatRepo>().Current?.Stats;
+        var seconds = stats?.InspectSeconds ?? 1.2d;
+
+        _elapsed += input.Delta;
+        if (_elapsed >= seconds)
+        {
+          Output(new Output.JamCleared());
+          return To<Idle>();
+        }
+
+        return ToSelf();
+      }
+
+      public override Transition On(in Input.ClearJam input) => ToSelf();
+
+      public override Transition On(in Input.Inspect input) => ToSelf();
+
+      public override Transition On(in Input.Reload input) => ToSelf();
+
+      public override Transition On(in Input.LightAttack input) => ToSelf();
+
+      public override Transition On(in Input.HeavyAttack input) => ToSelf();
+
+      public override Transition On(in Input.Block input) => ToSelf();
+
+      public override Transition On(in Input.Aim input) => ToSelf();
     }
 
     /// <summary>Guard raised: blocks frontal hits, and a bash is still available.</summary>
@@ -291,6 +386,10 @@ public partial class CombatLogic
       return this is Dead or Staggered or Idle ? ToSelf() : To<Idle>();
     }
 
+    public virtual Transition On(in Input.ClearJam input) => ToSelf();
+
+    public virtual Transition On(in Input.Inspect input) => ToSelf();
+
     public virtual Transition On(in Input.Die input) => this is Dead ? ToSelf() : To<Dead>();
 
     // ------------------------------------------------------------------ helpers
@@ -306,29 +405,40 @@ public partial class CombatLogic
       return rising;
     }
 
+    /// <summary>Result of attempting to fire.</summary>
+    protected enum FireResult { Fired, Dry, Jammed }
+
     /// <summary>Takes one round out of the magazine and announces the shot.</summary>
-    protected bool TryFire()
+    protected FireResult TryFire()
     {
       var repo = Get<ICombatRepo>();
       var slot = repo.Current;
 
       if (slot is null || !slot.Stats.Ranged)
       {
-        return false;
+        return FireResult.Jammed;
       }
 
       if (!slot.Ammo.ConsumeShot())
       {
         Output(new Output.DryFire());
-        return false;
+        return FireResult.Dry;
       }
 
       var stats = slot.Stats;
+
+      // Horror weapons are unreliable: roll for a jam on every shot.
+      if (stats.JamChance > 0f && Get<Data>().Random.NextDouble() < stats.JamChance)
+      {
+        Output(new Output.Jammed());
+        return FireResult.Jammed;
+      }
+
       var spread = Ballistics.SpreadDegrees(stats, repo.Bloom.Value, repo.Aiming.Value);
       repo.SetBloom(Ballistics.AddBloom(stats, repo.Bloom.Value));
 
       Output(new Output.Fire(spread, stats.Pellets, stats.Recoil));
-      return true;
+      return FireResult.Fired;
     }
 
     /// <summary>Reacts to a magazine that ran dry mid-burst.</summary>

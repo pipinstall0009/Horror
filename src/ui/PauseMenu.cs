@@ -1,57 +1,342 @@
-namespace Horror.Ui;
-
-using Chickensoft.LogicBlocks;
+using System;
+using System.Collections.Generic;
 using Godot;
-using Horror.Framework;
-using Horror.Logic;
-using Horror.Logic.Game;
-using Horror.Logic.Menus;
-using Horror.Logic.Options;
+using Horror.Logic.Menu;
+using Horror.UI.Menu;
+using Horror.Game.Save;
+using Horror.Game.Menu;
 
-/// <summary>Pause menu shown while the tree is paused.</summary>
-public partial class PauseMenu : Control
+namespace Horror.UI;
+
+public partial class PauseMenu : CanvasLayer
 {
-  private readonly PauseMenuLogic _logic = new();
+  private readonly PauseController _nav = new();
+  private readonly FileSaveSlotReader _slots = new();
+  private readonly MenuSettingsStore _store = new();
+  private MenuSettings _s = null!;
+  private SettingsAutosave _autosave = null!;
+  private MenuSoundBank _sound = null!;
+  private PauseBridge _bridge = null!;
+  private MenuStage _stage = null!;
+  private SettingsPanel _settings = null!;
+  private ShaderMaterial _post = null!;
+  private VBoxContainer _list = null!;
+  private readonly List<Button> _buttons = new();
+  private PanelContainer _loadPanel = null!, _confirm = null!, _toast = null!;
+  private VBoxContainer _loadRows = null!;
+  private Label _confirmText = null!, _toastText = null!, _caption = null!;
+  private Button _yes = null!, _no = null!, _mute = null!;
+  private readonly List<Control> _focusables = new();
+  private PausePanel _shown = PausePanel.Main;
+  private bool _open;
+  private double _t, _toastTimer, _captionTimer;
+  private int _frame;
+  private string _themeKey = "";
 
-  private PauseMenuLogic.IBinding _binding = null!;
+  private float D(float seconds) => seconds / Mathf.Max(0.25f, _s.UiSpeed);
 
   public override void _Ready()
   {
-    SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+    Layer = 50;
     ProcessMode = ProcessModeEnum.Always;
     Visible = false;
-    BuildUi();
+    _s = _store.Load();
+    _autosave = new SettingsAutosave(_store, _s);
+    _sound = new MenuSoundBank(); _sound.Init(false);
+    _sound.SoundPlayed += OnSound;
+    _bridge = new PauseBridge(this);
+    _nav.FocusChanged += OnFocus;
+    _nav.PanelChanged += OnPanel;
+    _nav.ActionRequested += OnAction;
+    _nav.SoundRequested += s => _sound.Play(s);
+    Build();
+    ApplySettings();
+  }
 
-    _binding = _logic.Bind();
-    _binding.Handle((in PauseMenuLogic.Output.UpdateVisibility output) => Visible = output.Visible);
+  private void Build()
+  {
+    var dim = new ColorRect { MouseFilter = Control.MouseFilterEnum.Stop };
+    dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+    _post = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://src/ui/menu/menu_post.gdshader") };
+    dim.Material = _post;
+    AddChild(dim);
 
-    _logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
-    _logic.Set<IAppRepo>(Bootstrap.Instance.Services.Get<IAppRepo>());
-    _logic.Set<IOptionsRepo>(Bootstrap.Instance.Options);
-    _logic.Start();
+    _stage = new MenuStage();
+    AddChild(_stage);
+
+    var title = new Label { Text = "ПАУЗА", Position = new Vector2(64, 40) };
+    title.AddThemeFontSizeOverride("font_size", 64);
+    title.AddThemeColorOverride("font_color", MenuTheme.Warn);
+    _stage.AddChild(title);
+
+    _list = new VBoxContainer { Position = new Vector2(64, 170) };
+    _stage.AddChild(_list);
+    string[] labels = { "Продолжить", "Быстрое сохранение", "Загрузить", "Настройки", "В главное меню", "Выйти из игры" };
+    for (int i = 0; i < labels.Length; i++)
+    {
+      var b = new Button { Text = labels[i], Alignment = HorizontalAlignment.Left, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(320, 42) };
+      int idx = i;
+      b.MouseEntered += () => _nav.SetFocus(idx);
+      b.Pressed += () => { _nav.SetFocus(idx); _nav.Activate(); };
+      _list.AddChild(b);
+      _buttons.Add(b);
+    }
+
+    _loadPanel = Panel("Загрузка", new Vector2(470, 150), new Vector2(410, 330));
+    var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 260), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    _loadRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+    scroll.AddChild(_loadRows);
+    (_loadPanel.GetChild(0) as VBoxContainer)!.AddChild(scroll);
+
+    _settings = new SettingsPanel { Position = new Vector2(430, 150), CustomMinimumSize = new Vector2(786, 350), Visible = false };
+    _stage.AddChild(_settings);
+    _settings.Setup(_s);
+    _settings.Changed += () => _autosave.MarkDirty();
+    _settings.Applied += ApplySettings;
+    _settings.SoundRequested += s => _sound.Play(s);
+
+    _confirm = new PanelContainer { Visible = false, Position = new Vector2(400, 230), CustomMinimumSize = new Vector2(480, 180) };
+    var cv = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+    _confirmText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(430, 60) };
+    var ch = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+    _yes = new Button { Text = "Подтвердить" };
+    _no = new Button { Text = "Отмена" };
+    _yes.Pressed += () => _nav.Activate();
+    _no.Pressed += () => _nav.Back();
+    _yes.MouseEntered += () => _nav.SetFocus(0);
+    _no.MouseEntered += () => _nav.SetFocus(1);
+    ch.AddChild(_yes); ch.AddChild(_no);
+    cv.AddChild(_confirmText); cv.AddChild(ch);
+    _confirm.AddChild(cv);
+    _stage.AddChild(_confirm);
+
+    _toast = new PanelContainer { Visible = false, Position = new Vector2(400, 560), CustomMinimumSize = new Vector2(480, 48) };
+    _toastText = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+    _toast.AddChild(_toastText);
+    _stage.AddChild(_toast);
+
+    _caption = new Label { Position = new Vector2(64, 560), CustomMinimumSize = new Vector2(320, 20), Visible = false };
+    _caption.AddThemeFontSizeOverride("font_size", 13);
+    _caption.AddThemeColorOverride("font_color", MenuTheme.Info);
+    _stage.AddChild(_caption);
+
+    _mute = new Button { FocusMode = Control.FocusModeEnum.None, Position = new Vector2(1096, 24), CustomMinimumSize = new Vector2(120, 38) };
+    _mute.Pressed += ToggleMute;
+    _stage.AddChild(_mute);
+
+    foreach (var p in new[] { _loadPanel }) p.Visible = false;
+  }
+
+  private PanelContainer Panel(string title, Vector2 pos, Vector2 size)
+  {
+    var p = new PanelContainer { Position = pos, CustomMinimumSize = size };
+    var v = new VBoxContainer();
+    var h = new Label { Text = title };
+    h.AddThemeFontSizeOverride("font_size", 26);
+    h.AddThemeColorOverride("font_color", MenuTheme.Warn);
+    v.AddChild(h);
+    p.AddChild(v);
+    _stage.AddChild(p);
+    return p;
+  }
+
+  private void ApplySettings()
+  {
+    _s.Clamp();
+    string key = $"{_s.Atmosphere.Palette}|{_s.UiScale:0.00}|{_s.BigFont}|{_s.HighContrast}|{_s.PanelOpacity:0.00}";
+    if (key != _themeKey)
+    {
+      _themeKey = key;
+      MenuTheme.SetPalette(_s.Atmosphere.Palette, _s.HighContrast);
+      _stage.Theme = MenuTheme.Build(_s.UiScale, _s.BigFont, _s.PanelOpacity);
+    }
+    _sound.UiSoundsEnabled = _s.UiSounds;
+    MenuSettingsApplier.SetDuck(_open ? _s.PauseDuck : 1f);
+    MenuSettingsApplier.Apply(_s, GetViewport());
+    var a = _s.Atmosphere;
+    _post.SetShaderParameter("grain", a.Grain);
+    _post.SetShaderParameter("vignette", a.Vignette);
+    _post.SetShaderParameter("ca", a.Aberration);
+    _post.SetShaderParameter("exposure", a.Exposure);
+    _post.SetShaderParameter("dim", 0.55);
+    _post.SetShaderParameter("motion", _s.ReducedMotion ? 0.0 : 1.0);
+    var tint = Colors.White.Lerp(MenuTheme.Dominant, 0.15f);
+    _post.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+    if (!_s.SoundCaptions) _caption.Visible = false;
+    UpdateMute();
+  }
+
+  private void OnSound(string name)
+  {
+    if (!_s.SoundCaptions) return;
+    _caption.Text = name switch
+    {
+      "menu_hover" => "♪ щелчок",
+      "menu_select" => "♪ выбор",
+      "menu_back" => "♪ назад",
+      "menu_open" => "♪ открытие",
+      "menu_error" => "♪ ошибка",
+      _ => "♪ " + name
+    };
+    _caption.Visible = true;
+    _captionTimer = 1.2;
+  }
+
+  private void RebuildLoad()
+  {
+    foreach (Node c in _loadRows.GetChildren()) c.QueueFree();
+    var slots = _slots.ReadSlots();
+    if (slots.Count == 0) { _loadRows.AddChild(new Label { Text = "Сохранений пока нет." }); return; }
+    foreach (var s in slots)
+    {
+      var b = new Button { Text = $"{s.SlotId} · {s.LevelId} · {DateTimeOffset.FromUnixTimeSeconds(s.SavedAtUnix):dd.MM HH:mm}", Alignment = HorizontalAlignment.Left, Disabled = !s.IsValid };
+      string id = s.SlotId;
+      b.Pressed += () => { _sound.Play("menu_select"); _autosave.Flush(); Close(); _bridge.Load(id); };
+      _loadRows.AddChild(b);
+    }
+  }
+
+  private void OnFocus(int i)
+  {
+    _focusables.Clear();
+    if (_shown == PausePanel.Main) _focusables.AddRange(_buttons);
+    else if (_shown is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit) { _focusables.Add(_yes); _focusables.Add(_no); }
+    for (int k = 0; k < _focusables.Count; k++)
+    {
+      var b = _focusables[k];
+      b.PivotOffset = b.Size / 2f;
+      bool on = k == i;
+      b.AddThemeColorOverride("font_color", on ? MenuTheme.Accent : MenuTheme.Text);
+      var tw = CreateTween();
+      tw.SetPauseMode(Tween.TweenPauseMode.Process);
+      tw.TweenProperty(b, "scale", on ? Vector2.One * 1.02f : Vector2.One, D(0.12f));
+    }
+  }
+
+  private void OnPanel(PausePanel p)
+  {
+    _shown = p;
+    _loadPanel.Visible = p == PausePanel.Load;
+    _settings.Visible = p == PausePanel.Settings;
+    bool confirm = p is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit;
+    _confirm.Visible = confirm;
+    if (p == PausePanel.ConfirmMenu) _confirmText.Text = "Выйти в главное меню? Несохранённый прогресс будет потерян.";
+    if (p == PausePanel.ConfirmQuit) _confirmText.Text = "Выйти из игры?";
+    _list.Visible = p == PausePanel.Main;
+    if (p == PausePanel.Load) RebuildLoad();
+    if (p == PausePanel.Settings) _settings.Refresh();
+  }
+
+  private void OnAction(PauseAction a)
+  {
+    switch (a)
+    {
+      case PauseAction.Resume: Close(); break;
+      case PauseAction.Save: Toast(_bridge.QuickSave() ? "Игра сохранена." : "Сохранение недоступно в этой сцене."); break;
+      case PauseAction.ConfirmMenu: _autosave.Flush(); Close(); _bridge.QuitToMenu(); break;
+      case PauseAction.ConfirmQuit: _autosave.Flush(); _bridge.QuitGame(); break;
+      case PauseAction.Back: _nav.Back(); break;
+    }
+  }
+
+  private void Toast(string msg)
+  {
+    _toastText.Text = msg;
+    _toast.Visible = true;
+    _toastTimer = _s.ToastSeconds;
+  }
+
+  private void ToggleMute()
+  {
+    _s.Muted = !_s.Muted;
+    ApplySettings();
+    _settings.Refresh();
+    _autosave.MarkDirty();
+  }
+
+  private void UpdateMute() { if (_mute != null) _mute.Text = _s.Muted ? "Звук: выкл" : "Звук: вкл"; }
+
+  public void Open()
+  {
+    if (_open) return;
+    _open = true;
+    GetTree().Paused = true;
+    Visible = true;
+    _s.CopyFrom(_store.Load());
+    _themeKey = "";
+    ApplySettings();
+    _settings.Refresh();
+    _nav.Reset();
+    _sound.Play("menu_open");
+    _stage.Modulate = new Color(1, 1, 1, 0);
+    _list.Position = new Vector2(40, 170);
+    var tw = CreateTween();
+    tw.SetPauseMode(Tween.TweenPauseMode.Process);
+    tw.SetParallel(true);
+    tw.TweenProperty(_stage, "modulate", Colors.White, D(0.22f));
+    tw.TweenProperty(_list, "position", new Vector2(64, 170), D(0.28f)).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+    OnFocus(0);
+  }
+
+  public void Close()
+  {
+    if (!_open) return;
+    _open = false;
+    _autosave.Flush();
+    MenuSettingsApplier.SetDuck(1f);
+    GetTree().Paused = false;
+    Visible = false;
+    _sound.Play("menu_back");
+  }
+
+  public void Toggle() { if (_open) Close(); else Open(); }
+  public void Show() => Open();
+  public void Hide() => Close();
+
+  public override void _Input(InputEvent @event)
+  {
+    bool cancel = @event.IsActionPressed("ui_cancel") || (InputMap.HasAction("pause") && @event.IsActionPressed("pause"));
+    if (!cancel) return;
+    if (!_open) Open();
+    else if (_shown == PausePanel.Main) Close();
+    else _nav.Back();
+    GetViewport().SetInputAsHandled();
+  }
+
+  public override void _Notification(int what)
+  {
+    if (what == NotificationApplicationFocusOut)
+    {
+      MenuSettingsApplier.SetFocused(false);
+      if (_s is { AutoPauseOnFocusLoss: true } && !_open && GetTree() != null && !GetTree().Paused && Visible == false && GetTree().CurrentScene != null && GetTree().CurrentScene.Name != "MainMenu") Open();
+    }
+    else if (what == NotificationApplicationFocusIn) MenuSettingsApplier.SetFocused(true);
+  }
+
+  public override void _Process(double delta)
+  {
+    _autosave.Tick(delta);
+    if (!_open) return;
+    _t += delta; _frame++;
+    if (_frame % 2 == 0) _post.SetShaderParameter("time", (float)_t);
+    if (_caption.Visible)
+    {
+      _captionTimer -= delta;
+      if (_captionTimer <= 0) _caption.Visible = false;
+    }
+    if (_toast.Visible)
+    {
+      _toastTimer -= delta;
+      if (_toastTimer <= 0) _toast.Visible = false;
+    }
   }
 
   public override void _ExitTree()
   {
-    _logic.Stop();
-    _binding.Dispose();
-  }
-
-  private void BuildUi()
-  {
-    AddChild(Ui.Background(new Color(0f, 0f, 0f, 0.65f)));
-
-    var panel = Ui.Panel();
-    var box = Ui.VBox(12);
-    panel.AddChild(box);
-
-    box.AddChild(Ui.Label("ПАУЗА", 44, Ui.AccentColor));
-    box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 12) });
-    box.AddChild(Ui.Button("Продолжить", () => _logic.Input(new PauseMenuLogic.Input.OnResumePressed())));
-    box.AddChild(Ui.Button("Настройки", () => _logic.Input(new PauseMenuLogic.Input.OnOptionsPressed())));
-    box.AddChild(Ui.Button("Выйти в меню", () => _logic.Input(new PauseMenuLogic.Input.OnQuitToMenuPressed())));
-    box.AddChild(Ui.Button("Выйти из игры", () => _logic.Input(new PauseMenuLogic.Input.OnQuitToDesktopPressed())));
-
-    AddChild(Ui.Center(panel));
+    _autosave?.Flush();
+    MenuSettingsApplier.SetDuck(1f);
+    if (GetTree() != null) GetTree().Paused = false;
+    _sound?.Dispose();
+    base._ExitTree();
   }
 }

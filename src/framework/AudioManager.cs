@@ -6,9 +6,14 @@ using Godot;
 using Horror.Logic.Audio;
 
 /// <summary>
-/// Owns music and one-shot sound players. Tracks are loaded lazily from
-/// <c>res://assets/audio</c>; a missing asset is reported once and then ignored so
-/// gameplay never crashes because of missing content.
+/// Owns music, one-shot SFX, 3D spatial audio and looping ambience players.
+/// Tracks are loaded lazily from <c>res://assets/audio</c>; a missing asset is
+/// reported once and then ignored so gameplay never crashes because of missing content.
+/// <para>
+/// Every one-shot SFX gets a small random pitch offset so repeated sounds
+/// (shots, steps, hits) do not sound like a machine gun — critical for horror
+/// readability.
+/// </para>
 /// </summary>
 public sealed class AudioManager : IDisposable
 {
@@ -21,16 +26,23 @@ public sealed class AudioManager : IDisposable
   /// </summary>
   private static readonly string[] SoundExtensions = { "wav", "ogg", "mp3" };
 
+  /// <summary>Maximum pitch deviation applied to one-shot SFX (1.0 ± value).</summary>
+  private const float PITCH_VARIATION = 0.04f;
+
   private readonly Node _host;
   private readonly GameLogger _logger;
   private readonly IAudioRepo _audioRepo;
+  private readonly Random _random = new();
   private readonly AudioStreamPlayer _musicPlayer;
   private readonly List<AudioStreamPlayer> _sfxPlayers = new();
+  private readonly List<AudioStreamPlayer3D> _sfx3DPlayers = new();
+  private readonly AudioStreamPlayer _ambiencePlayer;
   private readonly Dictionary<string, AudioStream?> _cache = new();
   private readonly HashSet<string> _missing = new();
 
   private Tween? _musicTween;
   private int _nextSfxPlayer;
+  private int _nextSfx3DPlayer;
 
   public AudioManager(Node host, GameLogger logger, IAudioRepo audioRepo)
   {
@@ -41,6 +53,9 @@ public sealed class AudioManager : IDisposable
     _musicPlayer = new AudioStreamPlayer { Name = "MusicPlayer", Bus = "Music" };
     _host.AddChild(_musicPlayer);
 
+    _ambiencePlayer = new AudioStreamPlayer { Name = "AmbiencePlayer", Bus = "Ambience" };
+    _host.AddChild(_ambiencePlayer);
+
     for (var i = 0; i < 8; i++)
     {
       var player = new AudioStreamPlayer { Name = $"SfxPlayer{i}", Bus = "Sfx" };
@@ -48,16 +63,35 @@ public sealed class AudioManager : IDisposable
       _sfxPlayers.Add(player);
     }
 
+    // 3D проигрыватели для звуков, привязанных к точке в мире (шаги monsters,
+    // удары, окружение). Масштабируются под камеру через MaxDistance.
+    for (var i = 0; i < 8; i++)
+    {
+      var player = new AudioStreamPlayer3D
+      {
+        Name = $"Sfx3DPlayer{i}",
+        Bus = "Sfx",
+        MaxDistance = 25f,
+        AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
+      };
+      _host.AddChild(player);
+      _sfx3DPlayers.Add(player);
+    }
+
     audioRepo.MusicRequested += PlayMusic;
     audioRepo.MusicStopRequested += OnMusicStopRequested;
     audioRepo.SfxRequested += PlaySfx;
+    audioRepo.Sfx3DRequested += PlaySfx3D;
+    audioRepo.AmbienceRequested += PlayAmbience;
+    audioRepo.AmbienceStopRequested += StopAmbience;
   }
 
-  public void ApplyVolumes(float master, float music, float sfx)
+  public void ApplyVolumes(float master, float music, float sfx, float ambience)
   {
     SetBusVolume("Master", master);
     SetBusVolume("Music", music);
     SetBusVolume("Sfx", sfx);
+    SetBusVolume("Ambience", ambience);
   }
 
   public void PlayMusic(string trackName, float fadeSeconds = 1f)
@@ -110,6 +144,7 @@ public sealed class AudioManager : IDisposable
 
   private void OnMusicStopRequested() => StopMusic();
 
+  /// <summary>Одноразовый звук с небольшим случайным pitch.</summary>
   public void PlaySfx(string soundName, float volumeDb = 0f)
   {
     var stream = LoadStream($"{SFX_ROOT}/{soundName}");
@@ -120,9 +155,51 @@ public sealed class AudioManager : IDisposable
 
     var player = _sfxPlayers[_nextSfxPlayer];
     _nextSfxPlayer = (_nextSfxPlayer + 1) % _sfxPlayers.Count;
+
+    // Рандомный pitch чтобы выстрелы/шаги не были клонами друг друга.
+    player.PitchScale = 1f + ((float)_random.NextDouble() * 2f - 1f) * PITCH_VARIATION;
     player.Stream = stream;
     player.VolumeDb = volumeDb;
     player.Play();
+  }
+
+  /// <summary>Звук привязанный к точке в мире (3D-позиция, затухание по дистанции).</summary>
+  public void PlaySfx3D(string soundName, float x, float y, float z, float volumeDb = 0f)
+  {
+    var stream = LoadStream($"{SFX_ROOT}/{soundName}");
+    if (stream is null)
+    {
+      return;
+    }
+
+    var player = _sfx3DPlayers[_nextSfx3DPlayer];
+    _nextSfx3DPlayer = (_nextSfx3DPlayer + 1) % _sfx3DPlayers.Count;
+
+    player.PitchScale = 1f + ((float)_random.NextDouble() * 2f - 1f) * PITCH_VARIATION;
+    player.Stream = stream;
+    player.VolumeDb = volumeDb;
+    player.GlobalPosition = new Vector3(x, y, z);
+    player.Play();
+  }
+
+  /// <summary>Циклический амбиент на шине Ambience (ветер, дрон, скрип пола).</summary>
+  public void PlayAmbience(string trackName, float volumeDb = 0f)
+  {
+    var stream = LoadStream($"{MUSIC_ROOT}/{trackName}");
+    if (stream is null)
+    {
+      return;
+    }
+
+    _ambiencePlayer.Stream = stream;
+    _ambiencePlayer.VolumeDb = volumeDb;
+    _ambiencePlayer.Play();
+  }
+
+  public void StopAmbience()
+  {
+    _ambiencePlayer.Stop();
+    _ambiencePlayer.Stream = null;
   }
 
   /// <summary>
@@ -185,6 +262,9 @@ public sealed class AudioManager : IDisposable
     _audioRepo.MusicRequested -= PlayMusic;
     _audioRepo.MusicStopRequested -= OnMusicStopRequested;
     _audioRepo.SfxRequested -= PlaySfx;
+    _audioRepo.Sfx3DRequested -= PlaySfx3D;
+    _audioRepo.AmbienceRequested -= PlayAmbience;
+    _audioRepo.AmbienceStopRequested -= StopAmbience;
 
     _missing.Clear();
     _cache.Clear();

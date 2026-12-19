@@ -24,7 +24,7 @@ script = ExtResource("3_mainmenu")
 [node name="Hud" type="Control" parent="UI"]
 script = ExtResource("4_hud")
 
-[node name="PauseMenu" type="Control" parent="UI"]
+[node name="PauseMenu" type="CanvasLayer" parent="UI"]
 script = ExtResource("5_pausemenu")
 
 [node name="GameOverMenu" type="Control" parent="UI"]

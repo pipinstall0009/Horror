@@ -48,4 +48,7 @@ LimbsMultiplier = 0.85
 Recoil = 2.6
 AimFovScale = 0.9
 EquipSeconds = 0.6
+HasFlashlight = false
+JamChance = 0.005
+InspectSeconds = 1.5
 Melee = SubResource("MeleeDefinition_butt_stroke")

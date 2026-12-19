@@ -48,4 +48,7 @@ LimbsMultiplier = 0.75
 Recoil = 1.0
 AimFovScale = 0.72
 EquipSeconds = 0.45
+HasFlashlight = true
+JamChance = 0.02
+InspectSeconds = 1.2
 Melee = SubResource("MeleeDefinition_pistol_whip")

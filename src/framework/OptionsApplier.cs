@@ -32,7 +32,8 @@ public sealed class OptionsApplier
     _audio.ApplyVolumes(
       snapshot.MasterVolume,
       snapshot.MusicVolume,
-      snapshot.SfxVolume
+      snapshot.SfxVolume,
+      snapshot.AmbienceVolume
     );
   }
 }

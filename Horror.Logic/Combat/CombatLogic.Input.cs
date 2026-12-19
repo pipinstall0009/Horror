@@ -34,5 +34,11 @@ public partial class CombatLogic
 
     /// <summary>Health reached zero.</summary>
     public readonly record struct Die;
+
+    /// <summary>Cycle the action to clear a weapon jam.</summary>
+    public readonly record struct ClearJam;
+
+    /// <summary>Inspect the equipped weapon (check ammo, look at it).</summary>
+    public readonly record struct Inspect;
   }
 }

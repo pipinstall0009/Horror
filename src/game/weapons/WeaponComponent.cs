@@ -90,7 +90,9 @@ public sealed class WeaponComponent : Component
       .Handle((in CombatLogic.Output.StaminaDenied output) => PlaySfx("no_stamina", -16f))
       .Handle((in CombatLogic.Output.WeaponEquipped output) => OnWeaponEquipped(output))
       .Handle((in CombatLogic.Output.Staggered output) => { })
-      .Handle((in CombatLogic.Output.Died output) => { });
+      .Handle((in CombatLogic.Output.Died output) => { })
+      .Handle((in CombatLogic.Output.Jammed output) => OnJammed(output))
+      .Handle((in CombatLogic.Output.JamCleared output) => OnJamCleared());
 
     _logic.Set(new CombatLogic.Data());
     _logic.Set<ICombatRepo>(_repo);
@@ -185,7 +187,15 @@ public sealed class WeaponComponent : Component
     }
     else if (@event.IsActionPressed("reload"))
     {
-      _logic.Input(new CombatLogic.Input.Reload());
+      // When jammed, reload cycles the action to clear the jam.
+      if (_logic.Value is CombatLogic.State.Jammed)
+      {
+        _logic.Input(new CombatLogic.Input.ClearJam());
+      }
+      else
+      {
+        _logic.Input(new CombatLogic.Input.Reload());
+      }
     }
     else if (@event.IsActionPressed("secondary"))
     {
@@ -210,6 +220,10 @@ public sealed class WeaponComponent : Component
       {
         OnWeaponSwitched();
       }
+    }
+    else if (@event.IsActionPressed("flashlight"))
+    {
+      _view.ToggleFlashlight();
     }
     else
     {
@@ -352,9 +366,22 @@ public sealed class WeaponComponent : Component
     }
 
     _view.SetWeapon(stats.Id, stats.Mode);
+    _view.SetFlashlightAvailable(stats.HasFlashlight);
     _view.PlayEquip(stats.EquipSeconds);
     PlaySfx("weapon_switch", -12f);
     _events.Publish(new GameEvents.WeaponChanged(stats.Id));
+  }
+
+  private void OnJammed(in CombatLogic.Output.Jammed output)
+  {
+    PlaySfx("weapon_jam", -8f);
+    _view.PlayJam();
+  }
+
+  private void OnJamCleared()
+  {
+    PlaySfx("weapon_jam_clear", -8f);
+    _view.PlayJamClear();
   }
 
   private static void PlaySfx(string name, float volumeDb)
