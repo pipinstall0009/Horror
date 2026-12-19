@@ -28,6 +28,7 @@ public sealed class AudioManager : IDisposable
 
   /// <summary>Maximum pitch deviation applied to one-shot SFX (1.0 ± value).</summary>
   private const float PITCH_VARIATION = 0.04f;
+  internal const int VOICES_PER_BUS = 8;
 
   private readonly Node _host;
   private readonly GameLogger _logger;
@@ -40,6 +41,8 @@ public sealed class AudioManager : IDisposable
   private readonly Dictionary<string, AudioStream?> _cache = new();
   private readonly HashSet<string> _missing = new();
 
+  private bool _disposed;
+  private bool _fadingOut;
   private Tween? _musicTween;
   private int _nextSfxPlayer;
   private int _nextSfx3DPlayer;
@@ -56,7 +59,7 @@ public sealed class AudioManager : IDisposable
     _ambiencePlayer = new AudioStreamPlayer { Name = "AmbiencePlayer", Bus = "Ambience" };
     _host.AddChild(_ambiencePlayer);
 
-    for (var i = 0; i < 8; i++)
+    for (var i = 0; i < VOICES_PER_BUS; i++)
     {
       var player = new AudioStreamPlayer { Name = $"SfxPlayer{i}", Bus = "Sfx" };
       _host.AddChild(player);
@@ -65,7 +68,7 @@ public sealed class AudioManager : IDisposable
 
     // 3D проигрыватели для звуков, привязанных к точке в мире (шаги monsters,
     // удары, окружение). Масштабируются под камеру через MaxDistance.
-    for (var i = 0; i < 8; i++)
+    for (var i = 0; i < VOICES_PER_BUS; i++)
     {
       var player = new AudioStreamPlayer3D
       {
@@ -102,12 +105,12 @@ public sealed class AudioManager : IDisposable
       return;
     }
 
-    if (_musicPlayer.Stream == stream && _musicPlayer.Playing)
+    if (!_fadingOut && _musicPlayer.Stream == stream && _musicPlayer.Playing)
     {
       return;
     }
 
-    _musicTween?.Kill();
+    CancelMusicFade();
     _musicPlayer.Stream = stream;
     _musicPlayer.VolumeDb = -40f;
     _musicPlayer.Play();
@@ -129,7 +132,7 @@ public sealed class AudioManager : IDisposable
       return;
     }
 
-    _musicTween?.Kill();
+    CancelMusicFade();
 
     if (fadeSeconds <= 0f)
     {
@@ -139,7 +142,30 @@ public sealed class AudioManager : IDisposable
 
     _musicTween = _host.CreateTween();
     _musicTween.TweenProperty(_musicPlayer, "volume_db", -40f, fadeSeconds);
-    _musicTween.Finished += () => _musicPlayer.Stop();
+    _musicTween.Finished += FinishMusicFade;
+    _fadingOut = true;
+  }
+
+  private void FinishMusicFade()
+  {
+    _musicPlayer.Stop();
+    _fadingOut = false;
+    _musicTween = null;
+  }
+
+  private void CancelMusicFade()
+  {
+    if (_musicTween is not null)
+    {
+      if (_fadingOut)
+      {
+        _musicTween.Finished -= FinishMusicFade;
+        _fadingOut = false;
+      }
+
+      _musicTween.Kill();
+      _musicTween = null;
+    }
   }
 
   private void OnMusicStopRequested() => StopMusic();
@@ -256,8 +282,13 @@ public sealed class AudioManager : IDisposable
 
   public void Dispose()
   {
-    _musicTween?.Kill();
-    _musicTween = null;
+    if (_disposed)
+    {
+      return;
+    }
+
+    _disposed = true;
+    CancelMusicFade();
 
     _audioRepo.MusicRequested -= PlayMusic;
     _audioRepo.MusicStopRequested -= OnMusicStopRequested;
@@ -265,6 +296,22 @@ public sealed class AudioManager : IDisposable
     _audioRepo.Sfx3DRequested -= PlaySfx3D;
     _audioRepo.AmbienceRequested -= PlayAmbience;
     _audioRepo.AmbienceStopRequested -= StopAmbience;
+
+    _musicPlayer.Stop();
+    _musicPlayer.Stream = null;
+    _ambiencePlayer.Stop();
+    _ambiencePlayer.Stream = null;
+    foreach (var voice in _sfxPlayers)
+    {
+      voice.Stop();
+      voice.Stream = null;
+    }
+
+    foreach (var voice in _sfx3DPlayers)
+    {
+      voice.Stop();
+      voice.Stream = null;
+    }
 
     _missing.Clear();
     _cache.Clear();
