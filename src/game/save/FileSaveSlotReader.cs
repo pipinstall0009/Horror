@@ -2,9 +2,10 @@ namespace Horror.Game.Save;
 
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using Godot;
 using Horror.Logic.Menu;
+using Horror.Logic.Save;
+using SaveSlotInfo = Horror.Logic.Menu.SaveSlotInfo;
 
 // Engine adapter over the atomic JSON saves. Defensive metadata parse: works with any chunk shape, degrades to file time.
 public sealed class FileSaveSlotReader : ISaveSlotReader
@@ -35,7 +36,7 @@ public sealed class FileSaveSlotReader : ISaveSlotReader
         }
 
         var id = file[..^5];
-        if (!seen.Add(id))
+        if (!SaveSlotId.IsValid(id) || !seen.Add(id))
         {
           continue;
         }
@@ -46,79 +47,26 @@ public sealed class FileSaveSlotReader : ISaveSlotReader
       d.ListDirEnd();
     }
     list.Sort((a, b) => b.SavedAtUnix.CompareTo(a.SavedAtUnix));
-    LatestSlotId = list.Count > 0 ? list[0].SlotId : null;
+    LatestSlotId = list.Find(slot => slot.IsValid).SlotId;
     return list;
   }
 
   private static SaveSlotInfo ReadOne(string id, string path)
   {
     var time = (long)FileAccess.GetModifiedTime(path);
-    var level = "—";
-    double play = 0;
-    var valid = true;
-    try
-    {
-      using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-      if (f == null)
-      {
-        return new SaveSlotInfo(id, level, play, time, false);
-      }
-
-      using var doc = JsonDocument.Parse(f.GetAsText());
-      var root = doc.RootElement;
-      if (root.TryGetProperty("chunks", out var chunks))
-      {
-        if (chunks.TryGetProperty("world", out var w))
-        {
-          if (w.TryGetProperty("levelId", out var lv))
-          {
-            level = lv.GetString() ?? level;
-          }
-          else if (w.TryGetProperty("level", out var lv2))
-          {
-            level = lv2.GetString() ?? level;
-          }
-        }
-        if (chunks.TryGetProperty("session", out var s))
-        {
-          if (s.TryGetProperty("playtimeSeconds", out var pt))
-          {
-            play = pt.GetDouble();
-          }
-          else if (s.TryGetProperty("playtime", out var pt2))
-          {
-            play = pt2.GetDouble();
-          }
-        }
-      }
-    }
-    catch { valid = false; }
-    return new SaveSlotInfo(id, level, play, time, valid);
+    using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+    var save = file is null ? null : SaveCodec.Decode(file.GetAsText());
+    var level = save?.GetChunk<WorldSaveChunk>("world")?.LevelName ?? "—";
+    var play = save?.GetChunk<SessionSaveChunk>("session")?.PlayedSeconds ?? 0;
+    return new SaveSlotInfo(id, level, play, time, save is not null);
   }
 }
 
 public static class SaveSlotFiles
 {
-  private static bool IsSafeSlotId(string slotId)
-  {
-    if (string.IsNullOrEmpty(slotId) || slotId.Length > 64)
-    {
-      return false;
-    }
-
-    foreach (var character in slotId)
-    {
-      if (!char.IsAsciiLetterOrDigit(character) && character != '_' && character != '-')
-      {
-        return false;
-      }
-    }
-    return true;
-  }
-
   public static string? FindPath(string slotId)
   {
-    if (!IsSafeSlotId(slotId))
+    if (!SaveSlotId.IsValid(slotId))
     {
       return null;
     }
@@ -141,21 +89,48 @@ public static class SaveSlotFiles
       return null;
     }
 
-    var bytes = file.GetBuffer((long)file.GetLength());
+    var size = file.GetLength();
+    if (size > int.MaxValue)
+    {
+      return null;
+    }
+
+    var bytes = file.GetBuffer((long)size);
+    if ((ulong)bytes.Length != size)
+    {
+      return null;
+    }
+
+    file.Close();
     var error = DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
     return error == Error.Ok ? bytes : null;
   }
 
-  public static void Restore(string slotId, byte[] bytes)
+  public static bool Restore(string slotId, byte[] bytes)
   {
-    if (!IsSafeSlotId(slotId))
+    if (!SaveSlotId.IsValid(slotId))
     {
-      return;
+      return false;
     }
 
-    DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://saves"));
-    var path = "user://saves/" + slotId + ".json";
-    using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
-    file?.StoreBuffer(bytes);
+    var destination = ProjectSettings.GlobalizePath("user://saves/" + slotId + ".json");
+    var staging = destination + ".undo.tmp";
+    try
+    {
+      // Undo must preserve the exact bytes, even for an unreadable or newer save.
+      if (System.IO.File.Exists(destination))
+      {
+        return false;
+      }
+
+      System.IO.Directory.CreateDirectory(ProjectSettings.GlobalizePath("user://saves"));
+      System.IO.File.WriteAllBytes(staging, bytes);
+      System.IO.File.Move(staging, destination);
+      return true;
+    }
+    catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+    {
+      return false;
+    }
   }
 }

@@ -1,8 +1,11 @@
 namespace Horror.Tests;
 
+using System;
+using System.Linq;
 using Chickensoft.GoDotTest;
 using Godot;
 using Horror.Framework;
+using Horror.Game.Save;
 using Horror.Logic.Save;
 using Shouldly;
 
@@ -191,6 +194,85 @@ public class SaveManagerTest : TestClass
       {
         _saves.Delete(slot);
       }
+    }
+  }
+  [Test]
+  public void VersionTwoKeepsExtensionChunksAndUpgradesOnWrite()
+  {
+    const string old = """{"Version":2,"Chunks":{"world":{"LevelName":"Chapter"},"mod":{"id":12}}}""";
+    var document = SaveCodec.Decode(old).ShouldNotBeNull();
+    document.Version.ShouldBe(3);
+    var text = SaveCodec.Encode(document);
+    var loaded = SaveCodec.Decode(text).ShouldNotBeNull();
+    loaded.Chunks["mod"].GetProperty("id").GetInt32().ShouldBe(12);
+    SaveCodec.Encode(loaded).ShouldBe(text);
+    SaveCodec.Decode(text.Replace("Chapter", "Changed", StringComparison.Ordinal)).ShouldBeNull();
+  }
+
+  [Test]
+  public void RandomTruncationAndCorruptDocumentsAreRejected()
+  {
+    var document = new SaveDocument();
+    document.SetChunk("player", new PlayerSaveChunk { Health = 77 });
+    var text = SaveCodec.Encode(document);
+    for (var index = 0; index < text.Length; index++)
+    {
+      SaveCodec.Decode(text[..index]).ShouldBeNull();
+    }
+
+    var random = new Random(583);
+    for (var sample = 0; sample < 2000; sample++)
+    {
+      var index = random.Next(text.Length);
+      var corrupted = text[..index] + (char)random.Next(32) + text[(index + 1)..];
+      SaveCodec.Decode(corrupted).ShouldBeNull();
+    }
+
+    SaveCodec.Decode("""{"Version":2,"Chunks":{"weapon":{"Slots":[null]}}}""").ShouldBeNull();
+    SaveCodec.Decode("""{"Version":3,"Chunks":{}}""").ShouldBeNull();
+    SaveCodec.Decode("""{"Version":99,"Chunks":{}}""").ShouldBeNull();
+  }
+
+  [Test]
+  public void UndoPreservesUnknownDataAndCannotOverwriteNewProgress()
+  {
+    const string slot = "unit_test_undo";
+    var bytes = System.Text.Encoding.UTF8.GetBytes("""{"Version":55,"Extra":7}""");
+    try
+    {
+      SaveSlotFiles.Restore(slot, bytes).ShouldBeTrue();
+      SaveSlotFiles.BackupAndDelete(slot).ShouldBe(bytes);
+      _saves.Write(slot, new SaveDocument()).ShouldBeTrue();
+      SaveSlotFiles.Restore(slot, bytes).ShouldBeFalse();
+      _saves.Read(slot).ShouldNotBeNull();
+    }
+    finally
+    {
+      _saves.Delete(slot);
+    }
+  }
+
+  [Test]
+  public void MenuAndRuntimeReadTheSameMetadata()
+  {
+    const string slot = "unit_test_metadata";
+    var document = new SaveDocument();
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "Здание" });
+    document.SetChunk("session", new SessionSaveChunk { PlayedSeconds = 456 });
+    try
+    {
+      _saves.Write(slot, document).ShouldBeTrue();
+      var entry = new FileSaveSlotReader().ReadSlots().Single(item => item.SlotId == slot);
+      entry.LevelId.ShouldBe("Здание");
+      entry.PlaytimeSeconds.ShouldBe(456);
+      entry.IsValid.ShouldBeTrue();
+      _saves.Write("unit_test_meta/data", document).ShouldBeFalse();
+      _saves.Delete("unit_test_meta/data");
+      _saves.Exists(slot).ShouldBeTrue();
+    }
+    finally
+    {
+      _saves.Delete(slot);
     }
   }
 }

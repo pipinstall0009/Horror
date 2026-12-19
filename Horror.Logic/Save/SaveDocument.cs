@@ -12,29 +12,36 @@ using System.Text.Json;
 /// </summary>
 public sealed class SaveDocument
 {
-  public const int CurrentVersion = 2;
+  public const int CurrentVersion = 3;
 
   /// <summary>Monotonic document format version.</summary>
   public int Version { get; set; } = CurrentVersion;
 
   /// <summary>When the save was created (local time), for display and slots.</summary>
-  public DateTime SavedAt { get; set; } = DateTime.Now;
+  public DateTime SavedAt { get; set; } = TimeProvider.System.GetLocalNow().DateTime;
 
   /// <summary>Chunks keyed by system id.</summary>
   public Dictionary<string, System.Text.Json.JsonElement> Chunks { get; set; } = new();
+
+  [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+  public string? Checksum { get; set; }
 
   public T? GetChunk<T>(string id)
   {
     if (Chunks.TryGetValue(id, out var element))
     {
-      return element.Deserialize<T>();
+      return SaveJsonContext.Default.GetTypeInfo(typeof(T)) is { } metadata
+        ? (T?)element.Deserialize(metadata)
+        : element.Deserialize<T>();
     }
 
     return default;
   }
 
   public void SetChunk<T>(string id, T chunk)
-    => Chunks[id] = System.Text.Json.JsonSerializer.SerializeToElement(chunk);
+    => Chunks[id] = SaveJsonContext.Default.GetTypeInfo(typeof(T)) is { } metadata
+      ? JsonSerializer.SerializeToElement(chunk, metadata)
+      : JsonSerializer.SerializeToElement(chunk);
 }
 
 /// <summary>Player state chunk.</summary>
@@ -107,7 +114,7 @@ public sealed class WeaponSaveChunk
 /// <summary>
 /// Migrates documents written by older versions to <see cref="SaveDocument.CurrentVersion"/>.
 /// Version 1 was a flat payload (LevelName, PlayerX, ..., Health, Battery);
-/// it is upgraded here into chunks so the rest of the code only sees v2.
+/// it is upgraded here into chunks before applying current disk integrity rules.
 /// </summary>
 public static class SaveMigrations
 {
@@ -115,6 +122,13 @@ public static class SaveMigrations
   {
     if (document.Version == SaveDocument.CurrentVersion)
     {
+      return document;
+    }
+
+    if (document.Version == 2)
+    {
+      // v3 adds an on-disk checksum. Chunk names and data stay unchanged.
+      document.Version = SaveDocument.CurrentVersion;
       return document;
     }
 
@@ -131,7 +145,7 @@ public static class SaveMigrations
   {
     // The framework layer packs the raw legacy payload under the "legacy" chunk.
     var legacy = document.Chunks.TryGetValue("legacy", out var element)
-      ? element.Deserialize<LegacySaveV1>()
+      ? element.Deserialize(SaveJsonContext.Default.LegacySaveV1)
       : null;
 
     if (legacy is null)
@@ -163,7 +177,7 @@ public static class SaveMigrations
   public sealed class LegacySaveV1
   {
     public int Version { get; set; } = 1;
-    public DateTime SavedAt { get; set; } = DateTime.Now;
+    public DateTime SavedAt { get; set; } = TimeProvider.System.GetLocalNow().DateTime;
     public string LevelName { get; set; } = "Level_01";
     public float PlayerX { get; set; }
     public float PlayerY { get; set; }

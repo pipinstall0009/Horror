@@ -217,7 +217,7 @@ public interface IMainMenuRepo
 public sealed class MainMenuRepo : IMainMenuRepo
 {
   public IReadOnlyList<SaveSlotInfo> Slots { get; private set; } = Array.Empty<SaveSlotInfo>();
-  public bool ContinueAvailable => Slots.Count > 0;
+  public bool ContinueAvailable => Slots.Any(slot => slot.IsValid);
   public MenuSettings Settings { get; } = new();
   public event Action? Changed;
   public void SetSlots(IReadOnlyList<SaveSlotInfo> slots) { Slots = slots; Changed?.Invoke(); }

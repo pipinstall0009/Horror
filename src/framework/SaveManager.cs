@@ -4,8 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Godot;
 using Horror.Logic.Save;
 
@@ -22,18 +20,14 @@ public sealed class SaveManager
   /// <summary>Extension of the staging file a write is assembled in.</summary>
   public const string TempSuffix = ".tmp";
 
-  private static readonly JsonSerializerOptions JsonOptions = new()
-  {
-    WriteIndented = true,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-  };
-
+  private readonly TimeProvider _clock;
   private readonly GameLogger _logger;
   private readonly string _root;
   private readonly string _thumbnailRoot;
 
-  public SaveManager(GameLogger logger)
+  public SaveManager(GameLogger logger, TimeProvider? clock = null)
   {
+    _clock = clock ?? TimeProvider.System;
     _logger = logger;
     _root = ProjectSettings.GlobalizePath("user://saves");
     _thumbnailRoot = Path.Combine(_root, "thumbnails");
@@ -41,16 +35,21 @@ public sealed class SaveManager
     Directory.CreateDirectory(_thumbnailRoot);
   }
 
-  public bool Exists(string slot) => File.Exists(PathFor(slot));
+  public bool Exists(string slot) => SaveSlotId.IsValid(slot) && File.Exists(PathFor(slot));
 
-  public bool HasThumbnail(string slot) => File.Exists(ThumbnailPathFor(slot));
+  public bool HasThumbnail(string slot) => SaveSlotId.IsValid(slot) && File.Exists(ThumbnailPathFor(slot));
 
-  public void Write(string slot, SaveDocument document)
+  public bool Write(string slot, SaveDocument document)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return false;
+    }
+
     try
     {
       Directory.CreateDirectory(_root);
-      document.SavedAt = DateTime.Now;
+      document.SavedAt = _clock.GetLocalNow().DateTime;
 
       var path = PathFor(slot);
       var staging = path + TempSuffix;
@@ -58,19 +57,26 @@ public sealed class SaveManager
       // Build the file beside its final name, then swap it in. A crash, a full disk
       // or a killed process can then never leave a half-written slot standing where
       // a good save used to be.
-      File.WriteAllText(staging, JsonSerializer.Serialize(document, JsonOptions));
+      File.WriteAllText(staging, SaveCodec.Encode(document));
       File.Move(staging, path, overwrite: true);
 
       _logger.Log($"Сохранение '{slot}' записано.");
+      return true;
     }
     catch (Exception exception)
     {
       _logger.Error(exception, $"Не удалось записать сохранение '{slot}'");
+      return false;
     }
   }
 
   public SaveDocument? Read(string slot)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return null;
+    }
+
     var path = PathFor(slot);
     if (!File.Exists(path))
     {
@@ -81,7 +87,7 @@ public sealed class SaveManager
     try
     {
       var json = File.ReadAllText(path);
-      return ReadDocument(json);
+      return SaveCodec.Decode(json);
     }
     catch (Exception exception)
     {
@@ -92,6 +98,11 @@ public sealed class SaveManager
 
   public void Delete(string slot)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return;
+    }
+
     var path = PathFor(slot);
     if (!File.Exists(path))
     {
@@ -114,6 +125,11 @@ public sealed class SaveManager
   /// <summary>Stores a PNG thumbnail next to the save file.</summary>
   public void WriteThumbnail(string slot, Image image)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return;
+    }
+
     try
     {
       Directory.CreateDirectory(_thumbnailRoot);
@@ -128,13 +144,18 @@ public sealed class SaveManager
   /// <summary>Loads a slot thumbnail or returns null when missing.</summary>
   public Texture2D? ReadThumbnail(string slot)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return null;
+    }
+
     var path = ThumbnailPathFor(slot);
     if (!File.Exists(path))
     {
       return null;
     }
 
-    var image = new Image();
+    using var image = new Image();
     if (image.Load(path) != Error.Ok)
     {
       return null;
@@ -145,6 +166,11 @@ public sealed class SaveManager
 
   public void DeleteThumbnail(string slot)
   {
+    if (!SaveSlotId.IsValid(slot))
+    {
+      return;
+    }
+
     try
     {
       var path = ThumbnailPathFor(slot);
@@ -176,7 +202,7 @@ public sealed class SaveManager
         SaveDocument? document = null;
         try
         {
-          document = ReadDocument(File.ReadAllText(file.FullName));
+          document = SaveCodec.Decode(File.ReadAllText(file.FullName));
         }
         catch
         {
@@ -195,78 +221,7 @@ public sealed class SaveManager
       .ToList();
   }
 
-  private SaveDocument? ReadDocument(string json)
-  {
-    var document = JsonSerializer.Deserialize<SaveDocument>(json, JsonOptions);
-    if (document is null)
-    {
-      return null;
-    }
+  private string PathFor(string slot) => Path.Combine(_root, $"{slot}.json");
 
-    if (document.Version == 1)
-    {
-      var upgraded = ReadLegacyV1(json);
-      if (upgraded is null)
-      {
-        // A v1 file we cannot read must not turn into an empty save: that would
-        // look like a successful load and silently discard the player's progress.
-        _logger.Warn("Сохранение версии 1 повреждено — слот не загружен.");
-        return null;
-      }
-
-      document = upgraded;
-    }
-
-    return SaveMigrations.Upgrade(document);
-  }
-
-  /// <summary>
-  /// Parses a legacy flat v1 payload and stores it under the "legacy" chunk so
-  /// <see cref="SaveMigrations"/> can upgrade it into chunks.
-  /// </summary>
-  private static SaveDocument? ReadLegacyV1(string json)
-  {
-    try
-    {
-      using var payload = JsonDocument.Parse(json);
-      var legacy = payload.RootElement.Deserialize<SaveMigrations.LegacySaveV1>(JsonOptions);
-      if (legacy is null)
-      {
-        return null;
-      }
-
-      var document = new SaveDocument { Version = 1, SavedAt = legacy.SavedAt };
-      document.Chunks["legacy"] = JsonSerializer.SerializeToElement(legacy);
-      return document;
-    }
-    catch
-    {
-      return null;
-    }
-  }
-
-  private string PathFor(string slot)
-  {
-    // Slot names come from user input (menus, console), so strip anything that
-    // could escape the save directory.
-    var safe = string.Concat(slot.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
-    if (string.IsNullOrEmpty(safe))
-    {
-      safe = "save";
-    }
-
-    return Path.Combine(_root, $"{safe}.json");
-  }
-
-  private string ThumbnailPathFor(string slot)
-  {
-    var safe = string.Concat(slot.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
-    if (string.IsNullOrEmpty(safe))
-    {
-      safe = "save";
-    }
-
-    return Path.Combine(_thumbnailRoot, $"{safe}.png");
-  }
-
+  private string ThumbnailPathFor(string slot) => Path.Combine(_thumbnailRoot, $"{slot}.png");
 }

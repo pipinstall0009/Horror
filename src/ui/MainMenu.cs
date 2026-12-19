@@ -393,7 +393,12 @@ public partial class MainMenu : Control
       return;
     }
 
-    SaveSlotFiles.Restore(u.id, u.bytes);
+    if (!SaveSlotFiles.Restore(u.id, u.bytes))
+    {
+      ShowToast("Не удалось восстановить слот. Проверьте имя и свободное место.", true);
+      return;
+    }
+
     _undo = null;
     _toast.Visible = false;
     _repo.SetSlots(_slots.ReadSlots());

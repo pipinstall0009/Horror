@@ -272,7 +272,10 @@ public partial class Game : Node, IStateInfo
   private void OnSave(string slot)
   {
     var document = _saveSystem.Capture();
-    Bootstrap.Instance.Saves.Write(slot, document);
+    if (!Bootstrap.Instance.Saves.Write(slot, document))
+    {
+      return;
+    }
 
     // The thumbnail is grabbed on the next idle frame: the viewport texture is
     // safe to read only after rendering has finished.
