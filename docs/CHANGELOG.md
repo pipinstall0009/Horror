@@ -221,3 +221,9 @@ shooting and melee, with the rules in `Horror.Logic` and thin engine shells.
 - Enabled six previously undiscovered GoDotTest fixtures and corrected pause cancellation.
 - Scoped menu voices to their scene. Released temporary physics collections, console subscriptions and application references before engine shutdown.
 - See [audit](aaa/AUDIT.md), [decisions](aaa/ADR.md) and [migration](aaa/MIGRATION.md).
+
+## 2026-12-19 · Session and interaction
+
+- Routed menu operations through session and application contracts. Loading a world no longer clears restored inventory.
+- Released pooled audio streams on teardown and handled interrupted music fade-outs.
+- Added persistent pickup and lock conditions. Level_01 now requires the keycard for the service door. Added an in-engine regression scenario to CI.

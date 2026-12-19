@@ -29,3 +29,11 @@ test/src/ArchitectureTest.cs | тот же | граница публичных �
 ## Автозапуск
 
 Bootstrap читает --autostart один раз, MainMenu пропускает BootIntro на этом пути. Новый assets/audio/sfx/weapon_switch.wav загружается существующим AudioManager. Для новой звуковой реакции достаточно добавить одноимённый файл.
+
+## Команды и взаимодействия
+
+Пути существующих модулей сохранены. MenuGameBridge и PauseBridge принимают IGameRepo и IAppRepo. RequestPause обрабатывает только Playing. Хост Game отражает состояние на UI. Быстрое сохранение в памяти доступно в обычной паузе. Начиная с этой версии только Starting инициирует новую сессию.
+
+Для нового замка создать экземпляр SimpleInteractable, указать RequiredItemId, LockedPrompt и уникальный Flag. Для двери, исчезающей после открытия, задать RemoveOnUse и слой мира вместе со слоем взаимодействия. Для одноразового предмета задать стабильный CollectedFlag. Флаги хранятся в существующем session. В старых файлах без такого флага история подбора неизвестна. InteractionGate в Horror.Logic/Interaction проверяет условие и защищает от повторного входа.
+
+Проверка Debug в CI — godot --headless --fixed-fps 60 --quit-after 900 -- --autostart --smoke-session. Требуются код 0 и отдельная строка SMOKE PASS. Тест работает с объектами Level_01, затрагивает только быстрое сохранение в памяти.

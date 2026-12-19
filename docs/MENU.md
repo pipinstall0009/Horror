@@ -26,7 +26,7 @@ Setup-панель со сложностью (История / Обычный / 
 
 ## Пауза
 
-`PauseMenu` (CanvasLayer, process_mode=Always) ставит дерево на паузу и рисует живой оверлей. Навигация на чистом `PauseController`. Продолжить / Быстрое сохранение / Загрузить / Настройки / В главное меню / Выйти из игры — с confirm и toast. Esc открывает/закрывает, в подпанелях Esc = назад. Твины и звук с PauseMode=Process. `PauseBridge` duck-typed вызывает Save/Load, иначе LoadingOverlay.
+`PauseMenu` (CanvasLayer, process_mode=Always) отображает состояние паузы из GameLogic. Навигация на чистом `PauseController`. Продолжить / Быстрое сохранение / Загрузить / Настройки / В главное меню / Выйти из игры — с confirm и toast. Esc открывает/закрывает, в подпанелях Esc = назад. Твины и звук с PauseMode=Process. `PauseBridge` и `MenuGameBridge` получают IGameRepo и IAppRepo в конструкторе. Быстрое сохранение живёт в памяти сеанса. Ручная загрузка проходит через GameLogic и штатный переход мира.
 
 ## Применение и хранение
 
