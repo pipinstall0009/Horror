@@ -1,8 +1,9 @@
+namespace Horror.UI.Menu;
+
 using Godot;
 using Horror.Logic.Menu;
 
-namespace Horror.UI.Menu;
-
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The scene tree owns these child nodes and their attached resources.")]
 public sealed class MenuDiorama
 {
   private Camera3D _cam = null!;
@@ -54,8 +55,10 @@ public sealed class MenuDiorama
     Box(root, concrete, new Vector3(0.2f, 3.4f, 24), new Vector3(3, 1.6f, -6));
     Box(root, concrete, new Vector3(6, 3.4f, 0.2f), new Vector3(0, 1.6f, -18));
     Box(root, rust, new Vector3(1.4f, 2.4f, 0.1f), new Vector3(0, 1.2f, -17.85f));
-    for (int i = 0; i < 5; i++)
-      Cyl(root, rust, 0.06f, 22, new Vector3(-2.7f + i * 0.14f, 2.9f, -6), new Vector3(90, 0, 0));
+    for (var i = 0; i < 5; i++)
+    {
+      Cyl(root, rust, 0.06f, 22, new Vector3(-2.7f + (i * 0.14f), 2.9f, -6), new Vector3(90, 0, 0));
+    }
 
     _lamp = new OmniLight3D { LightColor = new Color(1f, 0.72f, 0.4f), LightEnergy = 2.2f, OmniRange = 7f, ShadowEnabled = true, Position = new Vector3(0, 2.9f, -6) };
     root.AddChild(_lamp);
@@ -67,18 +70,28 @@ public sealed class MenuDiorama
     _rim = new OmniLight3D { LightColor = MenuTheme.Danger, LightEnergy = 0.5f, OmniRange = 5f, Position = new Vector3(0, 1.2f, -17.5f) };
     root.AddChild(_rim);
 
-    _dust = new GpuParticles3D { Amount = 384, Lifetime = 6f, Randomness = 1f, VisibilityAabb = new Aabb(new Vector3(-3, 0, -18), new Vector3(6, 3.2f, 18)) };
-    _dust.ProcessMaterial = new ParticleProcessMaterial
+    _dust = new GpuParticles3D
     {
-      Direction = new Vector3(0, 1, 0), Spread = 180f, Gravity = Vector3.Zero,
-      InitialVelocityMin = 0.02f, InitialVelocityMax = 0.08f,
-      ScaleMin = 0.005f, ScaleMax = 0.02f,
-      Color = new Color(0.8f, 0.8f, 0.75f, 0.35f),
-      EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
-      EmissionBoxExtents = new Vector3(3, 1.6f, 9)
+      Amount = 384,
+      Lifetime = 6f,
+      Randomness = 1f,
+      VisibilityAabb = new Aabb(new Vector3(-3, 0, -18), new Vector3(6, 3.2f, 18)),
+      ProcessMaterial = new ParticleProcessMaterial
+      {
+        Direction = new Vector3(0, 1, 0),
+        Spread = 180f,
+        Gravity = Vector3.Zero,
+        InitialVelocityMin = 0.02f,
+        InitialVelocityMax = 0.08f,
+        ScaleMin = 0.005f,
+        ScaleMax = 0.02f,
+        Color = new Color(0.8f, 0.8f, 0.75f, 0.35f),
+        EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+        EmissionBoxExtents = new Vector3(3, 1.6f, 9)
+      },
+      DrawPass1 = new SphereMesh { Radius = 0.01f, Height = 0.02f, RadialSegments = 4, Rings = 3 },
+      Position = new Vector3(0, 1.6f, -6)
     };
-    _dust.DrawPass1 = new SphereMesh { Radius = 0.01f, Height = 0.02f, RadialSegments = 4, Rings = 3 };
-    _dust.Position = new Vector3(0, 1.6f, -6);
     root.AddChild(_dust);
 
     _cam = new Camera3D { Fov = 58f, Position = new Vector3(0, 1.5f, 2.5f), RotationDegrees = new Vector3(-2, 0, 0) };
@@ -88,7 +101,11 @@ public sealed class MenuDiorama
 
   public void Apply(MenuSettings s)
   {
-    if (_env == null) return;
+    if (_env == null)
+    {
+      return;
+    }
+
     var a = s.Atmosphere;
     _env.BackgroundColor = MenuTheme.Bg;
     _env.AmbientLightColor = MenuTheme.Dominant;
@@ -97,7 +114,7 @@ public sealed class MenuDiorama
     _env.VolumetricFogAlbedo = MenuTheme.Dominant;
     _env.GlowEnabled = s.Glow;
     _env.AdjustmentBrightness = a.Exposure;
-    _env.GlowIntensity = 0.45f + a.Lamp * 0.12f;
+    _env.GlowIntensity = 0.45f + (a.Lamp * 0.12f);
     _lampBase = a.Lamp;
     _flickerAmount = a.Flicker;
     _driftSpeed = a.DriftSpeed;
@@ -108,9 +125,13 @@ public sealed class MenuDiorama
     _lamp.LightColor = MenuTheme.Warn.Lerp(Colors.White, 0.35f);
     _lamp.ShadowEnabled = s.Shadows;
     _shaft.ShadowEnabled = s.Shadows;
-    float q = s.Quality switch { MenuQuality.Low => 0.35f, MenuQuality.High => 1.35f, _ => 1f };
-    int amount = Mathf.Clamp(Mathf.RoundToInt(a.Dust * q), 8, 1536);
-    if (_dust.Amount != amount) _dust.Amount = amount;
+    var q = s.Quality switch { MenuQuality.Low => 0.35f, MenuQuality.High => 1.35f, MenuQuality.Medium => 1f, _ => 1f };
+    var amount = Mathf.Clamp(Mathf.RoundToInt(a.Dust * q), 8, 1536);
+    if (_dust.Amount != amount)
+    {
+      _dust.Amount = amount;
+    }
+
     _dust.Visible = amount > 8;
   }
 
@@ -119,16 +140,20 @@ public sealed class MenuDiorama
   public void Tick(double delta)
   {
     _t += delta * _driftSpeed;
-    float f = Mathf.Lerp(1f, _flicker.Advance(delta), _flickerAmount);
-    if (_lamp != null) _lamp.LightEnergy = _lampBase * f;
-    if (_bulbMat != null) _bulbMat.EmissionEnergyMultiplier = 1.2f + 2.4f * f;
-    if (_cam == null) return;
-    float drift = Drift && !ReducedMotion ? 1f : 0f;
-    float py = InvertY ? -_parallax.Y : _parallax.Y;
-    float sx = Mathf.Sin((float)_t * 0.13f) * 0.18f * drift;
-    float sy = Mathf.Sin((float)_t * 0.09f) * 0.05f * drift;
-    _cam.Position = new Vector3(sx + _parallax.X * 0.35f * _parallaxScale, 1.5f + sy + py * 0.15f * _parallaxScale, 2.5f);
-    _cam.RotationDegrees = new Vector3(-2 + py * 3f * _parallaxScale, _parallax.X * 5f * _parallaxScale, Mathf.Sin((float)_t * 0.07f) * 0.4f * drift);
+    var f = Mathf.Lerp(1f, _flicker.Advance(delta), _flickerAmount);
+    _lamp?.LightEnergy = _lampBase * f;
+    _bulbMat?.EmissionEnergyMultiplier = 1.2f + (2.4f * f);
+    if (_cam == null)
+    {
+      return;
+    }
+
+    var drift = Drift && !ReducedMotion ? 1f : 0f;
+    var py = InvertY ? -_parallax.Y : _parallax.Y;
+    var sx = Mathf.Sin((float)_t * 0.13f) * 0.18f * drift;
+    var sy = Mathf.Sin((float)_t * 0.09f) * 0.05f * drift;
+    _cam.Position = new Vector3(sx + (_parallax.X * 0.35f * _parallaxScale), 1.5f + sy + (py * 0.15f * _parallaxScale), 2.5f);
+    _cam.RotationDegrees = new Vector3(-2 + (py * 3f * _parallaxScale), _parallax.X * 5f * _parallaxScale, Mathf.Sin((float)_t * 0.07f) * 0.4f * drift);
   }
 
   private static StandardMaterial3D Mat(Color c, float rough) => new() { AlbedoColor = c, Roughness = rough, Metallic = 0f };

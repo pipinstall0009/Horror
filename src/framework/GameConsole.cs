@@ -74,6 +74,14 @@ public partial class GameConsole : CanvasLayer
     RegisterCoreCommands();
   }
 
+  public override void _ExitTree()
+  {
+    _logger?.MessageLogged -= AppendLine;
+    _logger = null;
+
+    _input.TextSubmitted -= OnTextSubmitted;
+  }
+
   public void Initialize(GameLogger logger)
   {
     _logger = logger;

@@ -94,6 +94,13 @@ public partial class Bootstrap : Node
     // Flush before disposing so nothing pending is lost on a hard quit.
     _modules.Get<OptionsModule>().Flush();
     _modules.Dispose();
+    Services.ClearAll();
+    Instance = null!;
+
+    // Drain unreachable interop wrappers while Godot's native API is still alive.
+    // Only the autoload exits here, never a scene change or a gameplay frame.
+    System.GC.Collect();
+    System.GC.WaitForPendingFinalizers();
   }
 
   /// <summary>

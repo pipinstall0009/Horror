@@ -1,5 +1,3 @@
-using System;
-
 namespace Horror.Logic.Menu;
 
 // Pure loading timeline: smoothed progress, minimum display time, tip rotation. Unit-testable, no Godot.
@@ -20,10 +18,17 @@ public sealed class LoadingTimeline
 
   public void Advance(double delta)
   {
-    if (delta <= 0) return;
+    if (delta <= 0)
+    {
+      return;
+    }
+
     _elapsed += delta;
     _shown += (_target - _shown) * (float)Math.Min(1.0, delta * 6.0);
-    if (_target >= 1f && _shown > 0.999f) _shown = 1f;
+    if (_target >= 1f && _shown > 0.999f)
+    {
+      _shown = 1f;
+    }
   }
 
   public int TipIndex(double tipSeconds) => tipSeconds <= 0 ? 0 : (int)(_elapsed / tipSeconds);

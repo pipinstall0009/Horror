@@ -71,7 +71,7 @@ public sealed class HitscanResolver
     for (var i = 0; i < Math.Max(pellets, 1); i++)
     {
       var direction = SpreadDirection(basis, spreadDegrees);
-      var hit = Trace(space, origin, origin + (direction * stats.Range), exclude);
+      using var hit = Trace(space, origin, origin + (direction * stats.Range), exclude);
       if (hit is null)
       {
         continue;
@@ -142,16 +142,20 @@ public sealed class HitscanResolver
 
     var forward = -basis.Z.Normalized();
     var reach = MathF.Max(melee.Range, 0.5f);
-    var parameters = new PhysicsShapeQueryParameters3D
+    var excluded = new Godot.Collections.Array<Rid> { exclude };
+    using var excludedStorage = (Godot.Collections.Array)excluded;
+    using var shape = new SphereShape3D { Radius = reach * 0.5f };
+    using var parameters = new PhysicsShapeQueryParameters3D
     {
-      Shape = new SphereShape3D { Radius = reach * 0.5f },
+      Shape = shape,
       Transform = new Transform3D(Basis.Identity, origin + (forward * (reach * 0.5f))),
       CollisionMask = HitMask,
       CollideWithAreas = true,
-      Exclude = new Godot.Collections.Array<Rid> { exclude },
+      Exclude = excluded,
     };
 
     var hits = space.IntersectShape(parameters, 16);
+    using var hitsStorage = (Godot.Collections.Array)hits;
     if (hits.Count == 0)
     {
       return default;
@@ -164,14 +168,14 @@ public sealed class HitscanResolver
     var point = Vector3.Zero;
     var normal = Vector3.Up;
 
-    foreach (var hit in hits)
+    foreach (var entry in hits)
     {
+      using var hit = entry;
       var collider = hit["collider"].As<GodotObject>() as Node;
       var hitbox = collider as Hitbox;
       var target = hitbox?.ResolveTarget() ?? DamageTargets.Find(collider);
-      var body = target as Node3D;
 
-      if (target is null || body is null || !target.IsAlive)
+      if (target is null || target is not Node3D body || !target.IsAlive)
       {
         if (target is null && collider is Node3D worldNode)
         {
@@ -187,7 +191,7 @@ public sealed class HitscanResolver
       // Where the hitbox actually sits in the body decides both the cone test and
       // which hitbox of the target counts: a swing at chest height is a body hit
       // even when the sweep volume also brushed the head.
-      var contact = hitbox?.WorldCenter ?? body.GlobalPosition + (Vector3.Up * 1.1f);
+      var contact = hitbox?.WorldCenter ?? (body.GlobalPosition + (Vector3.Up * 1.1f));
       var offset = contact - origin;
 
       if (offset.IsZeroApprox())
@@ -286,12 +290,19 @@ public sealed class HitscanResolver
     Vector3 to,
     Rid exclude)
   {
-    var query = PhysicsRayQueryParameters3D.Create(from, to, HitMask);
+    var excluded = new Godot.Collections.Array<Rid> { exclude };
+    using var excludedStorage = (Godot.Collections.Array)excluded;
+    using var query = PhysicsRayQueryParameters3D.Create(from, to, HitMask, excluded);
     query.CollideWithAreas = true;
-    query.Exclude = new Godot.Collections.Array<Rid> { exclude };
 
     var result = space.IntersectRay(query);
-    return result.Count == 0 ? null : result;
+    if (result.Count > 0)
+    {
+      return result;
+    }
+
+    result.Dispose();
+    return null;
   }
 
   /// <summary>Spreads one projectile inside the cone, in the weapon's own basis.</summary>

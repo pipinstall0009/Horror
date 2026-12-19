@@ -150,17 +150,17 @@ public sealed class ObjectiveRepo : IObjectiveRepo
 
     foreach (var id in activeIds)
     {
-      if (_objectives.ContainsKey(id))
+      if (_objectives.TryGetValue(id, out var value))
       {
-        _objectives[id] = _objectives[id] with { State = EObjectiveState.Active };
+        _objectives[id] = value with { State = EObjectiveState.Active };
       }
     }
 
     foreach (var id in completedIds)
     {
-      if (_objectives.ContainsKey(id))
+      if (_objectives.TryGetValue(id, out var value))
       {
-        _objectives[id] = _objectives[id] with { State = EObjectiveState.Completed };
+        _objectives[id] = value with { State = EObjectiveState.Completed };
       }
     }
 

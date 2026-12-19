@@ -3,7 +3,6 @@ namespace Horror.Gameplay;
 using Godot;
 using Horror.Framework;
 using Horror.Logic.Save;
-using Horror.Logic.World;
 
 /// <summary>
 /// Owns the player instance: spawns it into the current level on every world

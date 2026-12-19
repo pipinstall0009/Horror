@@ -1,7 +1,7 @@
+namespace Horror.UI.Menu;
+
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.UI.Menu;
 
 public sealed class MenuSettingsStore : IMenuSettingsStore
 {
@@ -11,7 +11,11 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
   {
     var s = new MenuSettings();
     var cfg = new ConfigFile();
-    if (cfg.Load(Path) != Error.Ok) return s;
+    if (cfg.Load(Path) != Error.Ok)
+    {
+      return s;
+    }
+
     s.Master = (float)cfg.GetValue("audio", "master", s.Master);
     s.Ambience = (float)cfg.GetValue("audio", "ambience", s.Ambience);
     s.Ui = (float)cfg.GetValue("audio", "ui", s.Ui);
@@ -65,53 +69,57 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     n.Difficulty = (Difficulty)(int)cfg.GetValue("newgame", "difficulty", (int)n.Difficulty);
     n.Permadeath = (bool)cfg.GetValue("newgame", "permadeath", n.Permadeath);
     n.LimitedSaves = (bool)cfg.GetValue("newgame", "limited_saves", n.LimitedSaves);
-    if (uint.TryParse((string)cfg.GetValue("newgame", "seed", "0"), out var seed)) n.Seed = seed;
+    if (uint.TryParse((string)cfg.GetValue("newgame", "seed", "0"), out var seed))
+    {
+      n.Seed = seed;
+    }
+
     s.Clamp();
     return s;
   }
 
-  public void Save(MenuSettings s)
+  public void Save(MenuSettings settings)
   {
-    s.Clamp();
+    settings.Clamp();
     var cfg = new ConfigFile();
     cfg.Load(Path);
-    cfg.SetValue("audio", "master", s.Master);
-    cfg.SetValue("audio", "ambience", s.Ambience);
-    cfg.SetValue("audio", "ui", s.Ui);
-    cfg.SetValue("audio", "muted", s.Muted);
-    cfg.SetValue("audio", "night_mode", s.NightMode);
-    cfg.SetValue("audio", "pause_duck", s.PauseDuck);
-    cfg.SetValue("audio", "ui_sounds", s.UiSounds);
+    cfg.SetValue("audio", "master", settings.Master);
+    cfg.SetValue("audio", "ambience", settings.Ambience);
+    cfg.SetValue("audio", "ui", settings.Ui);
+    cfg.SetValue("audio", "muted", settings.Muted);
+    cfg.SetValue("audio", "night_mode", settings.NightMode);
+    cfg.SetValue("audio", "pause_duck", settings.PauseDuck);
+    cfg.SetValue("audio", "ui_sounds", settings.UiSounds);
 
-    cfg.SetValue("video", "window", (int)s.Window);
-    cfg.SetValue("video", "vsync", (int)s.Vsync);
-    cfg.SetValue("video", "fps_limit", s.FpsLimit);
-    cfg.SetValue("video", "render_scale", s.RenderScale);
-    cfg.SetValue("video", "msaa", (int)s.Msaa);
-    cfg.SetValue("video", "shadows", s.Shadows);
-    cfg.SetValue("video", "glow", s.Glow);
-    cfg.SetValue("video", "volumetric_fog", s.VolumetricFog);
-    cfg.SetValue("video", "anisotropic", s.Anisotropic);
+    cfg.SetValue("video", "window", (int)settings.Window);
+    cfg.SetValue("video", "vsync", (int)settings.Vsync);
+    cfg.SetValue("video", "fps_limit", settings.FpsLimit);
+    cfg.SetValue("video", "render_scale", settings.RenderScale);
+    cfg.SetValue("video", "msaa", (int)settings.Msaa);
+    cfg.SetValue("video", "shadows", settings.Shadows);
+    cfg.SetValue("video", "glow", settings.Glow);
+    cfg.SetValue("video", "volumetric_fog", settings.VolumetricFog);
+    cfg.SetValue("video", "anisotropic", settings.Anisotropic);
 
-    cfg.SetValue("ui", "scale", s.UiScale);
-    cfg.SetValue("ui", "big_font", s.BigFont);
-    cfg.SetValue("ui", "high_contrast", s.HighContrast);
-    cfg.SetValue("ui", "panel_opacity", s.PanelOpacity);
-    cfg.SetValue("ui", "speed", s.UiSpeed);
-    cfg.SetValue("ui", "reduced_motion", s.ReducedMotion);
-    cfg.SetValue("ui", "sound_captions", s.SoundCaptions);
-    cfg.SetValue("ui", "toast_seconds", s.ToastSeconds);
-    cfg.SetValue("ui", "show_fps", s.ShowFps);
-    cfg.SetValue("ui", "invert_y", s.InvertParallaxY);
+    cfg.SetValue("ui", "scale", settings.UiScale);
+    cfg.SetValue("ui", "big_font", settings.BigFont);
+    cfg.SetValue("ui", "high_contrast", settings.HighContrast);
+    cfg.SetValue("ui", "panel_opacity", settings.PanelOpacity);
+    cfg.SetValue("ui", "speed", settings.UiSpeed);
+    cfg.SetValue("ui", "reduced_motion", settings.ReducedMotion);
+    cfg.SetValue("ui", "sound_captions", settings.SoundCaptions);
+    cfg.SetValue("ui", "toast_seconds", settings.ToastSeconds);
+    cfg.SetValue("ui", "show_fps", settings.ShowFps);
+    cfg.SetValue("ui", "invert_y", settings.InvertParallaxY);
 
-    cfg.SetValue("scene", "drift", s.Drift);
-    cfg.SetValue("scene", "quality", (int)s.Quality);
-    cfg.SetValue("scene", "play_intro", s.PlayIntro);
-    cfg.SetValue("scene", "intro_seen", s.IntroSeen);
-    cfg.SetValue("scene", "auto_pause", s.AutoPauseOnFocusLoss);
-    cfg.SetValue("scene", "background_fps", s.BackgroundFps);
+    cfg.SetValue("scene", "drift", settings.Drift);
+    cfg.SetValue("scene", "quality", (int)settings.Quality);
+    cfg.SetValue("scene", "play_intro", settings.PlayIntro);
+    cfg.SetValue("scene", "intro_seen", settings.IntroSeen);
+    cfg.SetValue("scene", "auto_pause", settings.AutoPauseOnFocusLoss);
+    cfg.SetValue("scene", "background_fps", settings.BackgroundFps);
 
-    var a = s.Atmosphere;
+    var a = settings.Atmosphere;
     cfg.SetValue("atmosphere", "fog", a.Fog);
     cfg.SetValue("atmosphere", "lamp", a.Lamp);
     cfg.SetValue("atmosphere", "flicker", a.Flicker);
@@ -124,11 +132,11 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     cfg.SetValue("atmosphere", "exposure", a.Exposure);
     cfg.SetValue("atmosphere", "palette", (int)a.Palette);
 
-    var n = s.NewGame;
+    var n = settings.NewGame;
     cfg.SetValue("newgame", "difficulty", (int)n.Difficulty);
     cfg.SetValue("newgame", "permadeath", n.Permadeath);
     cfg.SetValue("newgame", "limited_saves", n.LimitedSaves);
-    cfg.SetValue("newgame", "seed", n.Seed.ToString());
+    cfg.SetValue("newgame", "seed", n.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
     cfg.Save(Path);
   }
 }
@@ -143,9 +151,16 @@ public sealed class SettingsAutosave
   public void MarkDirty() { _dirty = true; _wait = 0.4; }
   public void Tick(double delta)
   {
-    if (!_dirty) return;
+    if (!_dirty)
+    {
+      return;
+    }
+
     _wait -= delta;
-    if (_wait <= 0) Flush();
+    if (_wait <= 0)
+    {
+      Flush();
+    }
   }
-  public void Flush() { if (!_dirty) return; _dirty = false; _store.Save(_settings); }
+  public void Flush() { if (!_dirty) { return; } _dirty = false; _store.Save(_settings); }
 }

@@ -43,4 +43,25 @@ public class ArchitectureTest : TestClass
       type.IsValueType.ShouldBeTrue($"{type.Name} must be a struct, not a class");
     }
   }
+
+  [Test]
+  public void PublicDomainContractsStayInsideLogic()
+  {
+    var assembly = typeof(EventBus).Assembly;
+    foreach (var type in assembly.GetExportedTypes())
+    {
+      // Introspection emits one registry at the assembly root.
+      if (type.FullName == "TypeRegistry")
+      {
+        continue;
+      }
+
+      var name = type.Namespace ?? string.Empty;
+      (name == "Horror.Logic" || name.StartsWith("Horror.Logic.", StringComparison.Ordinal))
+        .ShouldBeTrue($"Unexpected public domain type {type.FullName}");
+    }
+
+    assembly.GetReferencedAssemblies()
+      .Any(reference => reference.Name == "Horror").ShouldBeFalse();
+  }
 }

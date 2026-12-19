@@ -1,6 +1,5 @@
 namespace Horror.Gameplay;
 
-using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Combat;
@@ -65,18 +64,21 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 
     // Resolve children defensively: a broken player must not take the whole run
     // down with an exception inside _Ready.
-    Head = GetNodeOrNull<Node3D>("Head");
-    Camera = Head?.GetNodeOrNull<Camera3D>("Camera");
-    Flashlight = Head?.GetNodeOrNull<SpotLight3D>("Flashlight");
+    var head = GetNodeOrNull<Node3D>("Head");
+    var camera = head?.GetNodeOrNull<Camera3D>("Camera");
+    var flashlight = head?.GetNodeOrNull<SpotLight3D>("Flashlight");
     _capsule = GetNodeOrNull<CollisionShape3D>("Collision")?.Shape as CapsuleShape3D;
 
-    if (Head is null || Camera is null || Flashlight is null)
+    if (head is null || camera is null || flashlight is null)
     {
       Bootstrap.Instance.Logger.Error(
         "Сцена игрока повреждена: нет узла Head/Camera/Flashlight.");
       return;
     }
 
+    Head = head;
+    Camera = camera;
+    Flashlight = flashlight;
     Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
     Yaw = Rotation.Y;
     Repo.OutOfHealth += OnOutOfHealth;
@@ -156,10 +158,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 
   public override void _ExitTree()
   {
-    if (Repo is not null)
-    {
-      Repo.OutOfHealth -= OnOutOfHealth;
-    }
+    Repo?.OutOfHealth -= OnOutOfHealth;
 
     Logic.Stop();
     _binding.Dispose();
@@ -291,10 +290,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     _crouched = crouched;
     var height = crouched ? CrouchHeight : StandHeight;
 
-    if (_capsule is not null)
-    {
-      _capsule.Height = height + 0.1f;
-    }
+    _capsule?.Height = height + 0.1f;
 
     var tween = CreateTween();
     tween.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
@@ -307,10 +303,10 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Flashlight.Visible = on;
   }
 
-  private void OnFootstep()
+  private static void OnFootstep()
     => Bootstrap.Instance.AudioRepo.PlaySfx("footstep", -14f);
 
-  private void OnDamaged()
+  private static void OnDamaged()
     => Bootstrap.Instance.AudioRepo.PlaySfx("hurt", -8f);
 
   private void OnDied()

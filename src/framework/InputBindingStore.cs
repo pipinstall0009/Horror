@@ -156,7 +156,7 @@ public sealed class InputBindingStore
   /// Re-adds the shipped default event for an action by re-reading it from the
   /// engine's built-in default project settings snapshot.
   /// </summary>
-  private void LoadDefaults(string action)
+  private static void LoadDefaults(string action)
   {
     // Defaults are encoded here so a reset does not depend on project.godot
     // being re-imported. Values mirror the [input] section of project.godot.

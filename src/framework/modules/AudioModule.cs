@@ -21,6 +21,7 @@ public sealed class AudioModule : GameModule
 
   public override void Dispose()
   {
+    base.Dispose();
     _audio?.Dispose();
     _audio = null;
   }

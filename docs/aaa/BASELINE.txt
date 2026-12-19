@@ -1,0 +1,101 @@
+On branch refactor/aaa
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   project.godot
+	modified:   src/ui/PauseMenu.cs
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.mcp.json
+	addons/
+	docs/aaa/
+
+no changes added to commit (use "git add" and/or "git commit -a")
+d199028 cline: checkpoint with combat, UI, and save system updates
+3c9633c Hardening pass: event bus, saves, enemy sight, extension points
+7e4a84d Apply the fixes BUG_FIXES_SUMMARY.md only claimed, and stop settings loss
+655327b Combat system: shooting and hand-to-hand
+41c217d Scalable architecture, advanced gameplay systems, docs and tests
+f421067 WFC integration, debug output, and project fixes
+0b9ac5f Docs: add bug fix summary for management system issues
+18d9c13 Name options tabs in Russian instead of ScrollContainer@N
+c24acea Extended options, key rebinding, test enemies and loading safeguards
+d254c53 WFC collision fix + debug output
+704dff5 Integrate chunked saves, in-memory quicksave, level entrypoints and PlayerProvider
+6984656 Fix framework scalability issues: debounced options save, owner-based mouse capture, menu pause, options sync, Russian logs
+7920cc0 Initial commit: Horror first-person game skeleton on Godot 4.8 + C#
+4.8.stable.mono.official.6b1d9928d
+ПАКЕТ SDK ДЛЯ .NET:
+ Version:           10.0.405
+ Commit:            13555f31c6
+ Workload version:  10.0.400-manifests.66f4e42f
+ MSBuild version:   18.9.25+13555f31c
+
+Среда выполнения:
+ OS Name:     Windows
+ OS Version:  10.0.19045
+ OS Platform: Windows
+ RID:         win-x64
+ Base Path:   C:\Program Files\dotnet\sdk\10.0.405\
+
+Установленные рабочие нагрузки .NET:
+Нет установленных рабочих нагрузок для отображения.
+Настроено на использование workload sets при установке новых манифестов.
+Наборы рабочих нагрузок не установлены. Запустите команду "dotnet workload restore", чтобы установить набор рабочей нагрузки.
+
+Host:
+  Version:      10.0.16
+  Architecture: x64
+  Commit:       70751fcf86
+
+.NET SDKs installed:
+  8.0.428 [C:\Program Files\dotnet\sdk]
+  10.0.405 [C:\Program Files\dotnet\sdk]
+
+.NET runtimes installed:
+  Microsoft.AspNetCore.App 8.0.30 [C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App]
+  Microsoft.AspNetCore.App 8.0.34 [C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App]
+  Microsoft.AspNetCore.App 10.0.16 [C:\Program Files\dotnet\shared\Microsoft.AspNetCore.App]
+  Microsoft.NETCore.App 8.0.34 [C:\Program Files\dotnet\shared\Microsoft.NETCore.App]
+  Microsoft.NETCore.App 10.0.16 [C:\Program Files\dotnet\shared\Microsoft.NETCore.App]
+  Microsoft.WindowsDesktop.App 8.0.34 [C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App]
+  Microsoft.WindowsDesktop.App 10.0.16 [C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App]
+
+Other architectures found:
+  None
+
+Environment variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT              [true]
+  DOTNET_ROOT                              [C:\Program Files\dotnet]
+
+global.json file:
+  D:\vs\Horror\global.json
+
+Learn more:
+  https://aka.ms/dotnet/info
+
+Download .NET:
+  https://aka.ms/dotnet/download
+Проект "Horror" содержит следующие ссылки на пакеты
+   [net10.0]:
+   Пакет верхнего уровня                              Запрошено   Разрешено
+   > Chickensoft.GoDotTest                            1.6.1       1.6.1
+   > Chickensoft.Introspection                        2.2.0       2.2.0
+   > Chickensoft.Introspection.Generator              2.2.0       2.2.0
+   > Chickensoft.LogicBlocks                          5.16.0      5.16.0
+   > Chickensoft.LogicBlocks.DiagramGenerator         5.16.0      5.16.0
+   > Godot.SourceGenerators                     (A)   [4.8.0, )   4.8.0
+   > GodotSharp                                 (A)   [4.8.0, )   4.8.0
+   > GodotSharpEditor                           (A)   [4.8.0, )   4.8.0
+   > Shouldly                                         4.3.0       4.3.0
+
+Проект "Horror.Logic" содержит следующие ссылки на пакеты
+   [net10.0]:
+   Пакет верхнего уровня                           Запрошено   Разрешено
+   > Chickensoft.Introspection                     2.2.0       2.2.0
+   > Chickensoft.Introspection.Generator           2.2.0       2.2.0
+   > Chickensoft.LogicBlocks                       5.16.0      5.16.0
+   > Chickensoft.LogicBlocks.DiagramGenerator      5.16.0      5.16.0
+
+(A): Пакет с автоссылкой.

@@ -1,7 +1,6 @@
 namespace Horror.App;
 
 using System.Threading.Tasks;
-using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Logic;

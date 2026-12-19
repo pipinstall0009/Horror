@@ -63,13 +63,14 @@ public partial class DebugPanel : CanvasLayer
   private string BuildReport()
   {
     var builder = new StringBuilder();
-    builder.AppendLine($"FPS: {Engine.GetFramesPerSecond()}");
-    builder.AppendLine($"Узлов: {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}");
-    builder.AppendLine($"Вызовов отрисовки: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}");
+    builder.AppendLine(System.Globalization.CultureInfo.CurrentCulture, $"FPS: {Engine.GetFramesPerSecond()}");
+    builder.AppendLine(System.Globalization.CultureInfo.CurrentCulture, $"Узлов: {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}");
+    builder.AppendLine(System.Globalization.CultureInfo.CurrentCulture, $"Вызовов отрисовки: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}");
     builder.AppendLine("--- состояние ---");
 
-    var nodes = GetTree()
-      .GetNodesInGroup("state")
+    var group = GetTree().GetNodesInGroup("state");
+    using var groupStorage = (Godot.Collections.Array)group;
+    var nodes = group
       .OfType<IStateInfo>()
       .Select(node => (
         Name: (node as Node)?.Name.ToString() ?? "?",
@@ -79,7 +80,7 @@ public partial class DebugPanel : CanvasLayer
 
     foreach (var (name, state) in nodes)
     {
-      builder.AppendLine($"{name}: {state}");
+      builder.AppendLine(System.Globalization.CultureInfo.CurrentCulture, $"{name}: {state}");
     }
 
     return builder.ToString();

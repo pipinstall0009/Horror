@@ -104,7 +104,10 @@ public sealed class EventBus : IEventBus
     private readonly Action _onDispose;
     private bool _disposed;
 
-    public Subscription(Action onDispose) => _onDispose = onDispose;
+    public Subscription(Action onDispose)
+    {
+      _onDispose = onDispose;
+    }
 
     public void Dispose()
     {

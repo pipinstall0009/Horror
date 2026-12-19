@@ -7,6 +7,7 @@ using Horror.Logic.Game;
 using Shouldly;
 
 /// <summary>Verifies the start → play → pause → quit flow of the game logic.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class GameLogicTest : TestClass
 {
   private GameRepo _gameRepo = null!;

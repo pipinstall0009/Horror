@@ -1,9 +1,18 @@
+namespace Horror.Tests;
+
 using Chickensoft.GoDotTest;
 using Horror.Logic.Menu;
 
-public class MainMenuControllerTest
+public sealed class MainMenuControllerTest : TestClass
 {
-  private static void Check(bool cond, string msg) { if (!cond) throw new System.Exception(msg); }
+  public MainMenuControllerTest(Godot.Node scene) : base(scene) { }
+  private static void Check(bool cond, string msg)
+  {
+    if (!cond)
+    {
+      throw new System.InvalidOperationException(msg);
+    }
+  }
 
   [Test]
   public void NavigationWraps()
@@ -45,7 +54,7 @@ public class MainMenuControllerTest
   public void QuitConfirmRoutesActions()
   {
     var c = new MainMenuController();
-    MenuAction got = MenuAction.None;
+    var got = MenuAction.None;
     c.ActionRequested += a => got = a;
     c.SetFocus(5);
     c.Activate();
@@ -60,7 +69,8 @@ public class MainMenuControllerTest
   {
     var c = new MainMenuController();
     c.SetContinueEnabled(false);
-    int count = 0; MenuAction last = MenuAction.None;
+    var count = 0;
+    var last = MenuAction.None;
     c.ActionRequested += a => { count++; last = a; };
     c.SetFocus(1);
     c.Activate();
@@ -74,7 +84,7 @@ public class MainMenuControllerTest
   {
     var c = new MainMenuController();
     c.SetContinueEnabled(true);
-    int count = 0;
+    var count = 0;
     c.ActionRequested += _ => count++;
     c.OpenNewGameConfirm();
     Check(c.Panel == MenuPanel.NewGameConfirm && count == 0, "confirm opens, no action yet");
@@ -88,7 +98,7 @@ public class MainMenuControllerTest
     var c = new MainMenuController();
     c.SetContinueEnabled(true);
     c.SetFocus(0);
-    int notified = -1;
+    var notified = -1;
     c.FocusChanged += i => notified = i;
     c.SetContinueEnabled(false);
     Check(c.Focus == 1 && notified == 1, "focus pushed off disabled continue");
@@ -97,12 +107,13 @@ public class MainMenuControllerTest
   [Test]
   public void FlickerIsDeterministicAndBounded()
   {
-    var a = new FlickerCadence(123); var b = new FlickerCadence(123);
-    for (int i = 0; i < 500; i++)
+    var a = new FlickerCadence(123);
+    var b = new FlickerCadence(123);
+    for (var i = 0; i < 500; i++)
     {
       float x = a.Advance(0.016), y = b.Advance(0.016);
       Check(x == y, "deterministic");
-      Check(x >= 0f && x <= 1f, "bounded");
+      Check(x is >= 0f and <= 1f, "bounded");
     }
   }
 

@@ -30,8 +30,9 @@ public partial class SpawnDirector : Node3D
       return;
     }
 
-    var markers = GetTree()
-      .GetNodesInGroup("enemy_spawn")
+    var group = GetTree().GetNodesInGroup("enemy_spawn");
+    using var groupStorage = (Godot.Collections.Array)group;
+    var markers = group
       .OfType<Marker3D>()
       .Where(marker => level.IsAncestorOf(marker) || marker == level);
 

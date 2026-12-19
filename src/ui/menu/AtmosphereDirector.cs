@@ -1,9 +1,9 @@
+namespace Horror.UI.Menu;
+
 using System;
 using System.Collections.Generic;
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.UI.Menu;
 
 // Permanently visible control region for the diorama. Every control applies live; reset / randomize / export included.
 public partial class AtmosphereDirector : PanelContainer
@@ -44,14 +44,23 @@ public partial class AtmosphereDirector : PanelContainer
     head.AddChild(title);
 
     _palette = new OptionButton { CustomMinimumSize = new Vector2(160, 0) };
-    _palette.AddItem("Пепел"); _palette.AddItem("Кровь"); _palette.AddItem("Ржавчина"); _palette.AddItem("Холод"); _palette.AddItem("Дальтоник");
+    _palette.AddItem("Пепел");
+    _palette.AddItem("Кровь");
+    _palette.AddItem("Ржавчина");
+    _palette.AddItem("Холод");
+    _palette.AddItem("Дальтоник");
     _palette.Selected = (int)_s.Atmosphere.Palette;
     _palette.ItemSelected += i =>
     {
-      if (_syncing) return;
+      if (_syncing)
+      {
+        return;
+      }
+
       _s.Atmosphere.Palette = (MenuPalette)i;
       SoundRequested?.Invoke("menu_select");
-      Changed?.Invoke(); Applied?.Invoke();
+      Changed?.Invoke();
+      Applied?.Invoke();
     };
     head.AddChild(_palette);
 
@@ -80,7 +89,7 @@ public partial class AtmosphereDirector : PanelContainer
     Refresh();
   }
 
-  private Button Action(string text, Action on)
+  private static Button Action(string text, Action on)
   {
     var b = new Button { Text = text, FocusMode = FocusModeEnum.None };
     b.AddThemeFontSizeOverride("font_size", 14);
@@ -99,17 +108,23 @@ public partial class AtmosphereDirector : PanelContainer
     var val = new Label();
     val.AddThemeFontSizeOverride("font_size", 13);
     val.AddThemeColorOverride("font_color", MenuTheme.Accent);
-    row.AddChild(lbl); row.AddChild(val);
+    row.AddChild(lbl);
+    row.AddChild(val);
     box.AddChild(row);
     var sl = new HSlider { MinValue = min, MaxValue = max, Step = step, CustomMinimumSize = new Vector2(0, 14), SizeFlagsHorizontal = SizeFlags.ExpandFill };
     var cell = new Cell { Slider = sl, Value = val, Get = get, Set = set, Format = fmt };
     sl.ValueChanged += x =>
     {
-      if (_syncing) return;
+      if (_syncing)
+      {
+        return;
+      }
+
       set(_s.Atmosphere, (float)x);
       _s.Atmosphere.Clamp();
-      val.Text = get(_s.Atmosphere).ToString(fmt);
-      Changed?.Invoke(); Applied?.Invoke();
+      val.Text = get(_s.Atmosphere).ToString(fmt, System.Globalization.CultureInfo.CurrentCulture);
+      Changed?.Invoke();
+      Applied?.Invoke();
     };
     box.AddChild(sl);
     grid.AddChild(box);
@@ -121,9 +136,9 @@ public partial class AtmosphereDirector : PanelContainer
     _syncing = true;
     foreach (var c in _cells)
     {
-      float v = c.Get(_s.Atmosphere);
+      var v = c.Get(_s.Atmosphere);
       c.Slider.SetValueNoSignal(v);
-      c.Value.Text = v.ToString(c.Format);
+      c.Value.Text = v.ToString(c.Format, System.Globalization.CultureInfo.CurrentCulture);
     }
     _palette.Select((int)_s.Atmosphere.Palette);
     _syncing = false;

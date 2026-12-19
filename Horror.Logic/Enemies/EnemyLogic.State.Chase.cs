@@ -1,7 +1,5 @@
 namespace Horror.Logic.Enemies;
 
-using Chickensoft.LogicBlocks;
-
 public partial class EnemyLogic
 {
   public partial record State

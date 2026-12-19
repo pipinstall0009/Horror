@@ -71,6 +71,7 @@ public static class Ballistics
   {
     EHitZone.Head => MathF.Max(stats.CriticalMultiplier, 0.05f),
     EHitZone.Limbs => Math.Clamp(stats.LimbsMultiplier, 0.05f, 1f),
+    EHitZone.Body => 1f,
     _ => 1f,
   };
 
@@ -79,6 +80,7 @@ public static class Ballistics
   {
     EHitZone.Head => MathF.Max(melee.CriticalMultiplier, 0.05f),
     EHitZone.Limbs => Math.Clamp(melee.LimbsMultiplier, 0.05f, 1f),
+    EHitZone.Body => 1f,
     _ => 1f,
   };
 

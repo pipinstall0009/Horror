@@ -28,15 +28,9 @@ public partial class BlackoutOverlay : CanvasLayer
 
   public bool IsOpaque => _rect.Color.A >= 0.999f;
 
-  public async Task FadeToBlackAsync(float seconds)
-  {
-    await TweenAlphaAsync(1f, seconds);
-  }
+  public async Task FadeToBlackAsync(float seconds) => await TweenAlphaAsync(1f, seconds);
 
-  public async Task FadeFromBlackAsync(float seconds)
-  {
-    await TweenAlphaAsync(0f, seconds);
-  }
+  public async Task FadeFromBlackAsync(float seconds) => await TweenAlphaAsync(0f, seconds);
 
   /// <summary>Fades out, runs <paramref name="duringBlackout"/>, fades back in.</summary>
   public async Task FlashAsync(float fadeSeconds, System.Action duringBlackout)

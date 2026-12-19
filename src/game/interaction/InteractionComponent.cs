@@ -84,13 +84,14 @@ public sealed class InteractionComponent : Component
     }
 
     var from = camera.GlobalPosition;
-    var to = from - camera.GlobalTransform.Basis.Z.Normalized() * RANGE;
+    var to = from - (camera.GlobalTransform.Basis.Z.Normalized() * RANGE);
 
-    var query = PhysicsRayQueryParameters3D.Create(from, to, INTERACTABLE_MASK);
+    var excluded = new Godot.Collections.Array<Rid> { _player.GetRid() };
+    using var excludedStorage = (Godot.Collections.Array)excluded;
+    using var query = PhysicsRayQueryParameters3D.Create(from, to, INTERACTABLE_MASK, excluded);
     query.CollideWithAreas = true;
-    query.Exclude = new Godot.Collections.Array<Rid> { _player.GetRid() };
 
-    var result = space.IntersectRay(query);
+    using var result = space.IntersectRay(query);
     if (result.Count == 0)
     {
       return null;

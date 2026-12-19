@@ -48,6 +48,7 @@ public partial class CombatLogic
         {
           FireResult.Fired => To<Firing>(),
           FireResult.Jammed => To<Jammed>(),
+          FireResult.Dry => ToSelf(),
           _ => ToSelf()
         };
       }
@@ -139,6 +140,7 @@ public partial class CombatLogic
         {
           FireResult.Fired => ToSelf(),
           FireResult.Jammed => To<Jammed>(),
+          FireResult.Dry => WhenDry(),
           _ => WhenDry()
         };
       }
@@ -191,27 +193,15 @@ public partial class CombatLogic
     /// <summary>Weapon is jammed: cycling the action is required to fire again.</summary>
     public partial record Jammed : State
     {
-      private double _elapsed;
 
       public Jammed()
       {
-        this.OnEnter(() =>
-        {
-          _elapsed = 0d;
-          Output(new Output.Jammed());
-        });
+        this.OnEnter(() => Output(new Output.Jammed()));
       }
 
-      protected override Transition OnTick(in Input.Tick input, bool risingTrigger)
-      {
-        return ToSelf();
-      }
+      protected override Transition OnTick(in Input.Tick input, bool risingTrigger) => ToSelf();
 
-      public override Transition On(in Input.ClearJam input)
-      {
-        _elapsed = 0d;
-        return To<ClearingJam>();
-      }
+      public override Transition On(in Input.ClearJam input) => To<ClearingJam>();
 
       public override Transition On(in Input.Inspect input) => ToSelf();
 

@@ -5,7 +5,6 @@ using System.Linq;
 using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Items;
-using Horror.Logic.Combat;
 using Horror.Logic.Interaction;
 using Horror.Logic.Items;
 using Horror.Logic.Objectives;
@@ -77,20 +76,11 @@ public partial class Hud : Control
       _player.Battery.Sync -= OnBattery;
     }
 
-    if (_interaction is not null)
-    {
-      _interaction.Prompt.Sync -= OnPromptChanged;
-    }
+    _interaction?.Prompt.Sync -= OnPromptChanged;
 
-    if (_inventory is not null)
-    {
-      _inventory.Changed -= OnInventoryChanged;
-    }
+    _inventory?.Changed -= OnInventoryChanged;
 
-    if (_objectives is not null)
-    {
-      _objectives.Changed -= OnObjectivesChanged;
-    }
+    _objectives?.Changed -= OnObjectivesChanged;
   }
 
   private void OnHealth(int value) => RefreshHealth();

@@ -28,6 +28,7 @@ public sealed class EventsModule : GameModule
 
   public override void Dispose()
   {
+    base.Dispose();
     EventBus.OnHandlerError = null;
     _bus?.Dispose();
     _bus = null;

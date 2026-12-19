@@ -11,6 +11,7 @@ using Shouldly;
 /// The whole fight is driven through the logic block's inputs, so every rule is
 /// verified without a scene, a physics server or a weapon asset.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class CombatLogicTest : TestClass
 {
   private CombatRepo _repo = null!;
@@ -47,6 +48,9 @@ public class CombatLogicTest : TestClass
     ParrySeconds = 0.2f,
     StaggerSeconds = 0.4f,
   };
+
+  private static readonly bool[] BlockCycle = [true, false];
+  private static readonly bool[] expected = new[] { true };
 
   private static WeaponStats Firearm(EFireMode mode) => new()
   {
@@ -369,11 +373,11 @@ public class CombatLogicTest : TestClass
     _logic.Input(new CombatLogic.Input.Block(true));
     _logic.Value.ShouldBeOfType<CombatLogic.State.Blocking>();
     _repo.Blocking.Value.ShouldBeTrue();
-    _blockStates.ShouldBe(new[] { true });
+    _blockStates.ShouldBe(expected);
 
     _logic.Input(new CombatLogic.Input.Block(false));
     _repo.Blocking.Value.ShouldBeFalse();
-    _blockStates.ShouldBe(new[] { true, false });
+    _blockStates.ShouldBe(BlockCycle);
   }
 
   [Test]

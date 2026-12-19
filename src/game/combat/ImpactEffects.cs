@@ -186,10 +186,7 @@ public partial class ImpactEffects : Node3D
     var scale = fx.Size * (0.6f + (1.2f * progress));
     fx.Node.Scale = Vector3.One * scale;
 
-    if (fx.Material is not null)
-    {
-      fx.Material.AlbedoColor = new Color(1f, 0.92f, 0.72f, 1f - progress);
-    }
+    fx.Material?.AlbedoColor = new Color(1f, 0.92f, 0.72f, 1f - progress);
   }
 
   private static void FadeMark(Fx fx, float progress)
@@ -249,10 +246,7 @@ public partial class ImpactEffects : Node3D
       fx.Particles.Emitting = true;
     }
 
-    if (fx.Material is not null)
-    {
-      fx.Material.AlbedoColor = color;
-    }
+    fx.Material?.AlbedoColor = color;
   }
 
   private static Fx Next(List<Fx> pool, ref int cursor)
@@ -349,18 +343,17 @@ public partial class ImpactEffects : Node3D
       LocalCoords = false,
       Visible = false,
       Emitting = false,
-    };
-
-    particles.ProcessMaterial = new ParticleProcessMaterial
-    {
-      EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere,
-      EmissionSphereRadius = 0.03f,
-      Spread = 55f,
-      Gravity = new Vector3(0f, -6f, 0f),
-      ScaleMin = 0.4f,
-      ScaleMax = 0.9f,
-      DampingMin = 1f,
-      DampingMax = 3f,
+      ProcessMaterial = new ParticleProcessMaterial
+      {
+        EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere,
+        EmissionSphereRadius = 0.03f,
+        Spread = 55f,
+        Gravity = new Vector3(0f, -6f, 0f),
+        ScaleMin = 0.4f,
+        ScaleMax = 0.9f,
+        DampingMin = 1f,
+        DampingMax = 3f,
+      }
     };
 
     var material = new StandardMaterial3D

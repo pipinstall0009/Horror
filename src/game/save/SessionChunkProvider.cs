@@ -1,7 +1,6 @@
 namespace Horror.Gameplay.Save;
 
 using System.Collections.Generic;
-using System.Linq;
 using Horror.Logic.Save;
 using Horror.Logic.Session;
 

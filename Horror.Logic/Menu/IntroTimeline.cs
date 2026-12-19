@@ -1,5 +1,3 @@
-using System;
-
 namespace Horror.Logic.Menu;
 
 public enum IntroPhase { Studio, Title, Burn, Done }
@@ -27,27 +25,40 @@ public sealed class IntroTimeline
   {
     get
     {
-      if (_t >= Total) return IntroPhase.Done;
-      if (_t < StudioDuration) return IntroPhase.Studio;
-      if (_t < StudioDuration + TitleDuration) return IntroPhase.Title;
+      if (_t >= Total)
+      {
+        return IntroPhase.Done;
+      }
+
+      if (_t < StudioDuration)
+      {
+        return IntroPhase.Studio;
+      }
+
+      if (_t < StudioDuration + TitleDuration)
+      {
+        return IntroPhase.Title;
+      }
+
       return IntroPhase.Burn;
     }
   }
 
-  public float PhaseProgress
+  public float PhaseProgress => Phase switch
   {
-    get
+    IntroPhase.Studio => StudioDuration <= 0 ? 1f : (float)(_t / StudioDuration),
+    IntroPhase.Title => (float)((_t - StudioDuration) / TitleDuration),
+    IntroPhase.Burn => (float)((_t - StudioDuration - TitleDuration) / BurnDuration),
+    IntroPhase.Done => 1f,
+    _ => 1f,
+  };
+
+  public void Advance(double delta)
+  {
+    if (delta > 0)
     {
-      switch (Phase)
-      {
-        case IntroPhase.Studio: return StudioDuration <= 0 ? 1f : (float)(_t / StudioDuration);
-        case IntroPhase.Title: return (float)((_t - StudioDuration) / TitleDuration);
-        case IntroPhase.Burn: return (float)((_t - StudioDuration - TitleDuration) / BurnDuration);
-        default: return 1f;
-      }
+      _t += delta;
     }
   }
-
-  public void Advance(double delta) { if (delta > 0) _t += delta; }
   public void Skip() => _t = Total;
 }

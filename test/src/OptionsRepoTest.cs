@@ -6,6 +6,7 @@ using Horror.Logic.Options;
 using Shouldly;
 
 /// <summary>Verifies the extended options: defaults, clamping and change events.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class OptionsRepoTest : TestClass
 {
   private OptionsRepo _options = null!;

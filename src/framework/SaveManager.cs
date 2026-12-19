@@ -187,7 +187,7 @@ public sealed class SaveManager
         {
           Name = slot,
           LevelName = document?.GetChunk<WorldSaveChunk>("world")?.LevelName ?? string.Empty,
-          SavedAt = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm"),
+          SavedAt = file.LastWriteTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture),
           PlayedSeconds = document?.GetChunk<SessionSaveChunk>("session")?.PlayedSeconds ?? 0d,
           HasThumbnail = HasThumbnail(slot),
         };
@@ -224,7 +224,7 @@ public sealed class SaveManager
   /// Parses a legacy flat v1 payload and stores it under the "legacy" chunk so
   /// <see cref="SaveMigrations"/> can upgrade it into chunks.
   /// </summary>
-  private SaveDocument? ReadLegacyV1(string json)
+  private static SaveDocument? ReadLegacyV1(string json)
   {
     try
     {

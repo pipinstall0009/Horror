@@ -8,9 +8,6 @@
     `Yolk.Logic` module of the yolk template.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Horror.Logic</RootNamespace>
     <!-- CS0618: AutoProp is deprecated in favour of Chickensoft.Sync's AutoValue;

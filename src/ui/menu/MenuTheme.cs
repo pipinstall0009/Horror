@@ -1,8 +1,8 @@
+namespace Horror.UI.Menu;
+
 using System.Collections.Generic;
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.UI.Menu;
 
 public readonly record struct PaletteDef(Color Bg, Color Surface, Color SurfaceHi, Color Text, Color TextDim, Color Dominant, Color Accent, Color Danger, Color Warn, Color Success, Color Info);
 
@@ -23,9 +23,14 @@ public static class MenuTheme
 
   public static void SetPalette(MenuPalette p, bool highContrast = false)
   {
-    if (!Palettes.TryGetValue(p, out var def)) def = Palettes[MenuPalette.Ash];
+    if (!Palettes.TryGetValue(p, out var def))
+    {
+      def = Palettes[MenuPalette.Ash];
+    }
+
     _contrast = highContrast;
     if (highContrast)
+    {
       def = def with
       {
         Bg = def.Bg.Darkened(0.45f),
@@ -36,7 +41,10 @@ public static class MenuTheme
         Accent = def.Accent.Lightened(0.2f),
         Dominant = def.Dominant.Lightened(0.25f)
       };
-    _cur = def; Current = p;
+    }
+
+    _cur = def;
+    Current = p;
   }
 
   public static Color Bg => _cur.Bg;
@@ -55,16 +63,16 @@ public static class MenuTheme
   public static Color Amber => _cur.Warn;
   public static Color Green => _cur.Success;
   public static Color Blue => _cur.Info;
-  public static Color Scrim => new Color(0, 0, 0, _contrast ? 0.8f : 0.62f);
+  public static Color Scrim => new(0, 0, 0, _contrast ? 0.8f : 0.62f);
 
   public static Theme Build(float scale) => Build(scale, false, 0.94f);
 
   public static Theme Build(float scale, bool bigFont, float panelOpacity)
   {
     var t = new Theme();
-    float fs = scale * (bigFont ? 1.18f : 1f);
-    int F(int n) => Mathf.RoundToInt(n * fs);
-    t.DefaultFontSize = F(17);
+    var fs = scale * (bigFont ? 1.18f : 1f);
+    int scaleFont(int n) => Mathf.RoundToInt(n * fs);
+    t.DefaultFontSize = scaleFont(17);
     t.SetColor("font_color", "Label", Text);
     t.SetColor("font_color", "Button", Text);
     t.SetColor("font_hover_color", "Button", Text);
@@ -74,17 +82,21 @@ public static class MenuTheme
     t.SetColor("font_color", "LineEdit", Text);
     t.SetColor("caret_color", "LineEdit", Accent);
     t.SetColor("font_placeholder_color", "LineEdit", TextDim);
-    t.SetFontSize("font_size", "Button", F(19));
-    t.SetFontSize("font_size", "Label", F(16));
-    t.SetFontSize("font_size", "LineEdit", F(16));
-    t.SetFontSize("font_size", "RichTextLabel", F(16));
-    t.SetConstant("separation", "VBoxContainer", F(7));
-    t.SetConstant("separation", "HBoxContainer", F(7));
+    t.SetFontSize("font_size", "Button", scaleFont(19));
+    t.SetFontSize("font_size", "Label", scaleFont(16));
+    t.SetFontSize("font_size", "LineEdit", scaleFont(16));
+    t.SetFontSize("font_size", "RichTextLabel", scaleFont(16));
+    t.SetConstant("separation", "VBoxContainer", scaleFont(7));
+    t.SetConstant("separation", "HBoxContainer", scaleFont(7));
 
-    var normal = Flat(Surface); Pad(normal, F);
-    var hover = Flat(SurfaceHi, _contrast ? 1 : 0, _contrast ? Accent : null); Pad(hover, F);
-    var pressed = Flat(new Color(Accent.R, Accent.G, Accent.B, 0.22f)); Pad(pressed, F);
-    var disabled = Flat(Bg); Pad(disabled, F);
+    var normal = Flat(Surface);
+    Pad(normal, scaleFont);
+    var hover = Flat(SurfaceHi, _contrast ? 1 : 0, _contrast ? Accent : null);
+    Pad(hover, scaleFont);
+    var pressed = Flat(new Color(Accent.R, Accent.G, Accent.B, 0.22f));
+    Pad(pressed, scaleFont);
+    var disabled = Flat(Bg);
+    Pad(disabled, scaleFont);
     t.SetStylebox("normal", "Button", normal);
     t.SetStylebox("hover", "Button", hover);
     t.SetStylebox("pressed", "Button", pressed);
@@ -92,19 +104,26 @@ public static class MenuTheme
     t.SetStylebox("focus", "Button", new StyleBoxEmpty());
 
     var panel = Flat(Surface with { A = panelOpacity }, _contrast ? 2 : 1, (_contrast ? Accent : Dominant) with { A = 0.6f });
-    panel.ContentMarginLeft = F(16); panel.ContentMarginRight = F(16);
-    panel.ContentMarginTop = F(12); panel.ContentMarginBottom = F(12);
+    panel.ContentMarginLeft = scaleFont(16);
+    panel.ContentMarginRight = scaleFont(16);
+    panel.ContentMarginTop = scaleFont(12);
+    panel.ContentMarginBottom = scaleFont(12);
     panel.CornerRadiusTopLeft = panel.CornerRadiusTopRight = panel.CornerRadiusBottomLeft = panel.CornerRadiusBottomRight = 4;
     t.SetStylebox("panel", "PanelContainer", panel);
 
     var edit = Flat(Bg, 1, Dominant with { A = 0.7f });
-    edit.ContentMarginLeft = F(8); edit.ContentMarginRight = F(8); edit.ContentMarginTop = F(4); edit.ContentMarginBottom = F(4);
+    edit.ContentMarginLeft = scaleFont(8);
+    edit.ContentMarginRight = scaleFont(8);
+    edit.ContentMarginTop = scaleFont(4);
+    edit.ContentMarginBottom = scaleFont(4);
     t.SetStylebox("normal", "LineEdit", edit);
     t.SetStylebox("focus", "LineEdit", Flat(Bg, 2, Accent));
 
     var track = Flat(Bg);
-    var grab = Flat(Dominant); Round(grab, 3);
-    var grabHi = Flat(Accent); Round(grabHi, 3);
+    var grab = Flat(Dominant);
+    Round(grab, 3);
+    var grabHi = Flat(Accent);
+    Round(grabHi, 3);
     t.SetStylebox("scroll", "VScrollBar", track);
     t.SetStylebox("scroll", "HScrollBar", track);
     t.SetStylebox("grabber", "VScrollBar", grab);
@@ -114,8 +133,10 @@ public static class MenuTheme
     t.SetStylebox("grabber_pressed", "VScrollBar", grabHi);
     t.SetStylebox("grabber_pressed", "HScrollBar", grabHi);
 
-    var slider = Flat(SurfaceHi); Round(slider, 2);
-    var fill = Flat(Accent); Round(fill, 2);
+    var slider = Flat(SurfaceHi);
+    Round(slider, 2);
+    var fill = Flat(Accent);
+    Round(fill, 2);
     t.SetStylebox("slider", "HSlider", slider);
     t.SetStylebox("grabber_area", "HSlider", fill);
     t.SetStylebox("grabber_area_highlight", "HSlider", fill);
@@ -124,14 +145,16 @@ public static class MenuTheme
     t.SetStylebox("panel", "PopupPanel", pop);
     t.SetColor("font_color", "PopupMenu", Text);
     t.SetColor("font_hover_color", "PopupMenu", Accent);
-    t.SetFontSize("font_size", "PopupMenu", F(16));
+    t.SetFontSize("font_size", "PopupMenu", scaleFont(16));
     return t;
   }
 
-  private static void Pad(StyleBoxFlat s, System.Func<int, int> F)
+  private static void Pad(StyleBoxFlat s, System.Func<int, int> scaleFont)
   {
-    s.ContentMarginLeft = F(12); s.ContentMarginRight = F(12);
-    s.ContentMarginTop = F(6); s.ContentMarginBottom = F(6);
+    s.ContentMarginLeft = scaleFont(12);
+    s.ContentMarginRight = scaleFont(12);
+    s.ContentMarginTop = scaleFont(6);
+    s.ContentMarginBottom = scaleFont(6);
   }
   private static void Round(StyleBoxFlat s, int r) => s.CornerRadiusTopLeft = s.CornerRadiusTopRight = s.CornerRadiusBottomLeft = s.CornerRadiusBottomRight = r;
   private static StyleBoxFlat Flat(Color c, int border = 0, Color? borderColor = null)

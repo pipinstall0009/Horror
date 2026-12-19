@@ -28,7 +28,6 @@ public partial class WeaponView : Node3D
   private const float RECOIL_SECONDS = 0.13f;
   private const float AIM_BLEND_SPEED = 8f;
   private const float FLASH_SECONDS = 0.045f;
-  private const float INSPECT_SECONDS = 1.2f;
   private const float JAM_CLEAR_SECONDS = 1.0f;
 
   private Node3D _rig = null!;
@@ -157,13 +156,7 @@ public partial class WeaponView : Node3D
   }
 
   /// <summary>Enables/disables the weapon-mounted flashlight for this weapon.</summary>
-  public void SetFlashlightAvailable(bool available)
-  {
-    if (_flashlight is not null)
-    {
-      _flashlight.Visible = available && _flashlightEnabled;
-    }
-  }
+  public void SetFlashlightAvailable(bool available) => _flashlight?.Visible = available && _flashlightEnabled;
 
   /// <summary>Toggles the weapon-mounted flashlight on/off.</summary>
   public void ToggleFlashlight()
@@ -252,15 +245,9 @@ public partial class WeaponView : Node3D
       _flashTime -= step;
       if (_flashTime <= 0f)
       {
-        if (_muzzleQuad is not null)
-        {
-          _muzzleQuad.Visible = false;
-        }
+        _muzzleQuad?.Visible = false;
 
-        if (_muzzleLight is not null)
-        {
-          _muzzleLight.Visible = false;
-        }
+        _muzzleLight?.Visible = false;
       }
     }
   }
@@ -270,10 +257,7 @@ public partial class WeaponView : Node3D
   {
     if (_reloadTime <= 0f)
     {
-      if (_magazine is not null)
-      {
-        _magazine.Position = _magazineRest;
-      }
+      _magazine?.Position = _magazineRest;
 
       return;
     }
@@ -378,7 +362,9 @@ public partial class WeaponView : Node3D
     _weaponId = weaponId;
     _meleeOnly = mode == EFireMode.None;
 
-    foreach (var child in _rig.GetChildren())
+    var children = _rig.GetChildren();
+    using var childrenStorage = (Godot.Collections.Array)children;
+    foreach (var child in children)
     {
       _rig.RemoveChild(child);
       child.QueueFree();
@@ -496,7 +482,7 @@ public partial class WeaponView : Node3D
       Name = name,
       Mesh = new BoxMesh { Size = size },
       Position = position,
-      MaterialOverride = Palette.Get(kind),
+      MaterialOverride = _palette.Get(kind),
       CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
     };
 
@@ -521,9 +507,21 @@ public partial class WeaponView : Node3D
   /// Shared viewmodel materials. <c>NoDepthTest</c> is what keeps the weapon from
   /// being clipped by walls when the player stands close to geometry.
   /// </summary>
-  private static class Palette
+  private readonly Palette _palette = new();
+
+  protected override void Dispose(bool disposing)
   {
-    private static readonly StandardMaterial3D PolymerMaterial = new()
+    if (disposing)
+    {
+      _palette.Dispose();
+    }
+
+    base.Dispose(disposing);
+  }
+
+  private sealed class Palette : IDisposable
+  {
+    private readonly StandardMaterial3D PolymerMaterial = new()
     {
       AlbedoColor = new Color(0.09f, 0.1f, 0.11f),
       Roughness = 0.7f,
@@ -532,7 +530,7 @@ public partial class WeaponView : Node3D
       RenderPriority = 1,
     };
 
-    private static readonly StandardMaterial3D SteelMaterial = new()
+    private readonly StandardMaterial3D SteelMaterial = new()
     {
       AlbedoColor = new Color(0.16f, 0.17f, 0.19f),
       Roughness = 0.35f,
@@ -541,7 +539,7 @@ public partial class WeaponView : Node3D
       RenderPriority = 1,
     };
 
-    private static readonly StandardMaterial3D WoodMaterial = new()
+    private readonly StandardMaterial3D WoodMaterial = new()
     {
       AlbedoColor = new Color(0.14f, 0.09f, 0.06f),
       Roughness = 0.8f,
@@ -550,10 +548,18 @@ public partial class WeaponView : Node3D
       RenderPriority = 1,
     };
 
-    public static StandardMaterial3D Get(MaterialKind kind) => kind switch
+    public void Dispose()
+    {
+      PolymerMaterial.Dispose();
+      SteelMaterial.Dispose();
+      WoodMaterial.Dispose();
+    }
+
+    public StandardMaterial3D Get(MaterialKind kind) => kind switch
     {
       MaterialKind.Steel => SteelMaterial,
       MaterialKind.Wood => WoodMaterial,
+      MaterialKind.Polymer => PolymerMaterial,
       _ => PolymerMaterial,
     };
   }

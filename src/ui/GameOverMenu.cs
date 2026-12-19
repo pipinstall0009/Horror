@@ -1,6 +1,5 @@
 namespace Horror.Ui;
 
-using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Logic;

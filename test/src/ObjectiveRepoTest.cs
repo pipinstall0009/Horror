@@ -9,6 +9,7 @@ using Horror.Logic.Session;
 using Shouldly;
 
 /// <summary>Verifies objective rules, event-driven completion and flag storage.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class ObjectiveRepoTest : TestClass
 {
   private sealed class FakeFlags : ISessionFlags
@@ -27,6 +28,8 @@ public class ObjectiveRepoTest : TestClass
   private EventBus _bus = null!;
   private FakeFlags _flags = null!;
   private ObjectiveRepo _objectives = null!;
+  private static readonly string[] KeycardObjectives = ["find_keycard"];
+  private static readonly string[] activeIds = new[] { "clear_area" };
 
   public ObjectiveRepoTest(Node testScene) : base(testScene) { }
 
@@ -127,7 +130,7 @@ public class ObjectiveRepoTest : TestClass
   [Test]
   public void RestoreAppliesSavedStates()
   {
-    _objectives.Restore(new[] { "clear_area" }, new[] { "find_keycard" });
+    _objectives.Restore(activeIds, KeycardObjectives);
 
     _objectives.ActiveIds.ShouldContain("clear_area");
     _objectives.CompletedIds.ShouldContain("find_keycard");

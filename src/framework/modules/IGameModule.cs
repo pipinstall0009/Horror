@@ -40,9 +40,6 @@ public interface IGameModule : IDisposable
   {
   }
 
-  void Dispose()
-  {
-  }
 }
 
 /// <summary>Convenience base class so modules only override what they need.</summary>
@@ -68,7 +65,5 @@ public abstract class GameModule : IGameModule
   {
   }
 
-  public virtual void Dispose()
-  {
-  }
+  public virtual void Dispose() => GC.SuppressFinalize(this);
 }

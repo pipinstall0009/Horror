@@ -157,7 +157,7 @@ public sealed class AudioManager : IDisposable
     _nextSfxPlayer = (_nextSfxPlayer + 1) % _sfxPlayers.Count;
 
     // Рандомный pitch чтобы выстрелы/шаги не были клонами друг друга.
-    player.PitchScale = 1f + ((float)_random.NextDouble() * 2f - 1f) * PITCH_VARIATION;
+    player.PitchScale = 1f + ((((float)_random.NextDouble() * 2f) - 1f) * PITCH_VARIATION);
     player.Stream = stream;
     player.VolumeDb = volumeDb;
     player.Play();
@@ -175,7 +175,7 @@ public sealed class AudioManager : IDisposable
     var player = _sfx3DPlayers[_nextSfx3DPlayer];
     _nextSfx3DPlayer = (_nextSfx3DPlayer + 1) % _sfx3DPlayers.Count;
 
-    player.PitchScale = 1f + ((float)_random.NextDouble() * 2f - 1f) * PITCH_VARIATION;
+    player.PitchScale = 1f + ((((float)_random.NextDouble() * 2f) - 1f) * PITCH_VARIATION);
     player.Stream = stream;
     player.VolumeDb = volumeDb;
     player.GlobalPosition = new Vector3(x, y, z);
@@ -242,7 +242,7 @@ public sealed class AudioManager : IDisposable
     return null;
   }
 
-  private void SetBusVolume(string busName, float linear)
+  private static void SetBusVolume(string busName, float linear)
   {
     var index = AudioServer.GetBusIndex(busName);
     if (index < 0)

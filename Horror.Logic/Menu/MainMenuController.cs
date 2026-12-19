@@ -1,5 +1,3 @@
-using System;
-
 namespace Horror.Logic.Menu;
 
 // Pure navigation/panel state machine. No Godot. Decisions live here; the node shell only feeds inputs and renders outputs.
@@ -25,27 +23,42 @@ public sealed class MainMenuController
   public void SetContinueEnabled(bool enabled)
   {
     _continueEnabled = enabled;
-    if (!enabled && _panel == MenuPanel.Main && _focus == ContinueIndex) { _focus = 1; FocusChanged?.Invoke(_focus); }
+    if (!enabled && _panel == MenuPanel.Main && _focus == ContinueIndex)
+    { _focus = 1; FocusChanged?.Invoke(_focus); }
   }
 
   public void Navigate(int dir)
   {
-    if (_items <= 1) return;
-    int next = _focus;
-    for (int i = 0; i < _items; i++)
+    if (_items <= 1)
+    {
+      return;
+    }
+
+    var next = _focus;
+    for (var i = 0; i < _items; i++)
     {
       next = (next + dir + _items) % _items;
-      if (_panel == MenuPanel.Main && !_continueEnabled && next == ContinueIndex) continue;
+      if (_panel == MenuPanel.Main && !_continueEnabled && next == ContinueIndex)
+      {
+        continue;
+      }
+
       break;
     }
-    if (next != _focus) { _focus = next; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
+    if (next != _focus)
+    { _focus = next; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
   }
 
   public void SetFocus(int index)
   {
     index = Math.Clamp(index, 0, _items - 1);
-    if (_panel == MenuPanel.Main && !_continueEnabled && index == ContinueIndex) return;
-    if (index != _focus) { _focus = index; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
+    if (_panel == MenuPanel.Main && !_continueEnabled && index == ContinueIndex)
+    {
+      return;
+    }
+
+    if (index != _focus)
+    { _focus = index; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
   }
 
   public void Activate()
@@ -56,12 +69,28 @@ public sealed class MainMenuController
       case MenuPanel.Main:
         switch (_focus)
         {
-          case 0: if (_continueEnabled) ActionRequested?.Invoke(MenuAction.Continue); break;
-          case 1: ActionRequested?.Invoke(MenuAction.NewGame); break;
-          case 2: Open(MenuPanel.Load); break;
-          case 3: Open(MenuPanel.Settings); break;
-          case 4: Open(MenuPanel.Credits); break;
-          case 5: Open(MenuPanel.QuitConfirm); break;
+          case 0:
+            if (_continueEnabled)
+            {
+              ActionRequested?.Invoke(MenuAction.Continue);
+            }
+
+            break;
+          case 1:
+            ActionRequested?.Invoke(MenuAction.NewGame);
+            break;
+          case 2:
+            Open(MenuPanel.Load);
+            break;
+          case 3:
+            Open(MenuPanel.Settings);
+            break;
+          case 4:
+            Open(MenuPanel.Credits);
+            break;
+          case 5:
+            Open(MenuPanel.QuitConfirm);
+            break;
         }
         break;
       case MenuPanel.QuitConfirm:
@@ -74,19 +103,33 @@ public sealed class MainMenuController
   }
 
   // Opens the confirm panel only when a save exists; never emits an action, so the shell cannot loop.
-  public void OpenNewGameConfirm() { if (_continueEnabled) Open(MenuPanel.NewGameConfirm); }
+  public void OpenNewGameConfirm()
+  {
+    if (_continueEnabled)
+    {
+      Open(MenuPanel.NewGameConfirm);
+    }
+  }
 
   public void OpenNewGameSetup() => Open(MenuPanel.NewGameSetup);
 
   public void Back()
   {
-    if (_panel == MenuPanel.Main) return;
+    if (_panel == MenuPanel.Main)
+    {
+      return;
+    }
+
     SoundRequested?.Invoke("menu_back");
     var from = _panel;
     _panel = MenuPanel.Main;
     _items = MainItemCount;
-    _focus = from switch { MenuPanel.Load => 2, MenuPanel.Settings => 3, MenuPanel.Credits => 4, _ => 5 };
-    if (!_continueEnabled && _focus == ContinueIndex) _focus = 1;
+    _focus = from switch { MenuPanel.Load => 2, MenuPanel.Settings => 3, MenuPanel.Credits => 4, MenuPanel.Main => 5, MenuPanel.QuitConfirm => 5, MenuPanel.NewGameConfirm => 5, MenuPanel.NewGameSetup => 5, _ => 5 };
+    if (!_continueEnabled && _focus == ContinueIndex)
+    {
+      _focus = 1;
+    }
+
     PanelChanged?.Invoke(_panel);
     FocusChanged?.Invoke(_focus);
   }

@@ -33,7 +33,9 @@ public partial class Hitbox : Area3D
   {
     get
     {
-      foreach (var child in GetChildren())
+      var children = GetChildren();
+      using var childrenStorage = (Godot.Collections.Array)children;
+      foreach (var child in children)
       {
         if (child is CollisionShape3D shape)
         {

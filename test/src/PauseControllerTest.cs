@@ -1,9 +1,18 @@
+namespace Horror.Tests;
+
 using Chickensoft.GoDotTest;
 using Horror.Logic.Menu;
 
-public class PauseControllerTest
+public sealed class PauseControllerTest : TestClass
 {
-  private static void Check(bool cond, string msg) { if (!cond) throw new System.Exception(msg); }
+  public PauseControllerTest(Godot.Node scene) : base(scene) { }
+  private static void Check(bool cond, string msg)
+  {
+    if (!cond)
+    {
+      throw new System.InvalidOperationException(msg);
+    }
+  }
 
   [Test]
   public void NavigationWraps()
@@ -19,7 +28,8 @@ public class PauseControllerTest
   public void ResumeAndSaveEmitOnce()
   {
     var c = new PauseController();
-    int n = 0; PauseAction last = PauseAction.None;
+    var n = 0;
+    var last = PauseAction.None;
     c.ActionRequested += a => { n++; last = a; };
     c.Activate();
     Check(n == 1 && last == PauseAction.Resume, "resume");
@@ -43,7 +53,7 @@ public class PauseControllerTest
   public void QuitConfirmRoutes()
   {
     var c = new PauseController();
-    PauseAction got = PauseAction.None;
+    var got = PauseAction.None;
     c.ActionRequested += a => got = a;
     c.SetFocus(5);
     c.Activate();

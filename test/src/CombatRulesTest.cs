@@ -67,9 +67,7 @@ public class CombatRulesTest : TestClass
   }
 
   [Test]
-  public void BlockedDamageNeverReachesZero()
-  {
+  public void BlockedDamageNeverReachesZero() =>
     // A tiny hit still has to sting a little through a guard.
     CombatRules.Resolve(1, true, true, 5d, Guard).Amount.ShouldBe(1);
-  }
 }

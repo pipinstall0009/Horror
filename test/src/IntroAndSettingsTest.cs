@@ -1,20 +1,41 @@
+namespace Horror.Tests;
+
 using Chickensoft.GoDotTest;
 using Horror.Logic.Menu;
 
-public class IntroTimelineTest
+public sealed class IntroTimelineTest : TestClass
 {
-  private static void Check(bool cond, string msg) { if (!cond) throw new System.Exception(msg); }
+  public IntroTimelineTest(Godot.Node scene) : base(scene) { }
+  private static void Check(bool cond, string msg)
+  {
+    if (!cond)
+    {
+      throw new System.InvalidOperationException(msg);
+    }
+  }
 
   [Test]
   public void PhasesAdvanceInOrder()
   {
     var tl = new IntroTimeline();
     Check(tl.Phase == IntroPhase.Studio, "starts at studio");
-    for (int i = 0; i < 150; i++) tl.Advance(0.016); // ~2.4s
+    for (var i = 0; i < 150; i++)
+    {
+      tl.Advance(0.016); // ~2.4s
+    }
+
     Check(tl.Phase == IntroPhase.Title, "then title");
-    for (int i = 0; i < 170; i++) tl.Advance(0.016); // ~5.1s
+    for (var i = 0; i < 170; i++)
+    {
+      tl.Advance(0.016); // ~5.1s
+    }
+
     Check(tl.Phase == IntroPhase.Burn, "then burn");
-    for (int i = 0; i < 60; i++) tl.Advance(0.016);
+    for (var i = 0; i < 60; i++)
+    {
+      tl.Advance(0.016);
+    }
+
     Check(tl.IsDone, "completes");
   }
 
@@ -22,7 +43,8 @@ public class IntroTimelineTest
   public void ProgressStaysBounded()
   {
     var tl = new IntroTimeline();
-    for (int i = 0; i < 600; i++) { tl.Advance(0.016); Check(tl.PhaseProgress >= 0f && tl.PhaseProgress <= 1f, "bounded"); }
+    for (var i = 0; i < 600; i++)
+    { tl.Advance(0.016); Check(tl.PhaseProgress is >= 0f and <= 1f, "bounded"); }
   }
 
   [Test]
@@ -53,9 +75,16 @@ public class IntroTimelineTest
   }
 }
 
-public class MenuSettingsTest
+public sealed class MenuSettingsTest : TestClass
 {
-  private static void Check(bool cond, string msg) { if (!cond) throw new System.Exception(msg); }
+  public MenuSettingsTest(Godot.Node scene) : base(scene) { }
+  private static void Check(bool cond, string msg)
+  {
+    if (!cond)
+    {
+      throw new System.InvalidOperationException(msg);
+    }
+  }
 
   [Test]
   public void CopyFromSyncsEveryField()
@@ -77,18 +106,33 @@ public class MenuSettingsTest
   }
 }
 
-public class MenuSettingsExtendedTest
+public sealed class MenuSettingsExtendedTest : TestClass
 {
-  private static void Check(bool cond, string msg) { if (!cond) throw new System.Exception(msg); }
+  public MenuSettingsExtendedTest(Godot.Node scene) : base(scene) { }
+  private static void Check(bool cond, string msg)
+  {
+    if (!cond)
+    {
+      throw new System.InvalidOperationException(msg);
+    }
+  }
 
   [Test]
   public void ClampCoversEveryNewField()
   {
     var s = new MenuSettings
     {
-      PauseDuck = 5f, FpsLimit = 999, RenderScale = 3f, PanelOpacity = 0.1f,
-      UiSpeed = 9f, ToastSeconds = 99f, BackgroundFps = 500,
-      Window = (MenuWindowMode)42, Vsync = (MenuVSync)42, Msaa = (MenuMsaa)42, Quality = (MenuQuality)42
+      PauseDuck = 5f,
+      FpsLimit = 999,
+      RenderScale = 3f,
+      PanelOpacity = 0.1f,
+      UiSpeed = 9f,
+      ToastSeconds = 99f,
+      BackgroundFps = 500,
+      Window = (MenuWindowMode)42,
+      Vsync = (MenuVSync)42,
+      Msaa = (MenuMsaa)42,
+      Quality = (MenuQuality)42
     };
     s.Clamp();
     Check(s.PauseDuck == 1f && s.FpsLimit == 240 && s.RenderScale == 1f, "audio/video numeric");
@@ -101,12 +145,28 @@ public class MenuSettingsExtendedTest
   {
     var a = new MenuSettings
     {
-      NightMode = true, PauseDuck = 0.25f, UiSounds = false,
-      Window = MenuWindowMode.Fullscreen, Vsync = MenuVSync.Mailbox, FpsLimit = 144, RenderScale = 0.75f, Msaa = MenuMsaa.X8,
-      Shadows = false, Glow = false, VolumetricFog = false, Anisotropic = false,
-      BigFont = true, HighContrast = true, PanelOpacity = 0.7f, UiSpeed = 1.5f, SoundCaptions = true,
-      ToastSeconds = 8f, ShowFps = true, InvertParallaxY = true,
-      AutoPauseOnFocusLoss = false, BackgroundFps = 60
+      NightMode = true,
+      PauseDuck = 0.25f,
+      UiSounds = false,
+      Window = MenuWindowMode.Fullscreen,
+      Vsync = MenuVSync.Mailbox,
+      FpsLimit = 144,
+      RenderScale = 0.75f,
+      Msaa = MenuMsaa.X8,
+      Shadows = false,
+      Glow = false,
+      VolumetricFog = false,
+      Anisotropic = false,
+      BigFont = true,
+      HighContrast = true,
+      PanelOpacity = 0.7f,
+      UiSpeed = 1.5f,
+      SoundCaptions = true,
+      ToastSeconds = 8f,
+      ShowFps = true,
+      InvertParallaxY = true,
+      AutoPauseOnFocusLoss = false,
+      BackgroundFps = 60
     };
     var b = new MenuSettings();
     b.CopyFrom(a);
@@ -122,13 +182,16 @@ public class MenuSettingsExtendedTest
   public void ColorblindPaletteIsValidAndRandomizable()
   {
     Check(System.Enum.IsDefined(MenuPalette.Colorblind), "palette exists");
-    bool sawColorblind = false;
+    var sawColorblind = false;
     for (uint seed = 1; seed < 400; seed++)
     {
       var a = new MenuAtmosphere();
       a.Randomize(seed);
       Check(System.Enum.IsDefined(a.Palette), "always valid");
-      if (a.Palette == MenuPalette.Colorblind) sawColorblind = true;
+      if (a.Palette == MenuPalette.Colorblind)
+      {
+        sawColorblind = true;
+      }
     }
     Check(sawColorblind, "randomizer can reach every palette");
   }

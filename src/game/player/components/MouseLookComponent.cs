@@ -44,7 +44,7 @@ public sealed class MouseLookComponent : Component
 
     _player.Yaw -= motion.Relative.X * sensitivity;
     _player.Pitch = Mathf.Clamp(
-      _player.Pitch - vertical * sensitivity,
+      _player.Pitch - (vertical * sensitivity),
       -MaxPitch,
       MaxPitch
     );

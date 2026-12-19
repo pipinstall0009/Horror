@@ -53,6 +53,8 @@ jobs:
       - name: 🏗 Build (Release, tests excluded)
         run: dotnet build -c Release
 
+      - run: dotnet format Horror.slnx --verify-no-changes --no-restore
+
       - name: 💾 Add Graphics Driver Emulators Source
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
@@ -77,7 +79,9 @@ jobs:
           version: global.json
 
       - name: 🧑‍🔬 Generate .NET Bindings
-        run: godot --headless --build-solutions --quit
+        run: |
+          godot --headless --import
+          godot --headless --run-tests --quit-on-finish
 
       - name: 🌋 Run Tests in Godot
         run: |

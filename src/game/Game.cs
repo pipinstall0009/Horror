@@ -1,15 +1,12 @@
 namespace Horror.Gameplay;
 
-using System;
 using System.Collections.Generic;
-using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Objectives;
 using Horror.Gameplay.Save;
 using Horror.Logic;
 using Horror.Logic.Combat;
-using Horror.Logic.Events;
 using Horror.Logic.Game;
 using Horror.Logic.Interaction;
 using Horror.Logic.Items;
@@ -313,7 +310,7 @@ public partial class Game : Node, IStateInfo
   /// <summary>Resets every registered system and streams the default level in.</summary>
   private void StartNewGame() => _saveSystem.ResetForNewGame();
 
-  private void OnDelete(string slot) => Bootstrap.Instance.Saves.Delete(slot);
+  private static void OnDelete(string slot) => Bootstrap.Instance.Saves.Delete(slot);
 
   public override void _Process(double delta)
   {

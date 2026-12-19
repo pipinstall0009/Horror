@@ -18,6 +18,7 @@ using Horror.Logic.Player;
 /// <see cref="WeaponCatalog"/> content resource.
 /// </para>
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The scene tree owns these child nodes and their attached resources.")]
 public sealed class WeaponComponent : Component
 {
   private const string SOURCE = "player";
@@ -88,10 +89,10 @@ public sealed class WeaponComponent : Component
       .Handle((in CombatLogic.Output.BlockChanged output) => OnBlockChanged(output))
       .Handle((in CombatLogic.Output.StaminaSpent output) => _playerRepo.DrainStamina(output.Amount))
       .Handle((in CombatLogic.Output.StaminaDenied output) => PlaySfx("no_stamina", -16f))
-      .Handle((in CombatLogic.Output.WeaponEquipped output) => OnWeaponEquipped(output))
+      .Handle((in CombatLogic.Output.WeaponEquipped output) => OnWeaponEquipped())
       .Handle((in CombatLogic.Output.Staggered output) => { })
       .Handle((in CombatLogic.Output.Died output) => { })
-      .Handle((in CombatLogic.Output.Jammed output) => OnJammed(output))
+      .Handle((in CombatLogic.Output.Jammed output) => OnJammed())
       .Handle((in CombatLogic.Output.JamCleared output) => OnJamCleared());
 
     _logic.Set(new CombatLogic.Data());
@@ -349,7 +350,7 @@ public sealed class WeaponComponent : Component
     _events.Publish(new GameEvents.HitLanded(true, outcome.Critical, outcome.Killed, true));
   }
 
-  private void OnBlockChanged(in CombatLogic.Output.BlockChanged output)
+  private static void OnBlockChanged(in CombatLogic.Output.BlockChanged output)
   {
     if (output.Blocking)
     {
@@ -357,7 +358,7 @@ public sealed class WeaponComponent : Component
     }
   }
 
-  private void OnWeaponEquipped(in CombatLogic.Output.WeaponEquipped output)
+  private void OnWeaponEquipped()
   {
     var stats = _repo.Current?.Stats;
     if (stats is null)
@@ -372,7 +373,7 @@ public sealed class WeaponComponent : Component
     _events.Publish(new GameEvents.WeaponChanged(stats.Id));
   }
 
-  private void OnJammed(in CombatLogic.Output.Jammed output)
+  private void OnJammed()
   {
     PlaySfx("weapon_jam", -8f);
     _view.PlayJam();

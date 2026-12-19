@@ -22,16 +22,13 @@ public sealed class ConsoleModule : GameModule
 
   public override void RegisterCommands(GameConsole console, ModuleContext context)
   {
-    console.RegisterCommand("quit", _args => { _ = context.Bootstrap.QuitGameAsync(); }, "выйти из игры");
+    console.RegisterCommand("quit", args => _ = context.Bootstrap.QuitGameAsync(), "выйти из игры");
 
-    console.RegisterCommand("debug", _ =>
+    console.RegisterCommand("debug", _ => Godot.Input.ParseInputEvent(new Godot.InputEventAction
     {
-      Godot.Input.ParseInputEvent(new Godot.InputEventAction
-      {
-        Action = "debug_toggle",
-        Pressed = true,
-      });
-    }, "переключить отладочную панель");
+      Action = "debug_toggle",
+      Pressed = true,
+    }), "переключить отладочную панель");
 
     console.RegisterCommand("helpme", _ =>
       context.Logger.Log("Команды: " + string.Join(", ", console.CommandNames)));

@@ -10,6 +10,7 @@ using Horror.Logic.World;
 using Shouldly;
 
 /// <summary>Verifies world streaming and the game-over menu retry path.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class WorldAndMenusTest : TestClass
 {
   private GameRepo _gameRepo = null!;

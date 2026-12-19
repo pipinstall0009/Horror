@@ -108,7 +108,7 @@ public partial class Crosshair : Control
       }
 
       var offset = new Vector2(i < 2 ? -1f : 1f, 0f) * (_gap + 4f);
-      var vertical = new Vector2(0f, i % 2 == 0 ? -1f : 1f) * (_gap * 0.4f + 2f);
+      var vertical = new Vector2(0f, i % 2 == 0 ? -1f : 1f) * ((_gap * 0.4f) + 2f);
       Layout(mark, centre + offset + vertical, new Vector2(MARKER_LENGTH, 2f), _markerColor with { A = alpha });
     }
   }

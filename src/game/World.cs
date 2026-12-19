@@ -1,8 +1,6 @@
 namespace Horror.Gameplay;
 
 using System;
-using System.Collections.Generic;
-using Chickensoft.LogicBlocks;
 using Godot;
 using Horror.Framework;
 using Horror.Gameplay.Enemies;
@@ -120,7 +118,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   {
     // Live toggle of test enemy spawning from the options menu.
     var enabled = Bootstrap.Instance.Options.SpawnEnemies.Value;
-    if (enabled == _spawnDirector.Count > 0)
+    if (enabled == (_spawnDirector.Count > 0))
     {
       return;
     }

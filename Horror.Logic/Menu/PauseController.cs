@@ -1,5 +1,3 @@
-using System;
-
 namespace Horror.Logic.Menu;
 
 public enum PausePanel { Main, Load, Settings, ConfirmMenu, ConfirmQuit }
@@ -22,15 +20,21 @@ public sealed class PauseController
 
   public void Navigate(int dir)
   {
-    if (_items <= 1) return;
-    int next = (_focus + dir + _items) % _items;
-    if (next != _focus) { _focus = next; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
+    if (_items <= 1)
+    {
+      return;
+    }
+
+    var next = (_focus + dir + _items) % _items;
+    if (next != _focus)
+    { _focus = next; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
   }
 
   public void SetFocus(int index)
   {
     index = Math.Clamp(index, 0, _items - 1);
-    if (index != _focus) { _focus = index; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
+    if (index != _focus)
+    { _focus = index; SoundRequested?.Invoke("menu_hover"); FocusChanged?.Invoke(_focus); }
   }
 
   public void Activate()
@@ -41,31 +45,63 @@ public sealed class PauseController
       case PausePanel.Main:
         switch (_focus)
         {
-          case 0: ActionRequested?.Invoke(PauseAction.Resume); break;
-          case 1: ActionRequested?.Invoke(PauseAction.Save); break;
-          case 2: Open(PausePanel.Load); break;
-          case 3: Open(PausePanel.Settings); break;
-          case 4: Open(PausePanel.ConfirmMenu); break;
-          case 5: Open(PausePanel.ConfirmQuit); break;
+          case 0:
+            ActionRequested?.Invoke(PauseAction.Resume);
+            break;
+          case 1:
+            ActionRequested?.Invoke(PauseAction.Save);
+            break;
+          case 2:
+            Open(PausePanel.Load);
+            break;
+          case 3:
+            Open(PausePanel.Settings);
+            break;
+          case 4:
+            Open(PausePanel.ConfirmMenu);
+            break;
+          case 5:
+            Open(PausePanel.ConfirmQuit);
+            break;
         }
         break;
       case PausePanel.ConfirmMenu:
-        ActionRequested?.Invoke(_focus == 0 ? PauseAction.ConfirmMenu : PauseAction.Back);
+        if (_focus == 0)
+        {
+          ActionRequested?.Invoke(PauseAction.ConfirmMenu);
+        }
+        else
+        {
+          Back();
+        }
+
         break;
       case PausePanel.ConfirmQuit:
-        ActionRequested?.Invoke(_focus == 0 ? PauseAction.ConfirmQuit : PauseAction.Back);
+        if (_focus == 0)
+        {
+          ActionRequested?.Invoke(PauseAction.ConfirmQuit);
+        }
+        else
+        {
+          Back();
+        }
+
         break;
     }
   }
 
   public void Back()
   {
-    if (_panel == PausePanel.Main) return;
+    if (_panel == PausePanel.Main)
+    {
+      return;
+    }
+
     SoundRequested?.Invoke("menu_back");
     var from = _panel;
     _panel = PausePanel.Main;
     _items = ItemCount;
-    _focus = from switch { PausePanel.Load => 2, PausePanel.Settings => 3, PausePanel.ConfirmMenu => 4, _ => 5 };
+    _focus = from switch { PausePanel.Load => 2, PausePanel.Settings => 3, PausePanel.ConfirmMenu => 4, PausePanel.Main => 0, PausePanel.ConfirmQuit => 5, _ => 5 };
     PanelChanged?.Invoke(_panel);
     FocusChanged?.Invoke(_focus);
   }

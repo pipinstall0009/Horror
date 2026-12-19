@@ -1,7 +1,7 @@
+namespace Horror.UI.Menu;
+
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.UI.Menu;
 
 // Threaded scene load with smoothed progress, minimum display, rotating tips, and a real error path.
 // Added to the tree root so it survives the scene swap, then frees itself.
@@ -36,7 +36,10 @@ public partial class LoadingOverlay : CanvasLayer
 
     var center = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     center.SetAnchorsPreset(Control.LayoutPreset.Center);
-    center.OffsetLeft = -260; center.OffsetRight = 260; center.OffsetTop = -90; center.OffsetBottom = 90;
+    center.OffsetLeft = -260;
+    center.OffsetRight = 260;
+    center.OffsetTop = -90;
+    center.OffsetBottom = 90;
     center.AddThemeConstantOverride("separation", 14);
     AddChild(center);
 
@@ -64,39 +67,55 @@ public partial class LoadingOverlay : CanvasLayer
     _back.Pressed += ReturnToMenu;
     center.AddChild(_back);
 
-    if (_pending != null) Begin(_pending);
+    if (_pending != null)
+    {
+      Begin(_pending);
+    }
   }
 
   public void Begin(string path)
   {
-    if (_bar == null) { _pending = path; return; }
+    if (_bar == null)
+    { _pending = path; return; }
     _path = path;
-    if (!ResourceLoader.Exists(path)) { Fail($"Сцена не найдена: {path}"); return; }
+    if (!ResourceLoader.Exists(path))
+    { Fail($"Сцена не найдена: {path}"); return; }
     ResourceLoader.LoadThreadedRequest(path, "PackedScene", true);
   }
 
   public override void _Process(double delta)
   {
-    if (_done || _failed || _path == "") return;
+    if (_done || _failed || _path == "")
+    {
+      return;
+    }
+
     var status = ResourceLoader.LoadThreadedGetStatus(_path, _progress);
-    if (status == ResourceLoader.ThreadLoadStatus.Failed) { Fail("Не удалось загрузить сцену."); return; }
-    float p = _progress.Count > 0 ? (float)_progress[0] : 0f;
-    if (status == ResourceLoader.ThreadLoadStatus.Loaded) p = 1f;
+    if (status == ResourceLoader.ThreadLoadStatus.Failed)
+    { Fail("Не удалось загрузить сцену."); return; }
+    var p = _progress.Count > 0 ? (float)_progress[0] : 0f;
+    if (status == ResourceLoader.ThreadLoadStatus.Loaded)
+    {
+      p = 1f;
+    }
+
     _tl.SetTarget(p);
     _tl.Advance(delta);
     _bar.Value = _tl.Shown;
 
-    int pct = Mathf.RoundToInt(_tl.Shown * 100f);
-    if (pct != _lastPercent) { _lastPercent = pct; _percent.Text = pct + "%"; }
+    var pct = Mathf.RoundToInt(_tl.Shown * 100f);
+    if (pct != _lastPercent)
+    { _lastPercent = pct; _percent.Text = pct + "%"; }
 
-    int ti = _tl.TipIndex(3.0) % Tips.Length;
-    if (ti != _tipIdx) { _tipIdx = ti; _tip.Text = Tips[ti]; }
+    var ti = _tl.TipIndex(3.0) % Tips.Length;
+    if (ti != _tipIdx)
+    { _tipIdx = ti; _tip.Text = Tips[ti]; }
 
     if (status == ResourceLoader.ThreadLoadStatus.Loaded && _tl.CanComplete)
     {
       _done = true;
-      var packed = ResourceLoader.LoadThreadedGet(_path) as PackedScene;
-      if (packed == null) { Fail("Повреждённая сцена."); return; }
+      if (ResourceLoader.LoadThreadedGet(_path) is not PackedScene packed)
+      { Fail("Повреждённая сцена."); return; }
       GetTree().ChangeSceneToPacked(packed);
       QueueFree();
     }

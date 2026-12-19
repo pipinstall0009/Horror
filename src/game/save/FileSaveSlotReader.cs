@@ -1,12 +1,10 @@
+namespace Horror.Game.Save;
+
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.Game.Save;
 
 // Engine adapter over the atomic JSON saves. Defensive metadata parse: works with any chunk shape, degrades to file time.
 public sealed class FileSaveSlotReader : ISaveSlotReader
@@ -21,16 +19,28 @@ public sealed class FileSaveSlotReader : ISaveSlotReader
     foreach (var dir in Dirs)
     {
       using var d = DirAccess.Open(dir);
-      if (d == null) continue;
+      if (d == null)
+      {
+        continue;
+      }
+
       d.ListDirBegin();
       string file;
       while ((file = d.GetNext()) != "")
       {
         if (!file.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-          || file.EndsWith(".tmp.json", StringComparison.OrdinalIgnoreCase)) continue;
-        string id = file[..^5];
-        if (!seen.Add(id)) continue;
-        string path = dir.TrimEnd('/') + "/" + file;
+          || file.EndsWith(".tmp.json", StringComparison.OrdinalIgnoreCase))
+        {
+          continue;
+        }
+
+        var id = file[..^5];
+        if (!seen.Add(id))
+        {
+          continue;
+        }
+
+        var path = dir.TrimEnd('/') + "/" + file;
         list.Add(ReadOne(id, path));
       }
       d.ListDirEnd();
@@ -42,25 +52,43 @@ public sealed class FileSaveSlotReader : ISaveSlotReader
 
   private static SaveSlotInfo ReadOne(string id, string path)
   {
-    long time = (long)FileAccess.GetModifiedTime(path);
-    string level = "—"; double play = 0; bool valid = true;
+    var time = (long)FileAccess.GetModifiedTime(path);
+    var level = "—";
+    double play = 0;
+    var valid = true;
     try
     {
       using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-      if (f == null) return new SaveSlotInfo(id, level, play, time, false);
+      if (f == null)
+      {
+        return new SaveSlotInfo(id, level, play, time, false);
+      }
+
       using var doc = JsonDocument.Parse(f.GetAsText());
       var root = doc.RootElement;
       if (root.TryGetProperty("chunks", out var chunks))
       {
         if (chunks.TryGetProperty("world", out var w))
         {
-          if (w.TryGetProperty("levelId", out var lv)) level = lv.GetString() ?? level;
-          else if (w.TryGetProperty("level", out var lv2)) level = lv2.GetString() ?? level;
+          if (w.TryGetProperty("levelId", out var lv))
+          {
+            level = lv.GetString() ?? level;
+          }
+          else if (w.TryGetProperty("level", out var lv2))
+          {
+            level = lv2.GetString() ?? level;
+          }
         }
         if (chunks.TryGetProperty("session", out var s))
         {
-          if (s.TryGetProperty("playtimeSeconds", out var pt)) play = pt.GetDouble();
-          else if (s.TryGetProperty("playtime", out var pt2)) play = pt2.GetDouble();
+          if (s.TryGetProperty("playtimeSeconds", out var pt))
+          {
+            play = pt.GetDouble();
+          }
+          else if (s.TryGetProperty("playtime", out var pt2))
+          {
+            play = pt2.GetDouble();
+          }
         }
       }
     }
@@ -73,37 +101,60 @@ public static class SaveSlotFiles
 {
   private static bool IsSafeSlotId(string slotId)
   {
-    if (string.IsNullOrEmpty(slotId) || slotId.Length > 64) return false;
-    foreach (char character in slotId)
+    if (string.IsNullOrEmpty(slotId) || slotId.Length > 64)
     {
-      if (!char.IsAsciiLetterOrDigit(character) && character != '_' && character != '-') return false;
+      return false;
+    }
+
+    foreach (var character in slotId)
+    {
+      if (!char.IsAsciiLetterOrDigit(character) && character != '_' && character != '-')
+      {
+        return false;
+      }
     }
     return true;
   }
 
   public static string? FindPath(string slotId)
   {
-    if (!IsSafeSlotId(slotId)) return null;
-    string path = "user://saves/" + slotId + ".json";
+    if (!IsSafeSlotId(slotId))
+    {
+      return null;
+    }
+
+    var path = "user://saves/" + slotId + ".json";
     return FileAccess.FileExists(path) ? path : null;
   }
 
   public static byte[]? BackupAndDelete(string slotId)
   {
-    string? path = FindPath(slotId);
-    if (path is null) return null;
+    var path = FindPath(slotId);
+    if (path is null)
+    {
+      return null;
+    }
+
     using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-    if (file is null) return null;
-    byte[] bytes = file.GetBuffer((long)file.GetLength());
+    if (file is null)
+    {
+      return null;
+    }
+
+    var bytes = file.GetBuffer((long)file.GetLength());
     var error = DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
     return error == Error.Ok ? bytes : null;
   }
 
   public static void Restore(string slotId, byte[] bytes)
   {
-    if (!IsSafeSlotId(slotId)) return;
+    if (!IsSafeSlotId(slotId))
+    {
+      return;
+    }
+
     DirAccess.MakeDirRecursiveAbsolute(ProjectSettings.GlobalizePath("user://saves"));
-    string path = "user://saves/" + slotId + ".json";
+    var path = "user://saves/" + slotId + ".json";
     using var file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
     file?.StoreBuffer(bytes);
   }

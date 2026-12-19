@@ -71,7 +71,7 @@ public partial class Enemy : CharacterBody3D, IDamageable
     _sightRange = SightRange > 0f ? SightRange : Mathf.Max(DetectRange * 2f, DetectRange + 6f);
     // Staggered by instance, so a group of enemies does not trace its rays on the
     // same frame.
-    _perception = new PerceptionCadence(SightSampleInterval, (GetInstanceId() % 100) / 100d);
+    _perception = new PerceptionCadence(SightSampleInterval, GetInstanceId() % 100 / 100d);
 
     _binding = _logic.Bind();
     _binding
@@ -223,7 +223,9 @@ public partial class Enemy : CharacterBody3D, IDamageable
   /// </summary>
   private void EnsureHitboxes()
   {
-    foreach (var child in GetChildren())
+    var children = GetChildren();
+    using var childrenStorage = (Godot.Collections.Array)children;
+    foreach (var child in children)
     {
       if (child is Hitbox)
       {
@@ -332,13 +334,15 @@ public partial class Enemy : CharacterBody3D, IDamageable
       return false;
     }
 
-    var from = GlobalPosition + Vector3.Up * 1.4f;
-    var to = target.GlobalPosition + Vector3.Up * 1.2f;
+    var from = GlobalPosition + (Vector3.Up * 1.4f);
+    var to = target.GlobalPosition + (Vector3.Up * 1.2f);
 
-    var query = PhysicsRayQueryParameters3D.Create(from, to, WORLD_MASK);
-    query.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+    var excluded = new Godot.Collections.Array<Rid> { GetRid() };
+    using var excludedStorage = (Godot.Collections.Array)excluded;
+    using var query = PhysicsRayQueryParameters3D.Create(from, to, WORLD_MASK, excluded);
 
-    return space.IntersectRay(query).Count == 0;
+    using var result = space.IntersectRay(query);
+    return result.Count == 0;
   }
 
   private float FlatDistance(Vector3 other)

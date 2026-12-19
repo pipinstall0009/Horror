@@ -1,6 +1,5 @@
 namespace Horror.Tests;
 
-using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using Godot;
 using Horror.Logic.Save;

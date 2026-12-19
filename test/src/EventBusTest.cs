@@ -8,6 +8,7 @@ using Horror.Logic.Events;
 using Shouldly;
 
 /// <summary>Verifies the publish/subscribe hub used to decouple systems.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class EventBusTest : TestClass
 {
   private EventBus _bus = null!;
@@ -57,12 +58,12 @@ public class EventBusTest : TestClass
   {
     var received = 0;
 
-    void Handler(GameEvents.FlagSet _) => received++;
+    void countEvent(GameEvents.FlagSet _) => received++;
 
-    _bus.Subscribe<GameEvents.FlagSet>(Handler);
+    _bus.Subscribe<GameEvents.FlagSet>(countEvent);
     _bus.Publish(new GameEvents.FlagSet("a"));
 
-    _bus.Unsubscribe<GameEvents.FlagSet>(Handler);
+    _bus.Unsubscribe<GameEvents.FlagSet>(countEvent);
     _bus.Publish(new GameEvents.FlagSet("b"));
 
     received.ShouldBe(1);

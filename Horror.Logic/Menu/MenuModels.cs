@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Horror.Logic.Menu;
 
 public enum MenuPanel { Main, Load, Settings, Credits, QuitConfirm, NewGameConfirm, NewGameSetup }
@@ -15,20 +12,23 @@ public enum Difficulty { Story, Normal, Nightmare }
 public sealed class NewGameSetup
 {
   public Difficulty Difficulty { get; set; } = Difficulty.Normal;
-  public bool Permadeath { get; set; } = false;
-  public bool LimitedSaves { get; set; } = false;
-  public uint Seed { get; set; } = 0u;
+  public bool Permadeath { get; set; }
+  public bool LimitedSaves { get; set; }
+  public uint Seed { get; set; }
 
   /// <summary>Effective save limit: -1 means unlimited.</summary>
   public int EffectiveSaveLimit()
-    => LimitedSaves ? (Difficulty switch { Difficulty.Normal => 3, Difficulty.Nightmare => 1, _ => -1 }) : -1;
+    => LimitedSaves ? (Difficulty switch { Difficulty.Normal => 3, Difficulty.Nightmare => 1, Difficulty.Story => -1, _ => -1 }) : -1;
 
   /// <summary>Resolve seed: 0 means random.</summary>
   public uint ResolveSeed(uint fallback) => Seed == 0 ? fallback : Seed;
 
   public void Clamp()
   {
-    if (!System.Enum.IsDefined(Difficulty)) Difficulty = Difficulty.Normal;
+    if (!System.Enum.IsDefined(Difficulty))
+    {
+      Difficulty = Difficulty.Normal;
+    }
   }
 
   public void CopyFrom(NewGameSetup o)
@@ -130,25 +130,64 @@ public sealed class MenuSettings
     UiSpeed = Math.Clamp(UiSpeed, 0.25f, 2f);
     ToastSeconds = Math.Clamp(ToastSeconds, 2f, 10f);
     BackgroundFps = Math.Clamp(BackgroundFps, 10, 120);
-    if (!Enum.IsDefined(Window)) Window = MenuWindowMode.Windowed;
-    if (!Enum.IsDefined(Vsync)) Vsync = MenuVSync.On;
-    if (!Enum.IsDefined(Msaa)) Msaa = MenuMsaa.X2;
-    if (!Enum.IsDefined(Quality)) Quality = MenuQuality.Medium;
+    if (!Enum.IsDefined(Window))
+    {
+      Window = MenuWindowMode.Windowed;
+    }
+
+    if (!Enum.IsDefined(Vsync))
+    {
+      Vsync = MenuVSync.On;
+    }
+
+    if (!Enum.IsDefined(Msaa))
+    {
+      Msaa = MenuMsaa.X2;
+    }
+
+    if (!Enum.IsDefined(Quality))
+    {
+      Quality = MenuQuality.Medium;
+    }
+
     Atmosphere.Clamp();
     NewGame.Clamp();
   }
 
   public void CopyFrom(MenuSettings o)
   {
-    Master = o.Master; Ambience = o.Ambience; Ui = o.Ui; Muted = o.Muted;
-    NightMode = o.NightMode; PauseDuck = o.PauseDuck; UiSounds = o.UiSounds;
-    Window = o.Window; Vsync = o.Vsync; FpsLimit = o.FpsLimit; RenderScale = o.RenderScale;
-    Msaa = o.Msaa; Shadows = o.Shadows; Glow = o.Glow; VolumetricFog = o.VolumetricFog; Anisotropic = o.Anisotropic;
-    UiScale = o.UiScale; BigFont = o.BigFont; HighContrast = o.HighContrast; PanelOpacity = o.PanelOpacity;
-    UiSpeed = o.UiSpeed; ReducedMotion = o.ReducedMotion; SoundCaptions = o.SoundCaptions;
-    ToastSeconds = o.ToastSeconds; ShowFps = o.ShowFps; InvertParallaxY = o.InvertParallaxY;
-    Drift = o.Drift; Quality = o.Quality; PlayIntro = o.PlayIntro; IntroSeen = o.IntroSeen;
-    AutoPauseOnFocusLoss = o.AutoPauseOnFocusLoss; BackgroundFps = o.BackgroundFps;
+    Master = o.Master;
+    Ambience = o.Ambience;
+    Ui = o.Ui;
+    Muted = o.Muted;
+    NightMode = o.NightMode;
+    PauseDuck = o.PauseDuck;
+    UiSounds = o.UiSounds;
+    Window = o.Window;
+    Vsync = o.Vsync;
+    FpsLimit = o.FpsLimit;
+    RenderScale = o.RenderScale;
+    Msaa = o.Msaa;
+    Shadows = o.Shadows;
+    Glow = o.Glow;
+    VolumetricFog = o.VolumetricFog;
+    Anisotropic = o.Anisotropic;
+    UiScale = o.UiScale;
+    BigFont = o.BigFont;
+    HighContrast = o.HighContrast;
+    PanelOpacity = o.PanelOpacity;
+    UiSpeed = o.UiSpeed;
+    ReducedMotion = o.ReducedMotion;
+    SoundCaptions = o.SoundCaptions;
+    ToastSeconds = o.ToastSeconds;
+    ShowFps = o.ShowFps;
+    InvertParallaxY = o.InvertParallaxY;
+    Drift = o.Drift;
+    Quality = o.Quality;
+    PlayIntro = o.PlayIntro;
+    IntroSeen = o.IntroSeen;
+    AutoPauseOnFocusLoss = o.AutoPauseOnFocusLoss;
+    BackgroundFps = o.BackgroundFps;
     Atmosphere.CopyFrom(o.Atmosphere);
     NewGame.CopyFrom(o.NewGame);
     Clamp();
@@ -194,15 +233,24 @@ public sealed class FlickerCadence
   public FlickerCadence(uint seed) { _state = seed == 0 ? 0x9E3779B9u : seed; }
   private float Next01()
   {
-    _state ^= _state << 13; _state ^= _state >> 17; _state ^= _state << 5;
+    _state ^= _state << 13;
+    _state ^= _state >> 17;
+    _state ^= _state << 5;
     return (_state & 0xFFFFFF) / (float)0xFFFFFF;
   }
   public float Advance(double delta)
   {
     _t += delta;
-    float baseLevel = 0.82f + 0.18f * MathF.Sin((float)_t * 7.3f);
-    if (Next01() < 0.012f) _current = 0.15f + 0.2f * Next01();
-    else _current += (baseLevel - _current) * MathF.Min(1f, (float)delta * 14f);
+    var baseLevel = 0.82f + (0.18f * MathF.Sin((float)_t * 7.3f));
+    if (Next01() < 0.012f)
+    {
+      _current = 0.15f + (0.2f * Next01());
+    }
+    else
+    {
+      _current += (baseLevel - _current) * MathF.Min(1f, (float)delta * 14f);
+    }
+
     return Math.Clamp(_current, 0f, 1f);
   }
 }

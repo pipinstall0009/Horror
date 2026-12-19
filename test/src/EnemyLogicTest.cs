@@ -6,6 +6,7 @@ using Horror.Logic.Enemies;
 using Shouldly;
 
 /// <summary>Verifies the enemy behaviour state machine.</summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class EnemyLogicTest : TestClass
 {
   private EnemyRepo _repo = null!;

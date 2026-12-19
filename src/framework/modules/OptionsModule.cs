@@ -82,13 +82,7 @@ public sealed class OptionsModule : GameModule
       context.Logger.Log($"Угол обзора: {_options.FieldOfView.Value:0}.");
     }, "fov <градусы> — угол обзора");
 
-    console.RegisterCommand("fullscreen", _ =>
-    {
-      if (_options is not null)
-      {
-        _options.SetFullscreen(!_options.Fullscreen.Value);
-      }
-    });
+    console.RegisterCommand("fullscreen", _ => _options?.SetFullscreen(!_options.Fullscreen.Value));
   }
 
   public override void Process(double delta)
@@ -138,10 +132,8 @@ public sealed class OptionsModule : GameModule
 
   public override void Dispose()
   {
-    if (_options is not null)
-    {
-      _options.Changed -= OnChanged;
-    }
+    base.Dispose();
+    _options?.Changed -= OnChanged;
 
     Flush();
     _options?.Dispose();

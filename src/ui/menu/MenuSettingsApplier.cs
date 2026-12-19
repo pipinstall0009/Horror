@@ -1,7 +1,7 @@
+namespace Horror.UI.Menu;
+
 using Godot;
 using Horror.Logic.Menu;
-
-namespace Horror.UI.Menu;
 
 // Applies settings to real engine subsystems. Idempotent: only touches what changed.
 public static class MenuSettingsApplier
@@ -17,13 +17,19 @@ public static class MenuSettingsApplier
   public static void SetFocused(bool focused)
   {
     _focused = focused;
-    if (_s != null) ApplyFps(_s);
+    if (_s != null)
+    {
+      ApplyFps(_s);
+    }
   }
 
   public static void SetDuck(float duck)
   {
     _duck = Mathf.Clamp(duck, 0f, 1f);
-    if (_s != null) ApplyAudio(_s);
+    if (_s != null)
+    {
+      ApplyAudio(_s);
+    }
   }
 
   public static void Apply(MenuSettings s, Viewport vp)
@@ -65,6 +71,7 @@ public static class MenuSettingsApplier
       {
         MenuVSync.Off => DisplayServer.VSyncMode.Disabled,
         MenuVSync.Mailbox => DisplayServer.VSyncMode.Mailbox,
+        MenuVSync.On => DisplayServer.VSyncMode.Enabled,
         _ => DisplayServer.VSyncMode.Enabled
       });
     }
@@ -72,8 +79,12 @@ public static class MenuSettingsApplier
 
   private static void ApplyFps(MenuSettings s)
   {
-    int target = _focused ? s.FpsLimit : Mathf.Min(s.BackgroundFps, s.FpsLimit == 0 ? s.BackgroundFps : s.FpsLimit);
-    if (target == _fps) return;
+    var target = _focused ? s.FpsLimit : Mathf.Min(s.BackgroundFps, s.FpsLimit == 0 ? s.BackgroundFps : s.FpsLimit);
+    if (target == _fps)
+    {
+      return;
+    }
+
     _fps = target;
     Engine.MaxFps = target;
   }
@@ -86,6 +97,7 @@ public static class MenuSettingsApplier
       MenuMsaa.Off => Viewport.Msaa.Disabled,
       MenuMsaa.X4 => Viewport.Msaa.Msaa4X,
       MenuMsaa.X8 => Viewport.Msaa.Msaa8X,
+      MenuMsaa.X2 => Viewport.Msaa.Msaa2X,
       _ => Viewport.Msaa.Msaa2X
     };
     vp.PositionalShadowAtlasSize = s.Shadows ? 4096 : 256;
@@ -93,8 +105,12 @@ public static class MenuSettingsApplier
 
   private static void ApplyAudio(MenuSettings s)
   {
-    int master = AudioServer.GetBusIndex("Master");
-    if (master < 0) return;
+    var master = AudioServer.GetBusIndex("Master");
+    if (master < 0)
+    {
+      return;
+    }
+
     AudioServer.SetBusMute(master, s.Muted);
     AudioServer.SetBusVolumeDb(master, Mathf.LinearToDb(Mathf.Max(0.0001f, s.Master * _duck)));
     SetBus("MenuAmbience", s.Ambience);
@@ -110,8 +126,11 @@ public static class MenuSettingsApplier
       }
       else if (_comp != null)
       {
-        for (int i = 0; i < AudioServer.GetBusEffectCount(master); i++)
-          if (AudioServer.GetBusEffect(master, i) == _comp) { AudioServer.RemoveBusEffect(master, i); break; }
+        for (var i = 0; i < AudioServer.GetBusEffectCount(master); i++)
+        {
+          if (AudioServer.GetBusEffect(master, i) == _comp)
+          { AudioServer.RemoveBusEffect(master, i); break; }
+        }
       }
     }
   }
@@ -119,7 +138,10 @@ public static class MenuSettingsApplier
   private static bool _night;
   private static void SetBus(string name, float linear)
   {
-    int idx = AudioServer.GetBusIndex(name);
-    if (idx >= 0) AudioServer.SetBusVolumeDb(idx, Mathf.LinearToDb(Mathf.Max(0.0001f, linear)));
+    var idx = AudioServer.GetBusIndex(name);
+    if (idx >= 0)
+    {
+      AudioServer.SetBusVolumeDb(idx, Mathf.LinearToDb(Mathf.Max(0.0001f, linear)));
+    }
   }
 }

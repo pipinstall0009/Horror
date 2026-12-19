@@ -1,6 +1,5 @@
 namespace Horror.Tests;
 
-using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using Godot;
 using Horror.Logic.Combat;
@@ -11,6 +10,7 @@ using Shouldly;
 /// timer. The tricky part this pins down is restoring a save that was read before
 /// the player existed.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "GoDotTest invokes Cleanup after each test, including failed cases.")]
 public class CombatRepoTest : TestClass
 {
   private CombatRepo _repo = null!;

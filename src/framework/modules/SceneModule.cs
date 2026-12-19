@@ -28,6 +28,7 @@ public sealed class SceneModule : GameModule
 
   public override void Dispose()
   {
+    base.Dispose();
     if (_scenes is not null && _services is not null)
     {
       _scenes.PreSceneChanged -= _services.ClearScene;

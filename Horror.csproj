@@ -1,9 +1,6 @@
 <Project Sdk="Godot.NET.Sdk/4.8.0">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>Horror</RootNamespace>
     <!-- Catch compiler/mismatch issues with the Introspection generator as early as possible. -->
@@ -21,6 +18,7 @@
 
     <SkipTests Condition="'$(SKIP_TESTS)' != ''">true</SkipTests>
     <RunTests>false</RunTests>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
   <PropertyGroup Condition="('$(Configuration)' == 'Debug' or '$(Configuration)' == 'ExportDebug') and '$(SkipTests)' != 'true' ">

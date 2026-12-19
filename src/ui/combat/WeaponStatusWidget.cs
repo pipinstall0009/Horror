@@ -36,13 +36,16 @@ public partial class WeaponStatusWidget : Control
     _startSubscription = Bootstrap.Instance.Events.Subscribe<GameEvents.ReloadStarted>(OnReloadStarted);
     _finishSubscription = Bootstrap.Instance.Events.Subscribe<GameEvents.ReloadFinished>(OnReloadFinished);
 
-    var box = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
-    box.AnchorRight = 1f;
-    box.AnchorBottom = 1f;
-    box.OffsetLeft = -320;
-    box.OffsetTop = -104;
-    box.OffsetRight = -28;
-    box.OffsetBottom = -34;
+    var box = new VBoxContainer
+    {
+      Alignment = BoxContainer.AlignmentMode.End,
+      AnchorRight = 1f,
+      AnchorBottom = 1f,
+      OffsetLeft = -320,
+      OffsetTop = -104,
+      OffsetRight = -28,
+      OffsetBottom = -34
+    };
     box.AddThemeConstantOverride("separation", 4);
     AddChild(box);
 
@@ -150,6 +153,7 @@ public partial class WeaponStatusWidget : Control
     EFireMode.Auto => "АВТО",
     EFireMode.Burst => "ОЧЕРЕДЬ",
     EFireMode.Semi => "ОДИНОЧНЫЙ",
+    EFireMode.None => "БЛИЖНИЙ БОЙ",
     _ => "БЛИЖНИЙ БОЙ",
   };
 }

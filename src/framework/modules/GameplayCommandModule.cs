@@ -3,7 +3,6 @@ namespace Horror.Framework.Modules;
 using Horror.Gameplay;
 using Horror.Gameplay.Combat;
 using Horror.Logic.Combat;
-using Horror.Logic.Game;
 using Horror.Logic.Player;
 using Horror.Logic.World;
 
