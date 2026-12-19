@@ -1,7 +1,8 @@
 namespace Horror.Gameplay.Levels;
 
-using System;
+using System.IO;
 using Godot;
+using Horror.Logic.Content;
 
 /// <summary>
 /// Data-driven list of levels. Adding a level is a new entry here (plus its
@@ -18,31 +19,23 @@ public partial class LevelCatalog : Resource
 
   [Export] public string DefaultLevelId { get; set; } = "Level_01";
 
-  /// <summary>Resolves a level id to a scene path, or null when unknown.</summary>
-  public string? ResolvePath(string levelId)
+  private ContentIndex<LevelDefinition>? _index;
+  private ContentIndex<LevelDefinition> Index => _index ??= new(ResourcePath, Levels, level => level.Id);
+
+  public void Validate()
   {
+    Index.Require(new(DefaultLevelId), $"{ResourcePath}.DefaultLevelId");
     foreach (var level in Levels)
     {
-      if (level is not null && string.Equals(level.Id, levelId, StringComparison.Ordinal))
+      if (string.IsNullOrWhiteSpace(level.ScenePath) || !ResourceLoader.Exists(level.ScenePath, "PackedScene"))
       {
-        return level.ScenePath;
+        throw new InvalidDataException($"{ResourcePath}[{level.Id}].ScenePath: {level.ScenePath}");
       }
     }
-
-    return null;
   }
 
-  /// <summary>Human-readable name for menus, falling back to the id.</summary>
+  public string? ResolvePath(string levelId) => Index.Find(new(levelId))?.ScenePath;
+
   public string DisplayName(string levelId)
-  {
-    foreach (var level in Levels)
-    {
-      if (level is not null && string.Equals(level.Id, levelId, StringComparison.Ordinal))
-      {
-        return string.IsNullOrEmpty(level.DisplayName) ? level.Id : level.DisplayName;
-      }
-    }
-
-    return levelId;
-  }
+    => Index.Find(new(levelId))?.DisplayName is { Length: > 0 } name ? name : levelId;
 }

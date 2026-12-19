@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=11 format=3 uid="uid://o3ohecaqji4p"]
 
 [ext_resource type="Script" path="res://src/game/enemy/Enemy.cs" id="1_enemy"]
 [ext_resource type="Script" path="res://src/game/combat/Hitbox.cs" id="2_hitbox"]

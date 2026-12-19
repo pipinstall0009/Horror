@@ -21,7 +21,7 @@ using Horror.Logic.World;
 /// </summary>
 public partial class World : Node3D, IStateInfo, IEnemySpawnController
 {
-  private const string FALLBACK_ENEMY_SCENE_PATH = "res://src/game/enemy/Enemy.tscn";
+  private const string FALLBACK_ENEMY_SCENE_PATH = "uid://o3ohecaqji4p";
 
   private readonly WorldRepo _worldRepo = new();
   private readonly WorldLogic _logic = new();
@@ -56,6 +56,13 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
   public override void _Ready()
   {
+    Catalog?.Validate();
+    if (Catalog is not null && Catalog.ResolvePath(DefaultLevel) is null)
+    {
+      Bootstrap.Instance.Logger.Warn($"World.DefaultLevel '{DefaultLevel}' не найден, выбран {Catalog.DefaultLevelId}.");
+      DefaultLevel = Catalog.DefaultLevelId;
+    }
+
     AddToGroup("state");
 
     // The level state is this node's to save, so this node publishes the chunk that

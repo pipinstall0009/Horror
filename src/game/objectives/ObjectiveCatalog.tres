@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ObjectiveCatalog" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="ObjectiveCatalog" load_steps=6 format=3 uid="uid://cwj2gxfjmh1l6"]
 
 [ext_resource type="Script" path="res://src/game/objectives/ObjectiveCatalog.cs" id="1_catalog"]
 [ext_resource type="Script" path="res://src/game/objectives/ObjectiveDefinition.cs" id="2_objective"]

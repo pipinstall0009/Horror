@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemCatalog" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="ItemCatalog" load_steps=5 format=3 uid="uid://dt37o1eim327l"]
 
 [ext_resource type="Script" path="res://src/game/items/ItemCatalog.cs" id="1_catalog"]
 [ext_resource type="Script" path="res://src/game/items/ItemDefinition.cs" id="2_item"]
