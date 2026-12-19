@@ -21,6 +21,19 @@ public sealed class EventBusTest : TestClass, System.IDisposable
   public void Dispose() => _bus.Dispose();
 
   [Test]
+  public void BrokenDiagnosticSinkCannotStopOtherSubscribers()
+  {
+    _bus.OnHandlerError = (_, _) => throw new InvalidOperationException("sink");
+    var received = 0;
+    using var broken = _bus.Subscribe<GameEvents.PlayerDied>(_ => throw new InvalidOperationException("handler"));
+    using var healthy = _bus.Subscribe<GameEvents.PlayerDied>(_ => received++);
+    _bus.Publish(new GameEvents.PlayerDied());
+    received.ShouldBe(1);
+    using var isolated = new EventBus();
+    isolated.OnHandlerError.ShouldBeNull();
+  }
+
+  [Test]
   public void PublishReachesSubscribers()
   {
     var received = 0;
@@ -111,13 +124,13 @@ public sealed class EventBusTest : TestClass, System.IDisposable
   [Test]
   public void AFailingHandlerDoesNotStopTheOthers()
   {
-    var previousSink = EventBus.OnHandlerError;
+    var previousSink = _bus.OnHandlerError;
     var reported = new List<Exception>();
     var received = 0;
 
     try
     {
-      EventBus.OnHandlerError = (exception, _) => reported.Add(exception);
+      _bus.OnHandlerError = (exception, _) => reported.Add(exception);
 
       using var broken = _bus.Subscribe<GameEvents.PlayerDied>(
         _ => throw new InvalidOperationException("этот подписчик сломан"));
@@ -127,7 +140,7 @@ public sealed class EventBusTest : TestClass, System.IDisposable
     }
     finally
     {
-      EventBus.OnHandlerError = previousSink;
+      _bus.OnHandlerError = previousSink;
     }
 
     received.ShouldBe(1, "a broken subscriber must not take the healthy one down with it");

@@ -18,22 +18,24 @@ public sealed class InteractionComponent : Component
   /// <summary>World geometry blocks interaction through walls.</summary>
   private const uint INTERACTABLE_MASK = 1 | 4;
 
+  private readonly IInteractionRepo _repo;
+  private readonly IEventBus _events;
   private readonly Player _player;
-  private IInteractionRepo _repo = null!;
   private IInteractable? _focus;
   private PhysicsRayQueryParameters3D? _ray;
   private bool _requested;
   private string _lastPrompt = string.Empty;
 
-  public InteractionComponent(Player player) : base(player)
+  public InteractionComponent(Player player, IInteractionRepo repo, IEventBus events) : base(player)
   {
+    _repo = repo;
+    _events = events;
     _player = player;
   }
 
   protected override void Ready()
   {
     var player = _player;
-    _repo = Bootstrap.Instance.Services.Get<IInteractionRepo>();
 
     if (player.Camera is null)
     {
@@ -133,6 +135,6 @@ public sealed class InteractionComponent : Component
     }
 
     _lastPrompt = prompt;
-    Bootstrap.Instance.Events.Publish(new GameEvents.InteractionFocusChanged(prompt));
+    _events.Publish(new GameEvents.InteractionFocusChanged(prompt));
   }
 }

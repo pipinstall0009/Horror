@@ -99,11 +99,6 @@ public partial class Bootstrap : Node
     _modules.Dispose();
     Services.ClearAll();
     Instance = null!;
-
-    // Drain unreachable interop wrappers while Godot's native API is still alive.
-    // Only the autoload exits here, never a scene change or a gameplay frame.
-    System.GC.Collect();
-    System.GC.WaitForPendingFinalizers();
   }
 
   /// <summary>
@@ -128,6 +123,11 @@ public partial class Bootstrap : Node
     for (var frame = 0; frame < 60; frame++)
     {
       await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+      if (!IsInstanceValid(this) || !IsInsideTree())
+      {
+        return;
+      }
+
       if (Services.TryGet<IGameRepo>(out var game))
       {
         Logger.Log("Автозапуск: запрос новой игры.");
@@ -150,7 +150,18 @@ public partial class Bootstrap : Node
     _quitting = true;
     _modules.Get<OptionsModule>().Flush();
     Audio.StopEffects();
-    await Blackout.FadeToBlackAsync(0.35f);
-    GetTree().Quit();
+    try
+    {
+      await Blackout.FadeToBlackAsync(0.35f);
+    }
+    catch (System.Exception exception)
+    {
+      Logger.Error(exception, "Ошибка затемнения при выходе.");
+    }
+
+    if (IsInstanceValid(this) && IsInsideTree())
+    {
+      GetTree().Quit();
+    }
   }
 }

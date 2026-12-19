@@ -103,12 +103,15 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Logic.Set<IGameRepo>(Bootstrap.Instance.Services.Get<IGameRepo>());
     Logic.Start();
 
-    var components = Bootstrap.Instance.Components.Manager;
-    Movement = components.Add(new PlayerMovementComponent(this));
-    Look = components.Add(new MouseLookComponent(this));
-    CameraEffects = components.Add(new CameraEffectsComponent(this));
-    Interaction = components.Add(new InteractionComponent(this));
-    Combat = components.Add(new WeaponComponent(this));
+    var app = Bootstrap.Instance;
+    var rules = app.Services.Get<Horror.Logic.Session.RunRules>();
+    var combat = app.Services.Get<ICombatRepo>();
+    var components = app.Components.Manager;
+    Movement = components.Add(new PlayerMovementComponent(this, app.AudioRepo));
+    Look = components.Add(new MouseLookComponent(this, app.Options));
+    CameraEffects = components.Add(new CameraEffectsComponent(this, app.Options, combat, rules.StreamSeed(3)));
+    Interaction = components.Add(new InteractionComponent(this, app.Services.Get<Horror.Logic.Interaction.IInteractionRepo>(), app.Events));
+    Combat = components.Add(new WeaponComponent(this, combat, app.Events, app.AudioRepo, rules));
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());

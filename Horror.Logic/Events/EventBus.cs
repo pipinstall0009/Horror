@@ -24,7 +24,7 @@ public sealed class EventBus : IEventBus
   /// Called with the exception and the event type when a handler throws. Set once by
   /// the framework layer at boot.
   /// </summary>
-  public static Action<Exception, Type>? OnHandlerError { get; set; }
+  public Action<Exception, Type>? OnHandlerError { get; set; }
 
   private readonly Dictionary<Type, Delegate[]> _handlers = new();
 
@@ -83,15 +83,26 @@ public sealed class EventBus : IEventBus
     _handlers[typeof(T)] = next;
   }
 
-  public void Dispose() => _handlers.Clear();
+  public void Dispose()
+  {
+    OnHandlerError = null;
+    _handlers.Clear();
+  }
 
-  private static void Report(Exception exception, Type eventType)
+  private void Report(Exception exception, Type eventType)
   {
     var sink = OnHandlerError;
     if (sink is not null)
     {
-      sink(exception, eventType);
-      return;
+      try
+      {
+        sink(exception, eventType);
+        return;
+      }
+      catch (Exception reportingFailure)
+      {
+        Console.Error.WriteLine($"[EventBus] Error sink failed: {reportingFailure.Message}");
+      }
     }
 
     Console.Error.WriteLine(

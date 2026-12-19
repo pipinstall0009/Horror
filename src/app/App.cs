@@ -19,7 +19,8 @@ public partial class App : Node, IStateInfo
   private readonly AppLogic _logic = new();
 
   private AppLogic.IBinding _binding = null!;
-  private bool _fading;
+  private readonly System.Threading.CancellationTokenSource _lifetime = new();
+  private readonly AppLogic.Data _data = new();
 
   public string StateLabel { get; private set; } = nameof(AppLogic.State);
 
@@ -47,7 +48,7 @@ public partial class App : Node, IStateInfo
 
     _binding.When<AppLogic.State>(state => StateLabel = state.GetType().Name);
 
-    _logic.Set(new AppLogic.Data());
+    _logic.Set(_data);
     _logic.Set<IAppRepo>(_appRepo);
     _logic.Start();
 
@@ -57,7 +58,10 @@ public partial class App : Node, IStateInfo
 
   public override void _ExitTree()
   {
+    _lifetime.Cancel();
+    _data.Callback = null;
     _logic.Stop();
+    _lifetime.Dispose();
     _binding.Dispose();
     _appRepo.Dispose();
   }
@@ -69,28 +73,32 @@ public partial class App : Node, IStateInfo
 
   private void ApplyBlackout(bool on)
   {
-    if (on)
+    if (!_lifetime.IsCancellationRequested)
     {
-      _ = FadeToBlackAsync();
-    }
-    else
-    {
-      _ = Bootstrap.Instance.Blackout.FadeFromBlackAsync(0.35f);
+      _ = FadeAsync(on, _lifetime.Token);
     }
   }
 
-  private async Task FadeToBlackAsync()
+  private async Task FadeAsync(bool on, System.Threading.CancellationToken token)
   {
-    if (_fading)
+    var host = Bootstrap.Instance;
+    try
+    {
+      var fade = on ? host.Blackout.FadeToBlackAsync(0.35f) : host.Blackout.FadeFromBlackAsync(0.35f);
+      await fade.WaitAsync(token);
+    }
+    catch (System.OperationCanceledException) when (token.IsCancellationRequested)
     {
       return;
     }
+    catch (System.Exception exception)
+    {
+      host.Logger.Error(exception, "Ошибка затемнения экрана.");
+    }
 
-    _fading = true;
-
-    await Bootstrap.Instance.Blackout.FadeToBlackAsync(0.35f);
-
-    _fading = false;
-    _logic.Input(new AppLogic.Input.BlackoutFinished());
+    if (on && !token.IsCancellationRequested && IsInstanceValid(this) && IsInsideTree())
+    {
+      _logic.Input(new AppLogic.Input.BlackoutFinished());
+    }
   }
 }

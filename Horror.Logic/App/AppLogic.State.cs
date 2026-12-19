@@ -51,7 +51,9 @@ public partial class AppLogic
         this.OnExit(() =>
         {
           var data = Get<Data>();
-          data.Callback?.Invoke();
+          var callback = data.Callback;
+          data.Callback = null;
+          callback?.Invoke();
           Output(new Output.SetBlackout(false));
         });
       }

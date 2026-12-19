@@ -21,6 +21,15 @@ public class ServicesScopeTest : TestClass
   public void Setup() => _services = new Services();
 
   [Test]
+  public void DuplicateRegistrationDoesNotOverwriteTheOwner()
+  {
+    var owner = new AudioRepo();
+    _services.RegisterScene(owner);
+    Should.Throw<System.InvalidOperationException>(() => _services.RegisterScene(new AudioRepo()));
+    _services.Get<AudioRepo>().ShouldBeSameAs(owner);
+  }
+
+  [Test]
   public void AppServicesSurviveClearingTheScene()
   {
     _services.RegisterApp<IAudioRepo>(new AudioRepo());

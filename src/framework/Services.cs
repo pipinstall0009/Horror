@@ -77,13 +77,19 @@ public sealed class Services : IServiceRegistry
   public void RegisterApp<T>(T service) where T : class
   {
     ArgumentNullException.ThrowIfNull(service);
-    _app[typeof(T)] = service;
+    if (!_app.TryAdd(typeof(T), service))
+    {
+      throw new InvalidOperationException($"Duplicate app service: {typeof(T).Name}");
+    }
   }
 
   public void RegisterScene<T>(T service) where T : class
   {
     ArgumentNullException.ThrowIfNull(service);
-    _scene[typeof(T)] = service;
+    if (!_scene.TryAdd(typeof(T), service))
+    {
+      throw new InvalidOperationException($"Duplicate scene service: {typeof(T).Name}");
+    }
   }
 
   public void Register<T>(T service) where T : class => RegisterScene(service);

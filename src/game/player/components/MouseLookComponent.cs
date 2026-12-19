@@ -12,10 +12,12 @@ public sealed class MouseLookComponent : Component
 {
   private const float MaxPitch = 1.45f;
 
+  private readonly Horror.Logic.Options.IOptionsRepo _options;
   private readonly Player _player;
 
-  public MouseLookComponent(Player player) : base(player)
+  public MouseLookComponent(Player player, Horror.Logic.Options.IOptionsRepo options) : base(player)
   {
+    _options = options;
     _player = player;
   }
 
@@ -38,7 +40,7 @@ public sealed class MouseLookComponent : Component
       return;
     }
 
-    var options = Bootstrap.Instance.Options;
+    var options = _options;
     var sensitivity = _player.MouseRadiansPerPixel * options.MouseSensitivity.Value;
     var vertical = options.InvertYAxis.Value ? -motion.Relative.Y : motion.Relative.Y;
 

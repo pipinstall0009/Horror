@@ -6,7 +6,6 @@ using Horror.Framework.Components;
 using Horror.Gameplay.Combat;
 using Horror.Logic.Combat;
 using Horror.Logic.Events;
-using Horror.Logic.Player;
 
 /// <summary>
 /// Drives the player's weapons: turns input into <see cref="CombatLogic"/> inputs
@@ -22,11 +21,12 @@ public sealed class WeaponComponent : Component
 {
   private const string SOURCE = "player";
 
+  private readonly ICombatRepo _repo;
+  private readonly IEventBus _events;
+  private readonly Horror.Logic.Audio.IAudioRepo _audio;
+  private readonly Horror.Logic.Session.RunRules _rules;
   private readonly Player _player;
 
-  private ICombatRepo _repo = null!;
-  private IPlayerRepo _playerRepo = null!;
-  private IEventBus _events = null!;
   private CombatLogic _logic = null!;
   private CombatLogic.IBinding _binding = null!;
   private HitscanResolver _resolver = null!;
@@ -36,8 +36,12 @@ public sealed class WeaponComponent : Component
   private float _lastYaw;
   private float _lastPitch;
 
-  public WeaponComponent(Player player) : base(player)
+  public WeaponComponent(Player player, ICombatRepo repo, IEventBus events, Horror.Logic.Audio.IAudioRepo audio, Horror.Logic.Session.RunRules rules) : base(player)
   {
+    _repo = repo;
+    _events = events;
+    _audio = audio;
+    _rules = rules;
     _player = player;
   }
 
@@ -53,20 +57,13 @@ public sealed class WeaponComponent : Component
 
     _camera = camera;
 
-    var services = Bootstrap.Instance.Services;
-    _repo = services.Get<ICombatRepo>();
-    _playerRepo = services.Get<IPlayerRepo>();
-    _events = Bootstrap.Instance.Events;
-
-    var rules = services.Get<Horror.Logic.Session.RunRules>();
-
     // Impact feedback lives on the player so it dies with the level, but it is
     // top-level in the tree so effects stay where the hits landed.
     _effects = player.AttachChild(new ImpactEffects { Name = "CombatFx" });
 
     _view = camera.AttachChild(new WeaponView { Name = "WeaponView" });
 
-    _resolver = new HitscanResolver(_effects, rules.StreamSeed(1));
+    _resolver = new HitscanResolver(_effects, _rules.StreamSeed(1));
 
     _logic = new CombatLogic();
     _binding = _logic.Bind();
@@ -78,7 +75,7 @@ public sealed class WeaponComponent : Component
       .Handle((in CombatLogic.Output.MeleeStarted output) => OnMeleeStarted(output))
       .Handle((in CombatLogic.Output.MeleeSwing output) => OnMeleeSwing(output))
       .Handle((in CombatLogic.Output.BlockChanged output) => OnBlockChanged(output))
-      .Handle((in CombatLogic.Output.StaminaSpent output) => _playerRepo.DrainStamina(output.Amount))
+      .Handle((in CombatLogic.Output.StaminaSpent output) => _player.Repo.DrainStamina(output.Amount))
       .Handle((in CombatLogic.Output.StaminaDenied output) => PlaySfx("no_stamina", -16f))
       .Handle((in CombatLogic.Output.WeaponEquipped output) => OnWeaponEquipped())
       .Handle((in CombatLogic.Output.Staggered output) => { })
@@ -86,7 +83,7 @@ public sealed class WeaponComponent : Component
       .Handle((in CombatLogic.Output.Jammed output) => OnJammed())
       .Handle((in CombatLogic.Output.JamCleared output) => OnJamCleared());
 
-    _logic.Set(new CombatLogic.Data { Random = new System.Random(rules.StreamSeed(2)) });
+    _logic.Set(new CombatLogic.Data { Random = new System.Random(_rules.StreamSeed(2)) });
     _logic.Set<ICombatRepo>(_repo);
     _logic.Start();
     _logic.Input(new CombatLogic.Input.Equipped());
@@ -129,7 +126,7 @@ public sealed class WeaponComponent : Component
     var player = _player;
 
     var trigger = player.InputEnabled && Godot.Input.IsActionPressed("attack");
-    _logic.Input(new CombatLogic.Input.Tick(delta, trigger, _playerRepo.Stamina.Value));
+    _logic.Input(new CombatLogic.Input.Tick(delta, trigger, _player.Repo.Stamina.Value));
     _repo.Tick(delta);
 
     // Spread recovers while the trigger is not pulled.
@@ -341,7 +338,7 @@ public sealed class WeaponComponent : Component
     _events.Publish(new GameEvents.HitLanded(true, outcome.Critical, outcome.Killed, true));
   }
 
-  private static void OnBlockChanged(in CombatLogic.Output.BlockChanged output)
+  private void OnBlockChanged(in CombatLogic.Output.BlockChanged output)
   {
     if (output.Blocking)
     {
@@ -376,6 +373,6 @@ public sealed class WeaponComponent : Component
     _view.PlayJamClear();
   }
 
-  private static void PlaySfx(string name, float volumeDb)
-    => Bootstrap.Instance.AudioRepo.PlaySfx(name, volumeDb);
+  private void PlaySfx(string name, float volumeDb)
+    => _audio.PlaySfx(name, volumeDb);
 }

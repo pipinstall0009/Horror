@@ -13,18 +13,23 @@ using Horror.Logic.Combat;
 /// </summary>
 public sealed class CameraEffectsComponent : Component
 {
+  private readonly Horror.Logic.Options.IOptionsRepo _options;
+  private readonly ICombatRepo _combat;
+  private readonly int _seed;
   private readonly Player _player;
   private Random _noise = null!;
   private Camera3D _camera = null!;
-  private ICombatRepo? _combat;
   private Vector3 _basePosition;
   private Vector2 _recoil;
 
   private double _bobPhase;
   private double _shakeTime;
 
-  public CameraEffectsComponent(Player player) : base(player)
+  public CameraEffectsComponent(Player player, Horror.Logic.Options.IOptionsRepo options, ICombatRepo combat, int seed) : base(player)
   {
+    _options = options;
+    _combat = combat;
+    _seed = seed;
     _player = player;
   }
 
@@ -39,14 +44,10 @@ public sealed class CameraEffectsComponent : Component
       return;
     }
 
-    _noise = new Random(Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>().StreamSeed(3));
+    _noise = new Random(_seed);
     _camera = player.Camera;
     _basePosition = _camera.Position;
     player.Repo.Damaged += OnDamaged;
-
-    // Optional: aiming narrows the field of view, which is a combat fact rather
-    // than a camera option.
-    Bootstrap.Instance.Services.TryGet<ICombatRepo>(out _combat);
 
     SetProcess(true);
   }
@@ -75,7 +76,7 @@ public sealed class CameraEffectsComponent : Component
 
   protected override void Process(double delta)
   {
-    var options = Bootstrap.Instance.Options;
+    var options = _options;
     var step = (float)delta;
 
     // Aims down the sights: narrow the field of view towards the weapon's scale.
@@ -126,7 +127,7 @@ public sealed class CameraEffectsComponent : Component
 
   private void OnDamaged()
   {
-    if (Bootstrap.Instance.Options.ScreenShake.Value)
+    if (_options.ScreenShake.Value)
     {
       _shakeTime = 0.35d;
     }

@@ -11,10 +11,12 @@ using Horror.Logic.Player;
 /// </summary>
 public sealed class PlayerMovementComponent : Component
 {
+  private readonly Horror.Logic.Audio.IAudioRepo _audio;
   private readonly Player _player;
 
-  public PlayerMovementComponent(Player player) : base(player)
+  public PlayerMovementComponent(Player player, Horror.Logic.Audio.IAudioRepo audio) : base(player)
   {
+    _audio = audio;
     _player = player;
   }
 
@@ -45,7 +47,7 @@ public sealed class PlayerMovementComponent : Component
     {
       velocity.Y = player.JumpVelocity;
       player.WantsToJump = false;
-      Bootstrap.Instance.AudioRepo.PlaySfx("jump", -10f);
+      _audio.PlaySfx("jump", -10f);
     }
     else if (velocity.Y < 0f)
     {

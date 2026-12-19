@@ -18,6 +18,45 @@ public class ArchitectureTest : TestClass
   public ArchitectureTest(Node testScene) : base(testScene) { }
 
   [Test]
+  public void ComponentsMustDeclareDependenciesWithoutAServiceRegistry()
+  {
+    var component = typeof(Horror.Framework.Components.Component);
+    var classes = component.Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(component));
+    foreach (var type in classes)
+    {
+      foreach (var dependency in type.GetConstructors().SelectMany(ctor => ctor.GetParameters()))
+      {
+        typeof(Horror.Framework.IServiceRegistry).IsAssignableFrom(dependency.ParameterType).ShouldBeFalse(type.Name);
+        dependency.ParameterType.ShouldNotBe(typeof(Horror.Framework.Bootstrap));
+      }
+
+      var file = ProjectSettings.GlobalizePath("res://src/game");
+      var source = System.IO.Directory.GetFiles(file, $"{type.Name}.cs", System.IO.SearchOption.AllDirectories);
+      if (type.Namespace?.StartsWith("Horror.Gameplay.", StringComparison.Ordinal) == true)
+      {
+        source.Length.ShouldBe(1);
+        System.IO.File.ReadAllText(source.Single()).ShouldNotContain("Bootstrap.Instance");
+      }
+    }
+  }
+
+  [Test]
+  public void SimulationFeaturesCannotDependOnMenuOrSaveAdapters()
+  {
+    var root = ProjectSettings.GlobalizePath("res://Horror.Logic");
+    foreach (var feature in new[] { "Combat", "Enemies", "Items", "Player", "World" })
+    {
+      foreach (var path in System.IO.Directory.EnumerateFiles(System.IO.Path.Combine(root, feature), "*.cs", System.IO.SearchOption.AllDirectories))
+      {
+        var source = System.IO.File.ReadAllText(path);
+        source.ShouldNotContain("Horror.Logic.Menu");
+        source.ShouldNotContain("Horror.Logic.Save");
+        source.ShouldNotContain("using Godot");
+      }
+    }
+  }
+
+  [Test]
   public void TheLogicLayerDoesNotReferenceGodot()
   {
     var engineReferences = typeof(EventBus).Assembly
@@ -40,6 +79,12 @@ public class ArchitectureTest : TestClass
 
     foreach (var type in events)
     {
+      foreach (var field in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public))
+      {
+        field.IsInitOnly.ShouldBeTrue($"{type.Name}.{field.Name} must be readonly");
+        (field.FieldType.IsValueType || field.FieldType == typeof(string)).ShouldBeTrue(field.Name);
+      }
+
       type.IsValueType.ShouldBeTrue($"{type.Name} must be a struct, not a class");
     }
   }
