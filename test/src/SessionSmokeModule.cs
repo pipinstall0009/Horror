@@ -9,6 +9,7 @@ using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Items;
 using Horror.Logic.Objectives;
+using Horror.Logic.World;
 
 public sealed class SessionSmokeModule : GameModule
 {
@@ -21,6 +22,7 @@ public sealed class SessionSmokeModule : GameModule
   private int _restoredFrames;
   private bool _retrying;
   private int _pauseTicks;
+  private bool _visitedHome;
 
   public override void Initialize(ModuleContext context)
   {
@@ -91,6 +93,29 @@ public sealed class SessionSmokeModule : GameModule
 
     if (_readyCount == 0 || tree.Paused)
     {
+      return;
+    }
+
+    if (!_visitedHome)
+    {
+      if (tree.GetFirstNodeInGroup("player") is not Gameplay.Player { ExplorationOnly: true, Combat: null } child ||
+          tree.Root.FindChild("FrontDoor", true, false) is not HingedDoor { CanInteract: true } frontDoor ||
+          !Mathf.IsEqualApprox(child.Head.Position.Y, 1.32f))
+      {
+        Finish(tree, "Missing childhood spawn or locked front door");
+        return;
+      }
+
+      frontDoor.Interact(child);
+      if (frontDoor.CanInteract || !context.Services.Get<IObjectiveRepo>().HasFlag("home.front_door"))
+      {
+        Finish(tree, "Front door did not persist the opening");
+        return;
+      }
+
+      _visitedHome = true;
+      _readyCount = 0;
+      context.Services.Get<IWorldRepo>().Transition("Level_01");
       return;
     }
 

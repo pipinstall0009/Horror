@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/player/Player.tscn" id="1"]
+
+[node name="Child" instance=ExtResource("1")]
+StandHeight = 1.32
+CrouchHeight = 0.84
+WalkSpeed = 2.15
+ExplorationOnly = true

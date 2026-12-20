@@ -20,12 +20,22 @@ public partial class PlayerProvider : Node3D
   public void Spawn(Node3D level, string? entrypoint, PlayerSaveChunk? saved)
   {
     var marker = string.IsNullOrEmpty(entrypoint) ? "PlayerSpawn" : entrypoint;
-    var position = saved is null
-      ? level.GetNodeOrNull<Marker3D>(marker)?.GlobalPosition
-        ?? throw new System.IO.InvalidDataException($"Missing spawn: {marker}")
-      : new Vector3(saved.X, saved.Y, saved.Z);
-    var yaw = saved?.Yaw ?? 0f;
-    var scene = GD.Load<PackedScene>(PLAYER_SCENE_PATH)
+    Vector3 position;
+    float yaw;
+    if (saved is null)
+    {
+      var spawn = level.GetNodeOrNull<Marker3D>(marker)
+        ?? throw new System.IO.InvalidDataException($"Missing spawn: {marker}");
+      position = spawn.GlobalPosition;
+      yaw = spawn.GlobalRotation.Y;
+    }
+    else
+    {
+      position = new Vector3(saved.X, saved.Y, saved.Z);
+      yaw = saved.Yaw;
+    }
+
+    var scene = (level as Levels.PlayableLevel)?.PlayerTemplate ?? GD.Load<PackedScene>(PLAYER_SCENE_PATH)
       ?? throw new System.IO.InvalidDataException(PLAYER_SCENE_PATH);
     Despawn();
     _player = scene.Instantiate<Player>();

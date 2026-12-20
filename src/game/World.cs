@@ -42,7 +42,9 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   private SpawnDirector _spawnDirector = null!;
 
   [Export]
-  public string DefaultLevel { get; set; } = "Level_01";
+  public string DefaultLevel { get; set; } = string.Empty;
+
+  public bool ExplorationOnly => _provider.Current?.ExplorationOnly == true;
 
   /// <summary>Optional registry of levels; falls back to the path convention.</summary>
   [Export]
@@ -66,7 +68,11 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   public override void _Ready()
   {
     Catalog?.Validate();
-    if (Catalog is not null && Catalog.ResolvePath(DefaultLevel) is null)
+    if (Catalog is not null && string.IsNullOrEmpty(DefaultLevel))
+    {
+      DefaultLevel = Catalog.DefaultLevelId;
+    }
+    else if (Catalog is not null && Catalog.ResolvePath(DefaultLevel) is null)
     {
       Bootstrap.Instance.Logger.Warn($"World.DefaultLevel '{DefaultLevel}' не найден, выбран {Catalog.DefaultLevelId}.");
       DefaultLevel = Catalog.DefaultLevelId;

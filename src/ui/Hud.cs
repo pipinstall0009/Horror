@@ -91,6 +91,17 @@ public partial class Hud : Control
   private void OnInventoryChanged(ItemStack stack) => RefreshInventory();
   private void OnObjectivesChanged(ObjectiveInfo objective) => RefreshObjectives();
 
+  public void SetExplorationMode(bool exploring)
+  {
+    foreach (var child in GetChildren())
+    {
+      if (child is CanvasItem item && child != _prompt)
+      {
+        item.Visible = !exploring;
+      }
+    }
+  }
+
   private void BuildUi()
   {
     // Combat feedback lives in its own widgets: they read the combat repo and the

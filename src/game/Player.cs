@@ -27,6 +27,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
   [Export] public float JumpVelocity { get; set; } = 4.6f;
   [Export] public float Gravity { get; set; } = 14f;
   [Export] public float StandHeight { get; set; } = 1.65f;
+  [Export] public bool ExplorationOnly { get; set; }
   [Export] public float CrouchHeight { get; set; } = 0.95f;
   [Export] public float BatteryDrainPerSecond { get; set; } = 0.5f;
 
@@ -57,7 +58,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
   public WeaponComponent? Combat { get; private set; }
 
   private PlayerLogic.IBinding _binding = null!;
-  private CapsuleShape3D? _capsule;
+  private CollisionShape3D? _bodyShape;
   private bool _crouched;
 
   public override void _Ready()
@@ -70,7 +71,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     var head = GetNodeOrNull<Node3D>("Head");
     var camera = head?.GetNodeOrNull<Camera3D>("Camera");
     var flashlight = head?.GetNodeOrNull<SpotLight3D>("Flashlight");
-    _capsule = GetNodeOrNull<CollisionShape3D>("Collision")?.Shape as CapsuleShape3D;
+    _bodyShape = GetNodeOrNull<CollisionShape3D>("Collision");
 
     if (head is null || camera is null || flashlight is null)
     {
@@ -80,6 +81,8 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     }
 
     Head = head;
+    Head.Position = Vector3.Up * StandHeight;
+    SetBodyHeight(StandHeight);
     Camera = camera;
     Flashlight = flashlight;
     Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
@@ -111,7 +114,10 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Look = components.Add(new MouseLookComponent(this, app.Options));
     CameraEffects = components.Add(new CameraEffectsComponent(this, app.Options, combat, rules.StreamSeed(3)));
     Interaction = components.Add(new InteractionComponent(this, app.Services.Get<Horror.Logic.Interaction.IInteractionRepo>(), app.Events));
-    Combat = components.Add(new WeaponComponent(this, combat, app.Events, app.AudioRepo, rules));
+    if (!ExplorationOnly)
+    {
+      Combat = components.Add(new WeaponComponent(this, combat, app.Events, app.AudioRepo, rules));
+    }
 
     Flashlight.Visible = false;
     Logic.Input(new PlayerLogic.Input.Enable());
@@ -295,12 +301,21 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     }
   }
 
+  private void SetBodyHeight(float eyeHeight)
+  {
+    if (_bodyShape?.Shape is CapsuleShape3D capsule)
+    {
+      capsule.Height = eyeHeight + 0.1f;
+      _bodyShape.Position = Vector3.Up * (capsule.Height / 2f);
+    }
+  }
+
   private void OnSetCrouched(bool crouched)
   {
     _crouched = crouched;
     var height = crouched ? CrouchHeight : StandHeight;
 
-    _capsule?.Height = height + 0.1f;
+    SetBodyHeight(height);
 
     var tween = CreateTween();
     tween.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);

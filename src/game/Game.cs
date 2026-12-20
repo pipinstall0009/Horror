@@ -224,6 +224,7 @@ public partial class Game : Node, IStateInfo
   {
     if (_world.HasPlayer)
     {
+      _hud.SetExplorationMode(_world.ExplorationOnly);
       _checkpoint = _saveSystem.Capture();
     }
   }
