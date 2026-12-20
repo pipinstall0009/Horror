@@ -227,3 +227,9 @@ shooting and melee, with the rules in `Horror.Logic` and thin engine shells.
 - Routed menu operations through session and application contracts. Loading a world no longer clears restored inventory.
 - Released pooled audio streams on teardown and handled interrupted music fade-outs.
 - Added persistent pickup and lock conditions. Level_01 now requires the keycard for the service door. Added an in-engine regression scenario to CI.
+
+## Исправления по аудиту игровой сессии
+
+- Восстановление с откатом, контрольная точка текущего прохождения, проверка слотов и отмена удаления вместе с превью.
+- Правила прохождения, инвентарь, бой, настройки и время жизни сервисов получили регрессионные проверки.
+- Обычные переходы загружают PackedScene в фоне. Загрузка из сейва остаётся синхронной для отката.

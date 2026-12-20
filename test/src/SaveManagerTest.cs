@@ -5,7 +5,6 @@ using System.Linq;
 using Chickensoft.GoDotTest;
 using Godot;
 using Horror.Framework;
-using Horror.Game.Save;
 using Horror.Logic.Save;
 using Shouldly;
 
@@ -247,16 +246,36 @@ public class SaveManagerTest : TestClass
     var bytes = System.Text.Encoding.UTF8.GetBytes("""{"Version":55,"Extra":7}""");
     try
     {
-      SaveSlotFiles.Restore(slot, bytes).ShouldBeTrue();
-      SaveSlotFiles.BackupAndDelete(slot).ShouldBe(bytes);
+      var path = ProjectSettings.GlobalizePath($"user://saves/{slot}.json");
+      var preview = ProjectSettings.GlobalizePath($"user://saves/thumbnails/{slot}.png");
+      System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(preview)!);
+      System.IO.File.WriteAllBytes(path, bytes);
+      System.IO.File.WriteAllBytes(preview, bytes);
+      using var first = DeletedSlot.TryDelete(slot).ShouldNotBeNull();
+      System.IO.File.Exists(preview).ShouldBeFalse();
+      first.Restore().ShouldBeTrue();
+      System.IO.File.ReadAllBytes(path).ShouldBe(bytes);
+      System.IO.File.ReadAllBytes(preview).ShouldBe(bytes);
+      using var second = DeletedSlot.TryDelete(slot).ShouldNotBeNull();
       _saves.Write(slot, new SaveDocument()).ShouldBeTrue();
-      SaveSlotFiles.Restore(slot, bytes).ShouldBeFalse();
+      second.Restore().ShouldBeFalse();
       _saves.Read(slot).ShouldNotBeNull();
     }
     finally
     {
       _saves.Delete(slot);
     }
+  }
+
+  [Test]
+  public async System.Threading.Tasks.Task ClosingMenuCancelsPendingSlotPublication()
+  {
+    var reader = new FileSaveSlotReader();
+    var published = false;
+    var pending = reader.RefreshAsync(_ => published = true);
+    reader.Dispose();
+    await pending;
+    published.ShouldBeFalse();
   }
 
   [Test]

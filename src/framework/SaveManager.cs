@@ -197,7 +197,7 @@ public sealed class SaveManager
       return Array.Empty<SaveSlotInfo>();
     }
 
-    return new Horror.Game.Save.FileSaveSlotReader().ReadSlots()
+    return new FileSaveSlotReader().ReadSlots()
       .Select(slot => new SaveSlotInfo
       {
         Name = slot.SlotId,

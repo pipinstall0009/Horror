@@ -37,3 +37,11 @@ Bootstrap читает --autostart один раз, MainMenu пропускае�
 Для нового замка создать экземпляр SimpleInteractable, указать RequiredItemId, LockedPrompt и уникальный Flag. Для двери, исчезающей после открытия, задать RemoveOnUse и слой мира вместе со слоем взаимодействия. Для одноразового предмета задать стабильный CollectedFlag. Флаги хранятся в существующем session. В старых файлах без такого флага история подбора неизвестна. InteractionGate в Horror.Logic/Interaction проверяет условие и защищает от повторного входа.
 
 Проверка Debug в CI — godot --headless --fixed-fps 60 --quit-after 900 -- --autostart --smoke-session. Требуются код 0 и отдельная строка SMOKE PASS. Тест работает с объектами Level_01, затрагивает только быстрое сохранение в памяти.
+
+## Аудит игровой сессии
+
+- `src/game/save/FileSaveSlotReader.cs` → `src/framework/FileSaveSlotReader.cs`. UID сохранён. Оба меню вызывают RefreshAsync и отменяют чтение в _ExitTree.
+- WeaponLogic → CombatLogic. PauseMenuLogic → PauseBridge. Старый LoadingOverlay удалён.
+- IAutoProp → IReadOnlyValue. Владельцы публикуют изменения через ObservableValue.
+- Game.tscn хранит ссылки на World, Hud, MainMenu и PauseMenu. При замене узлов назначьте их в инспекторе.
+- Локальная настройка MCP хранится в override.cfg. Для запуска игры плагин не требуется.

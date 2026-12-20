@@ -158,7 +158,14 @@ public sealed class SessionSmokeModule : GameModule
 
       _readyCount = 0;
       _retrying = true;
-      _game.RequestGameOver();
+      var health = context.Services.Get<Horror.Logic.Player.IPlayerRepo>();
+      health.Damage(health.Health.Value);
+      if (!tree.Paused || health.Health.Value != 0)
+      {
+        Finish(tree, "Lethal damage did not cause game over");
+        return;
+      }
+
       _game.Autoload();
     }
   }

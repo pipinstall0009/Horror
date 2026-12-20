@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Godot;
 using Horror.Framework;
 using Horror.Game.Menu;
-using Horror.Game.Save;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Menu;
@@ -208,7 +207,11 @@ public partial class PauseMenu : CanvasLayer
       c.QueueFree();
     }
 
-    var slots = _slots.ReadSlots();
+    _ = _slots.RefreshAsync(BuildSlots);
+  }
+
+  private void BuildSlots(System.Collections.Generic.IReadOnlyList<Horror.Logic.Menu.SaveSlotInfo> slots)
+  {
     if (slots.Count == 0)
     { _loadRows.AddChild(new Label { Text = "Сохранений пока нет." }); return; }
     foreach (var s in slots)
@@ -428,6 +431,7 @@ public partial class PauseMenu : CanvasLayer
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);
     _sound?.Dispose();
+    _slots.Dispose();
     base._ExitTree();
   }
 }

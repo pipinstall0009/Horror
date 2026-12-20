@@ -50,9 +50,9 @@ public partial class GameOverMenu : Control
 
     box.AddChild(Ui.Label("ВЫ ПОГИБЛИ", 64, Ui.AccentColor));
     box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 12) });
-    _retry = Ui.Button("Повторить", () => _logic.Input(new GameOverMenuLogic.Input.OnRetryPressed()));
+    _retry = Ui.Button(Tr("Повторить"), () => _logic.Input(new GameOverMenuLogic.Input.OnRetryPressed()));
     box.AddChild(_retry);
-    box.AddChild(Ui.Button("Выйти в меню", () => _logic.Input(new GameOverMenuLogic.Input.OnQuitToMenuPressed())));
+    box.AddChild(Ui.Button(Tr("Выйти в меню"), () => _logic.Input(new GameOverMenuLogic.Input.OnQuitToMenuPressed())));
 
     AddChild(Ui.Center(panel));
   }

@@ -90,6 +90,34 @@ public class ArchitectureTest : TestClass
   }
 
   [Test]
+  public void DomainImportsRespectFeatureBoundaries()
+  {
+    string[] allowed = [
+      "Interaction.Items", "Interaction.Objectives", "Items.Events", "Menus.Game",
+      "Objectives.Events", "Objectives.Session", "Player.Game", "Session.Menu", "World.Game"
+    ];
+    var root = ProjectSettings.GlobalizePath("res://Horror.Logic");
+    foreach (var file in System.IO.Directory.EnumerateFiles(root, "*.cs", System.IO.SearchOption.AllDirectories))
+    {
+      var feature = System.IO.Path.GetRelativePath(root, file).Split(System.IO.Path.DirectorySeparatorChar)[0];
+      if (feature is "obj" or "bin")
+      {
+        continue;
+      }
+
+      const string prefix = "using Horror.Logic.";
+      foreach (var line in System.IO.File.ReadLines(file).Select(line => line.Trim()).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)))
+      {
+        var target = line[prefix.Length..].Split('.', ';')[0];
+        if (feature != target)
+        {
+          allowed.ShouldContain($"{feature}.{target}", file);
+        }
+      }
+    }
+  }
+
+  [Test]
   public void PublicDomainContractsStayInsideLogic()
   {
     var assembly = typeof(EventBus).Assembly;

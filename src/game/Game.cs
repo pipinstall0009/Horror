@@ -44,10 +44,10 @@ public partial class Game : Node, IStateInfo
   private GameLogic.IBinding _binding = null!;
   private GameLogic.State _state = null!;
 
-  private World _world = null!;
-  private Hud _hud = null!;
-  private MainMenu _mainMenu = null!;
-  private PauseMenu _pauseMenu = null!;
+  [Export] private World _world = null!;
+  [Export] private Hud _hud = null!;
+  [Export] private MainMenu _mainMenu = null!;
+  [Export] private PauseMenu _pauseMenu = null!;
 
   private double _stuckSeconds;
   private bool _captureThumbnailOnNextFrame;
@@ -89,10 +89,10 @@ public partial class Game : Node, IStateInfo
   {
     AddToGroup("state");
 
-    _world = GetNode<World>(nameof(World));
-    _hud = GetNode<Hud>($"UI/{nameof(Hud)}");
-    _mainMenu = GetNode<MainMenu>($"UI/{nameof(MainMenu)}");
-    _pauseMenu = GetNode<PauseMenu>($"UI/{nameof(PauseMenu)}");
+    if (_world is null || _hud is null || _mainMenu is null || _pauseMenu is null)
+    {
+      throw new System.InvalidOperationException("Game.tscn requires World, Hud, MainMenu and PauseMenu references");
+    }
 
     RegisterSaveChunks();
     _world.LoadFailed += OnWorldFailed;

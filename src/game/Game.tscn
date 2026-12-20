@@ -8,9 +8,13 @@
 [ext_resource type="Script" path="res://src/ui/GameOverMenu.cs" id="6_gameover"]
 [ext_resource type="Script" path="res://src/ui/OptionsMenu.cs" id="7_options"]
 
-[node name="Game" type="Node"]
+[node name="Game" type="Node" node_paths=PackedStringArray("_world", "_hud", "_mainMenu", "_pauseMenu")]
 process_mode = 3
 script = ExtResource("1_game")
+_world = NodePath("World")
+_hud = NodePath("UI/Hud")
+_mainMenu = NodePath("UI/MainMenu")
+_pauseMenu = NodePath("UI/PauseMenu")
 
 [node name="World" parent="." instance=ExtResource("2_world")]
 process_mode = 1

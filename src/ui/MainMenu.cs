@@ -6,7 +6,6 @@ using System.Text.Json;
 using Godot;
 using Horror.Framework;
 using Horror.Game.Menu;
-using Horror.Game.Save;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Menu;
@@ -42,7 +41,7 @@ public partial class MainMenu : Control
   private double _t, _toastTimer, _captionTimer;
   private int _frame;
   private Vector2 _parallaxTarget, _parallax;
-  private (string id, byte[] bytes)? _undo;
+  private DeletedSlot? _undo;
   private string _themeKey = "";
 
   private MenuSettings S => _repo.Settings;
@@ -66,7 +65,7 @@ public partial class MainMenu : Control
     _sound.SoundPlayed += OnSound;
     var services = Bootstrap.Instance.Services;
     _bridge = new MenuGameBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
-    _repo.SetSlots(_slots.ReadSlots());
+    RefreshSlots();
     _nav.SetContinueEnabled(_repo.ContinueAvailable);
     _nav.SetItems(MainMenuController.MainItemCount);
     _nav.FocusChanged += OnFocus;
@@ -375,14 +374,24 @@ public partial class MainMenu : Control
     }
   }
 
+  private void RefreshSlots()
+  {
+    _repo.SetSlots([]);
+    _ = _slots.RefreshAsync(slots =>
+    {
+      _repo.SetSlots(slots);
+      RebuildLoadRows();
+    });
+  }
+
   private void DeleteSlot(string id)
   {
-    var bytes = SaveSlotFiles.BackupAndDelete(id);
-    if (bytes == null)
+    var deleted = DeletedSlot.TryDelete(id);
+    if (deleted == null)
     { _sound.Play("menu_error"); ShowToast("Не удалось удалить слот."); return; }
-    _undo = (id, bytes);
-    _repo.SetSlots(_slots.ReadSlots());
-    RebuildLoadRows();
+    _undo?.Dispose();
+    _undo = deleted;
+    RefreshSlots();
     ShowToast($"Слот «{id}» удалён.", true);
     _sound.Play("menu_back");
   }
@@ -394,16 +403,16 @@ public partial class MainMenu : Control
       return;
     }
 
-    if (!SaveSlotFiles.Restore(u.id, u.bytes))
+    if (!u.Restore())
     {
       ShowToast("Не удалось восстановить слот. Проверьте имя и свободное место.", true);
       return;
     }
 
+    _undo?.Dispose();
     _undo = null;
     _toast.Visible = false;
-    _repo.SetSlots(_slots.ReadSlots());
-    RebuildLoadRows();
+    RefreshSlots();
     _sound.Play("menu_open");
     ShowToast("Слот восстановлен.");
   }
@@ -697,7 +706,7 @@ public partial class MainMenu : Control
     {
       _toastTimer -= delta;
       if (_toastTimer <= 0)
-      { _toast.Visible = false; _undo = null; _toastAction.Visible = false; }
+      { _toast.Visible = false; _undo?.Dispose(); _undo = null; _toastAction.Visible = false; }
     }
   }
 
@@ -714,8 +723,7 @@ public partial class MainMenu : Control
     _vp.RenderTargetUpdateMode = IsVisibleInTree() ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     if (IsVisibleInTree())
     {
-      _repo.SetSlots(_slots.ReadSlots());
-      RebuildLoadRows();
+      RefreshSlots();
       SyncSetupControls();
       _settings.Refresh();
       ApplySettings();
@@ -733,6 +741,8 @@ public partial class MainMenu : Control
     MenuSettingsApplier.SetDuck(1f);
     _sound?.Dispose();
     _diorama?.Dispose();
+    _slots.Dispose();
+    _undo?.Dispose();
     base._ExitTree();
   }
 }

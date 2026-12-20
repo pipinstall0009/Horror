@@ -17,7 +17,7 @@ Put it in `Horror.Logic`. It is unit-testable without a scene.
 // Horror.Logic/Stamina/StaminaRepo.cs
 public interface IStaminaRepo : IDisposable
 {
-  IAutoProp<float> Value { get; }
+  IReadOnlyValue<float> Value { get; }
   void Drain(float amount);
 }
 ```

@@ -99,7 +99,7 @@ public interface IGameModule : IDisposable
 | Scope | Registered by | Cleared | Use for |
 | --- | --- | --- | --- |
 | **app** | `RegisterApp<T>` from a module | never | logging, audio, options, saves, event bus, catalogs |
-| **scene** | `RegisterScene<T>` (alias `Register<T>`) from nodes | on `SceneManager.PreSceneChanged` | session repositories owned by `App`/`Game`/`World` |
+| **scene** | `RegisterScene<T>` (alias `Register<T>`) from nodes | on `SceneManager.SceneChangeAccepted` | session repositories owned by `App`/`Game`/`World` |
 
 `Get<T>`/`TryGet<T>` resolve **scene first, then app**. Dependencies can be
 declared up front and checked once:

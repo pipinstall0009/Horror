@@ -118,6 +118,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
   public override void _ExitTree()
   {
     Bootstrap.Instance.Options.Changed -= OnOptionsChanged;
+    _transition++;
     _deathSubscription?.Dispose();
     _logic.Stop();
     _binding.Dispose();
@@ -189,6 +190,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
       throw new System.IO.InvalidDataException("Unknown level in save");
     }
 
+    _restoring = true;
     _spawn = document.GetChunk<PlayerSaveChunk>("player");
     try
     {
@@ -200,6 +202,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     }
     finally
     {
+      _restoring = false;
       _spawn = null;
     }
   }
@@ -241,13 +244,50 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
     CurrentLevelName = string.Empty;
   }
 
+  private bool _restoring;
+
   private void TransitionLevel(string levelName, string? entrypoint)
+    => _ = TransitionAsync(levelName, entrypoint, _restoring);
+
+  private async System.Threading.Tasks.Task TransitionAsync(string levelName, string? entrypoint, bool restoring)
   {
     _failed = false;
     try
     {
-      var scene = (CanLoad(levelName) ? GD.Load<PackedScene>(Catalog!.ResolvePath(levelName)) : null)
+      var generation = ++_transition;
+      var path = (CanLoad(levelName) ? Catalog!.ResolvePath(levelName) : null)
         ?? throw new System.IO.InvalidDataException($"Unknown level: {levelName}");
+
+      // Restore must fail inside the save transaction so providers can roll back.
+      PackedScene? scene;
+      if (restoring)
+      {
+        scene = GD.Load<PackedScene>(path);
+      }
+      else
+      {
+        if (ResourceLoader.LoadThreadedRequest(path, "PackedScene", false, ResourceLoader.CacheMode.Reuse) != Error.Ok)
+        {
+          throw new System.IO.InvalidDataException(path);
+        }
+
+        var tree = GetTree();
+        while (ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress)
+        {
+          await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        }
+
+        scene = ResourceLoader.LoadThreadedGet(path) as PackedScene;
+        if (generation != _transition || !IsInstanceValid(this) || !IsInsideTree())
+        {
+          return;
+        }
+      }
+
+      if (scene is null)
+      {
+        throw new System.IO.InvalidDataException(path);
+      }
 
       var candidate = scene.Instantiate();
       if (candidate is not Node3D level)
