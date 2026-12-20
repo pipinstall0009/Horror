@@ -100,7 +100,7 @@ public partial class MainMenu : Control
       _introActive = true;
       _stage.Hide();
       var intro = new BootIntro();
-      intro.Setup(_sound, !S.IntroSeen);
+      intro.Setup(_sound, !S.IntroSeen, S.ReducedMotion);
       intro.Completed += OnIntroDone;
       CallDeferred(Node.MethodName.AddChild, intro);
     }

@@ -2,7 +2,7 @@ namespace Horror.Logic.Menu;
 
 public enum IntroPhase { Studio, Title, Burn, Done }
 
-// Pure intro sequencing. Deterministic, skippable, unit-testable without the engine.
+// Pure intro sequencing. Deterministic and unit-testable without the engine.
 public sealed class IntroTimeline
 {
   public double StudioDuration { get; }
@@ -60,5 +60,4 @@ public sealed class IntroTimeline
       _t += delta;
     }
   }
-  public void Skip() => _t = Total;
 }

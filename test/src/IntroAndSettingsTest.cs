@@ -68,14 +68,15 @@ public sealed class IntroTimelineTest : TestClass
   }
 
   [Test]
-  public void SkipJumpsToDone()
+  public void CompletesAtTheEndOfTheFade()
   {
-    var tl = new IntroTimeline();
-    tl.Advance(0.5);
-    tl.Skip();
-    Check(tl.IsDone && tl.PhaseProgress == 1f, "skip completes");
-    tl.Advance(1.0);
-    Check(tl.IsDone, "stays done");
+    var timeline = new IntroTimeline(includeStudio: false);
+    timeline.Advance(timeline.Total - 0.01);
+    timeline.Phase.ShouldBe(IntroPhase.Burn);
+
+    timeline.Advance(0.01);
+    timeline.IsDone.ShouldBeTrue();
+    timeline.PhaseProgress.ShouldBe(1f);
   }
 
   [Test]
