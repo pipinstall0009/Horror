@@ -99,7 +99,7 @@ public partial class MainMenu : Control
     {
       _introActive = true;
       var intro = new BootIntro();
-      intro.Setup(_sound, !S.IntroSeen);
+      intro.Setup(_sound, !S.IntroSeen, S.ReducedMotion);
       intro.Completed += OnIntroDone;
       CallDeferred(Node.MethodName.AddChild, intro);
     }
@@ -206,7 +206,7 @@ public partial class MainMenu : Control
       BbcodeEnabled = true,
       SizeFlagsVertical = SizeFlags.ExpandFill,
       ScrollActive = true,
-      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft"
+      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft\nВступление создано в Blender.\n\n[b]Лицензии сторонних компонентов[/b]\nGodot Engine — MIT · godotengine.org/license\nInter и Oswald — SIL Open Font License 1.1."
     };
     (_creditsPanel.GetChild(0) as VBoxContainer)!.AddChild(rt);
 

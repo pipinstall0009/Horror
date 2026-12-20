@@ -4,154 +4,135 @@ using System;
 using Godot;
 using Horror.Logic.Menu;
 
-// Skippable boot cinematic: studio card, title assembly, film burn. Drives off the pure IntroTimeline.
-public partial class BootIntro : CanvasLayer
+public sealed partial class BootIntro : CanvasLayer
 {
-  private IntroTimeline _tl = null!;
+  private static readonly StringName ShotIntensity = "shot_intensity";
+  private static readonly StringName ShotPosition = "shot_position";
+  private IntroTimeline _timeline = null!;
   private MenuSoundBank _sound = null!;
-  private Label _studio = null!;
-  private HBoxContainer _title = null!;
-  private ColorRect _rule = null!, _burn = null!;
+  private ShaderMaterial _shot = null!;
+  private Control _studio = null!, _title = null!;
   private Label _hint = null!;
-  private bool _stung;
+  private bool _reducedMotion, _stung, _completed;
   public event Action? Completed;
 
-  public void Setup(MenuSoundBank sound, bool includeStudio)
+  public void Setup(MenuSoundBank sound, bool includeStudio, bool reducedMotion)
   {
     _sound = sound;
-    _tl = new IntroTimeline(includeStudio);
+    _timeline = new IntroTimeline(includeStudio);
+    _reducedMotion = reducedMotion;
   }
 
   public override void _Ready()
   {
-    if (_tl is null || _sound is null)
+    if (_timeline is null || _sound is null)
     {
       GD.PushError("BootIntro.Setup() must be called before adding the intro to the scene tree.");
-      CallDeferred(Node.MethodName.QueueFree);
+      QueueFree();
       return;
     }
 
     Layer = 90;
     ProcessMode = ProcessModeEnum.Always;
-
-    var bg = new ColorRect { Color = MenuTheme.Bg, MouseFilter = Control.MouseFilterEnum.Stop };
-    bg.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-    AddChild(bg);
-    MoveChild(bg, 0);
-
-    _studio = new Label { Text = "PIPINSTALL0009", HorizontalAlignment = HorizontalAlignment.Center, Modulate = Colors.Transparent };
-    _studio.AddThemeFontSizeOverride("font_size", 26);
-    _studio.AddThemeColorOverride("font_color", MenuTheme.TextDim);
-    _studio.AnchorLeft = _studio.AnchorRight = _studio.AnchorTop = _studio.AnchorBottom = 0.5f;
-    _studio.OffsetLeft = -300;
-    _studio.OffsetRight = 300;
-    _studio.OffsetTop = -20;
-    _studio.OffsetBottom = 20;
-    AddChild(_studio);
-
-    _title = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, Modulate = Colors.Transparent };
-    _title.AddThemeConstantOverride("separation", 8);
-    _title.AnchorLeft = _title.AnchorRight = _title.AnchorTop = _title.AnchorBottom = 0.5f;
-    _title.OffsetLeft = -400;
-    _title.OffsetRight = 400;
-    _title.OffsetTop = -70;
-    _title.OffsetBottom = 40;
-    foreach (var c in "HORROR")
+    var background = new ColorRect
     {
-      var l = new Label { Text = c.ToString(), PivotOffset = new Vector2(30, 50) };
-      l.AddThemeFontSizeOverride("font_size", 96);
-      l.AddThemeColorOverride("font_color", MenuTheme.Text);
-      _title.AddChild(l);
-    }
-    AddChild(_title);
+      Color = new Color("#030507"),
+      MouseFilter = Control.MouseFilterEnum.Stop
+    };
+    AddChild(background);
+    background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+    _shot = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://src/ui/menu/boot_intro.gdshader") };
+    _shot.SetShaderParameter("shot", ResourceLoader.Load<Texture2D>("res://assets/ui/intro/sector07_still.png"));
+    _shot.SetShaderParameter("motion", _reducedMotion ? 0f : 1f);
+    background.Material = _shot;
 
-    _rule = new ColorRect { Color = MenuTheme.Red, CustomMinimumSize = new Vector2(0, 3) };
-    _rule.AnchorLeft = _rule.AnchorRight = _rule.AnchorTop = _rule.AnchorBottom = 0.5f;
-    _rule.OffsetLeft = 0;
-    _rule.OffsetRight = 0;
-    _rule.OffsetTop = 52;
-    _rule.OffsetBottom = 55;
-    AddChild(_rule);
+    var stage = new MenuStage { Theme = MenuTheme.Build(1f) };
+    AddChild(stage);
+    _studio = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = Colors.Transparent };
+    stage.AddChild(_studio);
+    MenuPresentation.Place(_studio, Centered("PIPINSTALL0009", MenuArtwork.Heading, 52, new Color("#E6E0D3")), 0, 270, 1280, 80);
+    MenuPresentation.Place(_studio, Centered("ПРЕДСТАВЛЯЕТ", MenuArtwork.Body, 15, new Color("#D7AD72")), 0, 367, 1280);
 
-    _burn = new ColorRect { Color = new Color(1f, 0.96f, 0.9f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore };
-    _burn.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-    AddChild(_burn);
+    _title = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = Colors.Transparent };
+    stage.AddChild(_title);
+    MenuPresentation.Place(_title, MenuPresentation.Text("◇    КАРАНТИННАЯ ЗОНА", MenuPresentation.Eyebrow), 93, 227);
+    MenuPresentation.Rule(_title, 294, 237, 143);
+    MenuPresentation.Place(_title, MenuPresentation.Text("///", MenuPresentation.Eyebrow), 445, 227);
+    MenuPresentation.Place(_title, MenuPresentation.Wordmark("HORROR", 130, 7), 87, 238);
+    MenuPresentation.Place(_title, MenuPresentation.Text("●   КАМЕРА 07", MenuPresentation.Eyebrow), 1045, 624);
+    MenuPresentation.Rule(_title, 93, 418, 330, 2);
+    _hint = MenuPresentation.Place(stage, Centered("Любая клавиша • Пропустить", MenuArtwork.Body, 14, new Color("#9BA7AC")), 0, 651, 1280);
+  }
 
-    _hint = new Label { Text = "Любая клавиша — пропустить", HorizontalAlignment = HorizontalAlignment.Center };
-    _hint.AddThemeFontSizeOverride("font_size", 15);
-    _hint.AddThemeColorOverride("font_color", MenuTheme.TextDim);
-    _hint.AnchorLeft = _hint.AnchorRight = 0.5f;
-    _hint.AnchorTop = _hint.AnchorBottom = 1f;
-    _hint.OffsetLeft = -240;
-    _hint.OffsetRight = 240;
-    _hint.OffsetTop = -64;
-    _hint.OffsetBottom = -32;
-    AddChild(_hint);
+  private static Label Centered(string text, Font font, int size, Color color)
+  {
+    var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
+    label.AddThemeFontOverride("font", font);
+    label.AddThemeFontSizeOverride("font_size", size);
+    label.AddThemeColorOverride("font_color", color);
+    return label;
   }
 
   public override void _Process(double delta)
   {
-    if (_tl == null || _tl.IsDone)
+    if (_completed || _timeline is null)
     {
       return;
     }
 
-    _tl.Advance(delta);
-    var p = _tl.PhaseProgress;
-    switch (_tl.Phase)
+    _timeline.Advance(delta);
+    var progress = _timeline.PhaseProgress;
+    switch (_timeline.Phase)
     {
       case IntroPhase.Studio:
-        _studio.Modulate = new Color(1, 1, 1, MathF.Sin(p * MathF.PI));
-        _title.Modulate = Colors.Transparent;
+        _studio.Modulate = Colors.White with { A = Mathf.SmoothStep(0f, 0.26f, progress) * (1f - Mathf.SmoothStep(0.74f, 1f, progress)) };
+        _shot.SetShaderParameter(ShotIntensity, Mathf.SmoothStep(0.6f, 1f, progress) * 0.62f);
         break;
       case IntroPhase.Title:
-        if (!_stung)
-        { _stung = true; _sound.Play("menu_sting"); }
         _studio.Modulate = Colors.Transparent;
-        _title.Modulate = Colors.White;
-        var n = _title.GetChildCount();
-        for (var i = 0; i < n; i++)
+        _title.Modulate = Colors.White with { A = Mathf.SmoothStep(0.06f, 0.38f, progress) };
+        _shot.SetShaderParameter(ShotIntensity, Mathf.Lerp(_timeline.StudioDuration > 0 ? 0.62f : 0f, 1f, Mathf.SmoothStep(0f, 0.43f, progress)));
+        _shot.SetShaderParameter(ShotPosition, progress);
+        if (!_stung && progress >= 0.12f)
         {
-          var l = _title.GetChild<Label>(i);
-          var local = Math.Clamp((p * n) - i, 0f, 1f);
-          l.Modulate = new Color(1, 1, 1, local);
-          l.Scale = Vector2.One * (1.18f - (0.18f * local));
-        }
-        var half = 210f * p;
-        _rule.OffsetLeft = -half;
-        _rule.OffsetRight = half;
-        break;
-      case IntroPhase.Burn:
-        _burn.Color = new Color(1f, 0.96f, 0.9f, (1f - p) * 0.8f);
-        _hint.Modulate = new Color(1, 1, 1, 1f - p);
-        break;
-      case IntroPhase.Done:
-        if (!IsInsideTree())
-        {
-          return;
+          _stung = true;
+          _sound.Play("menu_sting");
         }
 
-        Completed?.Invoke();
-        QueueFree();
+        break;
+      case IntroPhase.Burn:
+        var remaining = 1f - Mathf.SmoothStep(0f, 1f, progress);
+        _title.Modulate = Colors.White with { A = remaining };
+        _hint.Modulate = Colors.White with { A = remaining };
+        _shot.SetShaderParameter(ShotIntensity, remaining);
+        _shot.SetShaderParameter(ShotPosition, 1f);
+        break;
+      case IntroPhase.Done:
+        Finish();
         break;
     }
   }
 
   public override void _Input(InputEvent @event)
   {
-    if (!IsInsideTree() || _tl == null || _tl.IsDone || _tl.Elapsed < 0.15)
+    if (_completed || _timeline is null || _timeline.Elapsed < 0.15)
     {
       return;
     }
 
-    var skip = @event is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true };
-    if (!skip)
+    if (@event is InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true })
     {
-      return;
+      _timeline.Skip();
+      GetViewport().SetInputAsHandled();
+      Finish();
     }
+  }
 
-    _tl.Skip();
-    GetViewport().SetInputAsHandled();
+  private void Finish()
+  {
+    _completed = true;
+    SetProcess(false);
+    SetProcessInput(false);
     Completed?.Invoke();
     QueueFree();
   }
