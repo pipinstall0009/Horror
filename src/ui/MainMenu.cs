@@ -98,8 +98,9 @@ public partial class MainMenu : Control
     if (S.PlayIntro && !Bootstrap.Instance.AutostartRequested)
     {
       _introActive = true;
+      _stage.Hide();
       var intro = new BootIntro();
-      intro.Setup(_sound, !S.IntroSeen, S.ReducedMotion);
+      intro.Setup(_sound, !S.IntroSeen);
       intro.Completed += OnIntroDone;
       CallDeferred(Node.MethodName.AddChild, intro);
     }
@@ -112,6 +113,7 @@ public partial class MainMenu : Control
   private void OnIntroDone()
   {
     _introActive = false;
+    _stage.Show();
     S.IntroSeen = true;
     _autosave.MarkDirty();
     PlayEntrance();
@@ -206,7 +208,7 @@ public partial class MainMenu : Control
       BbcodeEnabled = true,
       SizeFlagsVertical = SizeFlags.ExpandFill,
       ScrollActive = true,
-      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft\nВступление создано в Blender.\n\n[b]Лицензии сторонних компонентов[/b]\nGodot Engine — MIT · godotengine.org/license\nInter и Oswald — SIL Open Font License 1.1."
+      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft\n\n[b]Лицензии сторонних компонентов[/b]\nGodot Engine — MIT · godotengine.org/license\nInter и Oswald — SIL Open Font License 1.1."
     };
     (_creditsPanel.GetChild(0) as VBoxContainer)!.AddChild(rt);
 

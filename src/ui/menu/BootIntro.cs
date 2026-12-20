@@ -6,21 +6,18 @@ using Horror.Logic.Menu;
 
 public sealed partial class BootIntro : CanvasLayer
 {
-  private static readonly StringName ShotIntensity = "shot_intensity";
-  private static readonly StringName ShotPosition = "shot_position";
   private IntroTimeline _timeline = null!;
   private MenuSoundBank _sound = null!;
-  private ShaderMaterial _shot = null!;
+  private ColorRect _curtain = null!;
   private Control _studio = null!, _title = null!;
   private Label _hint = null!;
-  private bool _reducedMotion, _stung, _completed;
+  private bool _stung, _completed;
   public event Action? Completed;
 
-  public void Setup(MenuSoundBank sound, bool includeStudio, bool reducedMotion)
+  public void Setup(MenuSoundBank sound, bool includeStudio)
   {
     _sound = sound;
     _timeline = new IntroTimeline(includeStudio);
-    _reducedMotion = reducedMotion;
   }
 
   public override void _Ready()
@@ -34,17 +31,13 @@ public sealed partial class BootIntro : CanvasLayer
 
     Layer = 90;
     ProcessMode = ProcessModeEnum.Always;
-    var background = new ColorRect
+    _curtain = new ColorRect
     {
-      Color = new Color("#030507"),
+      Color = Colors.Black,
       MouseFilter = Control.MouseFilterEnum.Stop
     };
-    AddChild(background);
-    background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-    _shot = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://src/ui/menu/boot_intro.gdshader") };
-    _shot.SetShaderParameter("shot", ResourceLoader.Load<Texture2D>("res://assets/ui/intro/sector07_still.png"));
-    _shot.SetShaderParameter("motion", _reducedMotion ? 0f : 1f);
-    background.Material = _shot;
+    AddChild(_curtain);
+    _curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
     var stage = new MenuStage { Theme = MenuTheme.Build(1f) };
     AddChild(stage);
@@ -86,13 +79,12 @@ public sealed partial class BootIntro : CanvasLayer
     {
       case IntroPhase.Studio:
         _studio.Modulate = Colors.White with { A = Mathf.SmoothStep(0f, 0.26f, progress) * (1f - Mathf.SmoothStep(0.74f, 1f, progress)) };
-        _shot.SetShaderParameter(ShotIntensity, Mathf.SmoothStep(0.6f, 1f, progress) * 0.62f);
+        SetBackdropVisibility(Mathf.SmoothStep(0.6f, 1f, progress) * 0.62f);
         break;
       case IntroPhase.Title:
         _studio.Modulate = Colors.Transparent;
         _title.Modulate = Colors.White with { A = Mathf.SmoothStep(0.06f, 0.38f, progress) };
-        _shot.SetShaderParameter(ShotIntensity, Mathf.Lerp(_timeline.StudioDuration > 0 ? 0.62f : 0f, 1f, Mathf.SmoothStep(0f, 0.43f, progress)));
-        _shot.SetShaderParameter(ShotPosition, progress);
+        SetBackdropVisibility(Mathf.Lerp(_timeline.StudioDuration > 0 ? 0.62f : 0f, 1f, Mathf.SmoothStep(0f, 0.43f, progress)));
         if (!_stung && progress >= 0.12f)
         {
           _stung = true;
@@ -104,8 +96,7 @@ public sealed partial class BootIntro : CanvasLayer
         var remaining = 1f - Mathf.SmoothStep(0f, 1f, progress);
         _title.Modulate = Colors.White with { A = remaining };
         _hint.Modulate = Colors.White with { A = remaining };
-        _shot.SetShaderParameter(ShotIntensity, remaining);
-        _shot.SetShaderParameter(ShotPosition, 1f);
+        SetBackdropVisibility(1f);
         break;
       case IntroPhase.Done:
         Finish();
@@ -127,6 +118,8 @@ public sealed partial class BootIntro : CanvasLayer
       Finish();
     }
   }
+
+  private void SetBackdropVisibility(float visibility) => _curtain.Color = Colors.Black with { A = 1f - visibility };
 
   private void Finish()
   {
