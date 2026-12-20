@@ -79,57 +79,57 @@ public sealed class CameraEffectsComponent : Component
     var options = _options;
     var step = (float)delta;
 
-    // Aims down the sights: narrow the field of view towards the weapon's scale.
-    var targetFov = options.FieldOfView.Value;
-    if (_combat?.Aiming.Value == true && _combat.Current?.Stats is { } stats)
-    {
-      targetFov *= stats.AimFovScale;
-    }
+	// Aims down the sights: narrow the field of view towards the weapon's scale.
+	var targetFov = options.FieldOfView.Value;
+	if (_combat?.Aiming.Value == true && _combat.Current?.Stats is { } stats)
+	{
+	  targetFov *= stats.AimFovScale;
+	}
 
-    _camera.Fov = Mathf.Lerp(_camera.Fov, targetFov, 1f - Mathf.Exp(-11f * step));
+	_camera.Fov = Mathf.Lerp(_camera.Fov, targetFov, 1f - Mathf.Exp(-11f * step));
 
-    // Recoil springs back to zero.
-    _recoil = _recoil.Lerp(Vector2.Zero, 1f - Mathf.Exp(-9f * step));
-    if (_recoil.LengthSquared() > 0.000001f)
-    {
-      _camera.RotationDegrees = new Vector3(_recoil.X, _recoil.Y, 0f);
-    }
+	// Recoil springs back to zero.
+	_recoil = _recoil.Lerp(Vector2.Zero, 1f - Mathf.Exp(-9f * step));
+	if (_recoil.LengthSquared() > 0.000001f)
+	{
+	  _camera.RotationDegrees = new Vector3(_recoil.X, _recoil.Y, 0f);
+	}
 
-    var offset = Vector3.Zero;
-    var moving = _player.InputEnabled
-      && _player.MoveInput.LengthSquared() > 0.01f
-      && _player.IsOnFloor();
+	var offset = Vector3.Zero;
+	var moving = _player.InputEnabled
+	  && _player.MoveInput.LengthSquared() > 0.01f
+	  && _player.IsOnFloor();
 
-    if (options.HeadBob.Value && moving)
-    {
-      _bobPhase += delta * 10.0;
-      offset.Y += (float)Math.Sin(_bobPhase) * 0.035f;
-      offset.X += (float)Math.Sin(_bobPhase * 0.5) * 0.02f;
-    }
-    else
-    {
-      _bobPhase = 0d;
-    }
+	if (options.HeadBob.Value && moving)
+	{
+	  _bobPhase += delta * 10.0;
+	  offset.Y += (float)Math.Sin(_bobPhase) * 0.035f;
+	  offset.X += (float)Math.Sin(_bobPhase * 0.5) * 0.02f;
+	}
+	else
+	{
+	  _bobPhase = 0d;
+	}
 
-    if (_shakeTime > 0d)
-    {
-      _shakeTime -= delta;
-      var amplitude = (float)Math.Max(_shakeTime, 0d) * 0.25f;
-      offset += new Vector3(
-        ((_noise.NextSingle() * 2f) - 1f) * amplitude,
-        ((_noise.NextSingle() * 2f) - 1f) * amplitude,
-        0f
-      );
-    }
+	if (_shakeTime > 0d)
+	{
+	  _shakeTime -= delta;
+	  var amplitude = (float)Math.Max(_shakeTime, 0d) * 0.25f;
+	  offset += new Vector3(
+		((_noise.NextSingle() * 2f) - 1f) * amplitude,
+		((_noise.NextSingle() * 2f) - 1f) * amplitude,
+		0f
+	  );
+	}
 
-    _camera.Position = _basePosition + offset;
+	_camera.Position = _basePosition + offset;
   }
 
   private void OnDamaged()
   {
-    if (_options.ScreenShake.Value)
-    {
-      _shakeTime = 0.35d;
-    }
+	if (_options.ScreenShake.Value)
+	{
+	  _shakeTime = 0.35d;
+	}
   }
 }
