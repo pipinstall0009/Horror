@@ -22,6 +22,7 @@ public static class MenuTheme
 
   private static PaletteDef _cur = Palettes[MenuPalette.Ash];
   private static bool _contrast;
+  private static Color NavigationAccent => Current == MenuPalette.Ash && !_contrast ? new Color("#ffaf42") : Accent;
   public static MenuPalette Current { get; private set; } = MenuPalette.Ash;
 
   public static void SetPalette(MenuPalette p, bool highContrast = false)
@@ -72,7 +73,7 @@ public static class MenuTheme
 
   public static Theme Build(float scale, bool bigFont, float panelOpacity)
   {
-    var t = new Theme();
+    var t = new Theme { DefaultFont = MenuArtwork.Body };
     var fs = scale * (bigFont ? 1.18f : 1f);
     int scaleFont(int n) => Mathf.RoundToInt(n * fs);
     t.DefaultFontSize = scaleFont(17);
@@ -119,9 +120,11 @@ public static class MenuTheme
     panel.ShadowSize = 14;
     t.SetStylebox("panel", "MenuRule", Flat(TextDim with { A = 0.38f }));
 
-    AddLabel(t, MenuPresentation.Eyebrow, Accent, scaleFont(13));
+    AddLabel(t, MenuPresentation.Eyebrow, NavigationAccent, scaleFont(13));
     AddLabel(t, MenuPresentation.Muted, TextDim.Lightened(0.16f), scaleFont(15));
-    AddLabel(t, MenuPresentation.Heading, Text, scaleFont(28));
+    AddLabel(t, MenuPresentation.Heading, Text, scaleFont(31));
+    t.SetFont("font", MenuPresentation.Heading, MenuArtwork.Heading);
+    AddUtility(t, scaleFont(13));
 
     var edit = Flat(Bg, 1, Dominant with { A = 0.7f });
     edit.ContentMarginLeft = scaleFont(8);
@@ -172,29 +175,55 @@ public static class MenuTheme
 
   private static void AddNavigation(Theme theme, System.Func<int, int> scaleFont)
   {
-    var passive = NavigationBox(Bg with { A = 0.48f }, TextDim with { A = 0.28f }, scaleFont);
-    var active = NavigationBox(Bg.Lerp(Accent, 0.19f) with { A = 0.97f }, Accent, scaleFont);
-    var hover = NavigationBox(Bg.Lerp(Accent, 0.25f), Accent, scaleFont);
-    var disabled = NavigationBox(Bg with { A = 0.34f }, Bg with { A = 0.4f }, scaleFont);
+    var passive = new StyleBoxEmpty { ContentMarginLeft = 18, ContentMarginRight = 14 };
+    var active = FadeAccent(NavigationAccent, 0.31f);
+    var hover = FadeAccent(NavigationAccent, 0.43f);
     foreach (var variation in new[] { MenuPresentation.Navigation, MenuPresentation.Selected, MenuPresentation.Primary })
     {
       theme.SetTypeVariation(variation, "Button");
-      theme.SetFontSize("font_size", variation, Mathf.Min(29, scaleFont(19)));
+      theme.SetFont("font", variation, MenuArtwork.Heading);
+      theme.SetFontSize("font_size", variation, Mathf.Min(29, scaleFont(23)));
+      theme.SetConstant("icon_max_width", variation, 22);
+      theme.SetConstant("h_separation", variation, 17);
+      theme.SetColor("font_color", variation, variation == MenuPresentation.Navigation ? Text : NavigationAccent);
+      theme.SetColor("font_hover_color", variation, NavigationAccent);
+      theme.SetColor("icon_normal_color", variation, variation == MenuPresentation.Navigation ? TextDim.Lightened(0.27f) : NavigationAccent);
+      theme.SetColor("icon_hover_color", variation, NavigationAccent);
+      theme.SetColor("icon_disabled_color", variation, TextDim with { A = 0.34f });
       theme.SetStylebox("normal", variation, variation == MenuPresentation.Navigation ? passive : active);
       theme.SetStylebox("hover", variation, hover);
       theme.SetStylebox("pressed", variation, active);
-      theme.SetStylebox("disabled", variation, disabled);
+      theme.SetStylebox("disabled", variation, passive);
     }
   }
 
-  private static StyleBoxFlat NavigationBox(Color color, Color border, System.Func<int, int> scaleFont)
+  private static StyleBoxTexture FadeAccent(Color tint, float opacity)
   {
-    var style = Flat(color, 1, border);
-    style.BorderWidthLeft = 3;
-    Pad(style, scaleFont);
-    style.ContentMarginLeft = 19;
-    style.ContentMarginTop = style.ContentMarginBottom = 3;
-    return style;
+    var gradient = new Gradient
+    {
+      Offsets = [0f, 0.009f, 0.011f, 0.27f, 0.72f, 1f],
+      Colors = [tint, tint, tint with { A = opacity }, tint.Darkened(0.26f) with { A = opacity }, tint.Darkened(0.35f) with { A = 0.07f }, tint with { A = 0f }]
+    };
+    return new StyleBoxTexture
+    {
+      Texture = new GradientTexture2D { Gradient = gradient, Width = 384, Height = 4 },
+      ContentMarginLeft = 18,
+      ContentMarginRight = 14,
+      ContentMarginTop = 3,
+      ContentMarginBottom = 3
+    };
+  }
+
+  private static void AddUtility(Theme theme, int size)
+  {
+    const string variation = "MenuUtility";
+    theme.SetTypeVariation(variation, "Button");
+    theme.SetFontSize("font_size", variation, Mathf.Min(17, size));
+    theme.SetConstant("icon_max_width", variation, 21);
+    theme.SetConstant("h_separation", variation, 9);
+    theme.SetColor("font_hover_color", variation, NavigationAccent);
+    theme.SetStylebox("normal", variation, new StyleBoxEmpty { ContentMarginLeft = 5, ContentMarginRight = 5 });
+    theme.SetStylebox("hover", variation, new StyleBoxEmpty { ContentMarginLeft = 5, ContentMarginRight = 5 });
   }
 
   private static void Pad(StyleBoxFlat s, System.Func<int, int> scaleFont)

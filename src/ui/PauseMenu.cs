@@ -76,8 +76,8 @@ public partial class PauseMenu : CanvasLayer
     AddChild(_stage);
 
     MenuPresentation.Place(_stage, MenuPresentation.Text("ТЕКУЩЕЕ ПРОХОЖДЕНИЕ", MenuPresentation.Eyebrow), 78, 93);
-    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("ПАУЗА", 88, 5), 71, 108);
-    MenuPresentation.Rule(_stage, 78, 228, 322);
+    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("ПАУЗА", 105, 5), 71, 96);
+    MenuPresentation.Rule(_stage, 78, 245, 322);
     _list = MenuPresentation.Place(_stage, new VBoxContainer(), 78, 254);
     _list.AddThemeConstantOverride("separation", 6);
     _detail = MenuPresentation.Place(_stage, MenuPresentation.Text("", MenuPresentation.Muted), 78, 576, 390);
@@ -90,9 +90,10 @@ public partial class PauseMenu : CanvasLayer
     status.AddChild(_battery);
 
     string[] labels = { "Продолжить", "Быстрое сохранение", "Загрузить", "Настройки", "В главное меню", "Выйти из игры" };
+    MenuIcon[] icons = [MenuIcon.Resume, MenuIcon.Check, MenuIcon.Folder, MenuIcon.Gear, MenuIcon.Exit, MenuIcon.Exit];
     for (var i = 0; i < labels.Length; i++)
     {
-      var b = MenuPresentation.NavButton(labels[i]);
+      var b = MenuPresentation.NavButton(labels[i], icons[i]);
       var idx = i;
       b.MouseEntered += () => _nav.SetFocus(idx);
       b.Pressed += () => { _nav.SetFocus(idx); _nav.Activate(); };
@@ -140,10 +141,9 @@ public partial class PauseMenu : CanvasLayer
     _caption.AddThemeColorOverride("font_color", MenuTheme.Info);
     _stage.AddChild(_caption);
 
-    _mute = new Button { Position = new Vector2(1054, 38), CustomMinimumSize = new Vector2(149, 34) };
+    _mute = MenuPresentation.Place(_stage, MenuPresentation.Utility("Звук", MenuIcon.Audio), 1054, 38, 149, 38);
     _mute.Pressed += ToggleMute;
-    _stage.AddChild(_mute);
-    _back = MenuPresentation.Place(_stage, MenuPresentation.NavButton("‹   Назад", Control.FocusModeEnum.All), 78, 658, 200);
+    _back = MenuPresentation.Place(_stage, MenuPresentation.Utility("Назад", MenuIcon.Collapse), 78, 536, 145, 41);
     _back.Pressed += _nav.Back;
     _back.Visible = false;
     MenuPresentation.Rule(_stage, 78, 645, 1125);
@@ -341,7 +341,11 @@ public partial class PauseMenu : CanvasLayer
     _autosave.MarkDirty();
   }
 
-  private void UpdateMute() => _mute?.Text = _s.Muted ? "Звук: выкл" : "Звук: вкл";
+  private void UpdateMute()
+  {
+    _mute.Text = _s.Muted ? "Звук выкл." : "Звук вкл.";
+    _mute.Icon = MenuArtwork.Icon(_s.Muted ? MenuIcon.Mute : MenuIcon.Audio);
+  }
 
   public void Open()
   {

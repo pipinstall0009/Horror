@@ -22,6 +22,13 @@ public partial class MainMenu : Control
   private MenuDiorama _diorama = null!;
   private MenuGameBridge _bridge = null!;
   private MenuStage _stage = null!;
+  private Control _chrome = null!;
+  private MenuCameraOverlay _camera = null!;
+  private Button _cameraButton = null!, _fullscreen = null!;
+  private Label _cameraClock = null!;
+  private MenuWindowMode _previousWindow = MenuWindowMode.Windowed;
+  private long _lastCameraSecond = -1;
+  private float _cameraZoom = 1f;
   private AtmosphereDirector _director = null!;
   private SettingsPanel _settings = null!;
   private SubViewport _vp = null!;
@@ -31,7 +38,6 @@ public partial class MainMenu : Control
   private Texture2D? _artwork;
   private Label _wordmark = null!;
   private Label _detail = null!, _saveSummary = null!;
-  private Control _summary = null!;
   private Button _back = null!, _atmosphereButton = null!;
   private Tween? _entrance;
   private VBoxContainer _mainList = null!;
@@ -148,23 +154,24 @@ public partial class MainMenu : Control
     _stage = new MenuStage();
     AddChild(_stage);
 
-    MenuPresentation.Place(_stage, MenuPresentation.Text("КАРАНТИННАЯ ЗОНА", MenuPresentation.Eyebrow), 78, 93);
-    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("HORROR", 106, 7), 68, 109);
-    MenuPresentation.Rule(_stage, 78, 228, 322);
-    _detail = MenuPresentation.Place(_stage, MenuPresentation.Text("", MenuPresentation.Muted), 78, 576, 405);
-    var summary = MenuPresentation.Card(_stage, 898, 546, 305);
-    _summary = summary.GetParent<Control>();
-    summary.AddChild(MenuPresentation.Text("ПОСЛЕДНЯЯ ЗАПИСЬ", MenuPresentation.Eyebrow));
-    _saveSummary = MenuPresentation.Text("Нет сохранений", MenuPresentation.Muted);
-    _saveSummary.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-    summary.AddChild(_saveSummary);
+    _chrome = new Control { MouseFilter = MouseFilterEnum.Ignore, Size = MenuStage.DesignSize };
+    _stage.AddChild(_chrome);
 
-    _mainList = MenuPresentation.Place(_stage, new VBoxContainer { MouseFilter = MouseFilterEnum.Pass }, 78, 254);
-    _mainList.AddThemeConstantOverride("separation", 6);
+    MenuPresentation.Place(_chrome, MenuPresentation.Text("◇    КАРАНТИННАЯ ЗОНА", MenuPresentation.Eyebrow), 93, 79);
+    MenuPresentation.Rule(_chrome, 294, 89, 143);
+    MenuPresentation.Place(_chrome, MenuPresentation.Text("///", MenuPresentation.Eyebrow), 445, 79);
+    _wordmark = MenuPresentation.Place(_chrome, MenuPresentation.Wordmark("HORROR", 130, 7), 87, 84);
+    _detail = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 93, 579, 420);
+    _saveSummary = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 93, 608, 420);
+    _saveSummary.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+
+    _mainList = MenuPresentation.Place(_chrome, new VBoxContainer { MouseFilter = MouseFilterEnum.Pass }, 73, 255);
+    _mainList.AddThemeConstantOverride("separation", 4);
     string[] labels = { "Продолжить", "Новая игра", "Загрузить", "Настройки", "Авторы", "Выход" };
+    MenuIcon[] icons = [MenuIcon.Resume, MenuIcon.Play, MenuIcon.Folder, MenuIcon.Gear, MenuIcon.People, MenuIcon.Exit];
     for (var i = 0; i < labels.Length; i++)
     {
-      var b = MenuPresentation.NavButton(labels[i]);
+      var b = MenuPresentation.NavButton(labels[i], icons[i]);
       var idx = i;
       b.MouseEntered += () => { if (!_introActive) { _nav.SetFocus(idx); } };
       b.Pressed += () => { if (_introActive) { return; } _nav.SetFocus(idx); _nav.Activate(); };
@@ -172,7 +179,7 @@ public partial class MainMenu : Control
       _mainButtons.Add(b);
     }
 
-    _loadPanel = MenuPresentation.Panel(_stage, "Загрузка", "Выберите запись, чтобы продолжить прохождение.", new Vector2(470, 160), new Vector2(733, 360));
+    _loadPanel = MenuPresentation.Panel(_chrome, "Загрузка", "Выберите запись, чтобы продолжить прохождение.", new Vector2(470, 160), new Vector2(733, 360));
     var loadScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     _loadRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     loadScroll.AddChild(_loadRows);
@@ -180,20 +187,20 @@ public partial class MainMenu : Control
     RebuildLoadRows();
 
     _settings = new SettingsPanel { Position = new Vector2(365, 141), CustomMinimumSize = new Vector2(838, 466), Visible = false };
-    _stage.AddChild(_settings);
+    _chrome.AddChild(_settings);
     _settings.Setup(S);
     _settings.Changed += () => _autosave.MarkDirty();
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
 
-    _setupPanel = MenuPresentation.Panel(_stage, "Новая игра", "Выберите условия прохождения.", new Vector2(470, 160), new Vector2(733, 428));
+    _setupPanel = MenuPresentation.Panel(_chrome, "Новая игра", "Выберите условия прохождения.", new Vector2(470, 160), new Vector2(733, 428));
     var setupScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     var setupBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     setupScroll.AddChild(setupBox);
     (_setupPanel.GetChild(0) as VBoxContainer)!.AddChild(setupScroll);
     BuildSetup(setupBox);
 
-    _creditsPanel = MenuPresentation.Panel(_stage, "Авторы", "", new Vector2(470, 160), new Vector2(733, 360));
+    _creditsPanel = MenuPresentation.Panel(_chrome, "Авторы", "", new Vector2(470, 160), new Vector2(733, 360));
     var rt = new RichTextLabel
     {
       BbcodeEnabled = true,
@@ -218,7 +225,7 @@ public partial class MainMenu : Control
     cv.AddChild(_confirmText);
     cv.AddChild(ch);
     _confirmPanel.AddChild(cv);
-    _stage.AddChild(_confirmPanel);
+    _chrome.AddChild(_confirmPanel);
 
     _toast = new PanelContainer { Visible = false, Position = new Vector2(470, 610), CustomMinimumSize = new Vector2(733, 54) };
     var sh = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
@@ -229,10 +236,10 @@ public partial class MainMenu : Control
     sh.AddChild(_toastText);
     sh.AddChild(_toastAction);
     _toast.AddChild(sh);
-    _stage.AddChild(_toast);
+    _chrome.AddChild(_toast);
 
     _director = new AtmosphereDirector { Position = new Vector2(64, 448), Visible = false };
-    _stage.AddChild(_director);
+    _chrome.AddChild(_director);
     _director.Setup(S);
     _director.Changed += () => _autosave.MarkDirty();
     _director.Applied += ApplySettings;
@@ -240,7 +247,7 @@ public partial class MainMenu : Control
     _director.ExportFrameRequested += ExportFrame;
     _director.ExportPresetRequested += ExportPreset;
 
-    _atmosphereButton = MenuPresentation.Place(_stage, new Button { Text = "Атмосфера" }, 914, 38, 128, 34);
+    _atmosphereButton = MenuPresentation.Place(_chrome, MenuPresentation.Utility("Атмосфера", MenuIcon.Gear), 840, 38, 132, 38);
     _atmosphereButton.Pressed += () =>
     {
       if (_introActive)
@@ -257,23 +264,40 @@ public partial class MainMenu : Control
         _nav.OpenAtmosphere();
       }
     };
-    _muteBtn = MenuPresentation.Place(_stage, new Button(), 1054, 38, 149, 34);
+    _muteBtn = MenuPresentation.Place(_chrome, MenuPresentation.Utility("Звук", MenuIcon.Audio), 1005, 38, 119, 38);
+    _fullscreen = MenuPresentation.Place(_chrome, MenuPresentation.Utility("", MenuIcon.Expand), 1158, 38, 44, 38);
+    _fullscreen.Pressed += ToggleFullscreen;
     _muteBtn.Pressed += ToggleMute;
-    _back = MenuPresentation.Place(_stage, MenuPresentation.NavButton("‹   Назад", FocusModeEnum.All), 78, 658, 200);
+    _back = MenuPresentation.Place(_chrome, MenuPresentation.Utility("Назад", MenuIcon.Collapse), 79, 536, 145, 41);
     _back.Pressed += _nav.Back;
     _back.Visible = false;
-    MenuPresentation.Rule(_stage, 78, 645, 1125);
-    MenuPresentation.ControlsHint(_stage);
+    MenuPresentation.Rule(_chrome, 78, 645, 1125);
+    _cameraButton = MenuPresentation.Place(_chrome, MenuPresentation.Utility("КАМЕРА 07", MenuIcon.Eye), 872, 652, 172, 37);
+    _cameraButton.Pressed += OpenCamera;
+    _cameraButton.TooltipText = "Смотреть через камеру 07";
+    _cameraClock = MenuPresentation.Place(_chrome, MenuPresentation.Text("00:00:00", MenuPresentation.Muted), 1052, 661, 94);
+    MenuPresentation.Place(_chrome, new TextureRect
+    {
+      Texture = MenuArtwork.Icon(MenuIcon.Signal),
+      ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+      StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+      MouseFilter = MouseFilterEnum.Ignore
+    }, 1173, 658, 23, 23);
+    MenuPresentation.ControlsHint(_chrome);
+
+    _camera = new MenuCameraOverlay { Visible = false };
+    _stage.AddChild(_camera);
+    _camera.ReturnRequested += CloseCamera;
 
     _perf = new Label { Position = new Vector2(927, 80), CustomMinimumSize = new Vector2(276, 22), HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
     _perf.AddThemeFontSizeOverride("font_size", 13);
     _perf.AddThemeColorOverride("font_color", MenuTheme.Success);
-    _stage.AddChild(_perf);
+    _chrome.AddChild(_perf);
 
     _caption = new Label { Position = new Vector2(78, 610), CustomMinimumSize = new Vector2(320, 20), Visible = false };
     _caption.AddThemeFontSizeOverride("font_size", 13);
     _caption.AddThemeColorOverride("font_color", MenuTheme.Info);
-    _stage.AddChild(_caption);
+    _chrome.AddChild(_caption);
 
     UpdateMuteLabel();
     foreach (var p in new[] { _loadPanel, _creditsPanel, _setupPanel })
@@ -569,7 +593,8 @@ public partial class MainMenu : Control
 
     _mainList.Visible = p == MenuPanel.Main;
     _detail.Visible = _mainList.Visible;
-    _summary.Visible = _mainList.Visible;
+    _saveSummary.Visible = _mainList.Visible;
+    _cameraButton.Visible = p == MenuPanel.Main;
     _wordmark.Visible = p is MenuPanel.Main or MenuPanel.Atmosphere;
     _atmosphereButton.Visible = _wordmark.Visible;
     _back.Visible = p != MenuPanel.Main && !confirm;
@@ -630,12 +655,12 @@ public partial class MainMenu : Control
     {
       if (slot.IsValid)
       {
-        _saveSummary.Text = $"{slot.LevelId} / {slot.SlotId}";
+        _saveSummary.Text = $"Последняя запись   /   {slot.LevelId}";
         return;
       }
     }
 
-    _saveSummary.Text = "Нет сохранений";
+    _saveSummary.Text = "";
   }
 
   private void ApplySettings()
@@ -688,7 +713,68 @@ public partial class MainMenu : Control
     _autosave.MarkDirty();
   }
 
-  private void UpdateMuteLabel() => _muteBtn?.Text = S.Muted ? "Звук: выкл" : "Звук: вкл";
+  private void UpdateMuteLabel()
+  {
+    _muteBtn.Text = S.Muted ? "Звук выкл." : "Звук вкл.";
+    _muteBtn.Icon = MenuArtwork.Icon(S.Muted ? MenuIcon.Mute : MenuIcon.Audio);
+    var fullscreen = S.Window == MenuWindowMode.Fullscreen;
+    _fullscreen.Icon = MenuArtwork.Icon(fullscreen ? MenuIcon.Collapse : MenuIcon.Expand);
+    _fullscreen.TooltipText = fullscreen ? "Выйти из полноэкранного режима" : "На весь экран";
+  }
+
+  private void ToggleFullscreen()
+  {
+    if (S.Window == MenuWindowMode.Fullscreen)
+    {
+      S.Window = _previousWindow;
+    }
+    else
+    {
+      _previousWindow = S.Window;
+      S.Window = MenuWindowMode.Fullscreen;
+    }
+
+    ApplySettings();
+    _settings.Refresh();
+    _autosave.MarkDirty();
+  }
+
+  private void OpenCamera()
+  {
+    if (_introActive || _shownPanel != MenuPanel.Main || _artwork == null)
+    {
+      return;
+    }
+
+    _chrome.Visible = false;
+    _camera.Open(_t);
+    _post.SetShaderParameter("camera_feed", true);
+    _sound.Play("menu_open");
+  }
+
+  private void CloseCamera()
+  {
+    if (!_camera.Visible)
+    {
+      return;
+    }
+
+    _camera.Visible = false;
+    _chrome.Visible = true;
+    _post.SetShaderParameter("camera_feed", false);
+    _cameraButton.GrabFocus();
+    _sound.Play("menu_back");
+  }
+
+  public override void _Input(InputEvent @event)
+  {
+    var cameraShortcut = @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.C };
+    if (_camera is { Visible: true } && IsVisibleInTree() && (@event.IsActionPressed("ui_cancel") || cameraShortcut))
+    {
+      CloseCamera();
+      GetViewport().SetInputAsHandled();
+    }
+  }
 
   private void PlayEntrance()
   {
@@ -707,8 +793,15 @@ public partial class MainMenu : Control
 
   public override void _UnhandledInput(InputEvent @event)
   {
-    if (_introActive || !Visible)
+    if (_introActive || !Visible || _camera.Visible)
     {
+      return;
+    }
+
+    if (_shownPanel == MenuPanel.Main && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.C })
+    {
+      OpenCamera();
+      GetViewport().SetInputAsHandled();
       return;
     }
 
@@ -743,6 +836,16 @@ public partial class MainMenu : Control
 
     _t += delta;
     _frame++;
+    var second = (long)_t;
+    if (_lastCameraSecond != second)
+    {
+      _lastCameraSecond = second;
+      _cameraClock.Text = MenuCameraOverlay.Timestamp(_t);
+    }
+
+    _camera.Tick(_t);
+    var zoom = _camera.Visible ? _camera.Magnification : 1f;
+    _cameraZoom = S.ReducedMotion ? zoom : Mathf.Lerp(_cameraZoom, zoom, 1f - Mathf.Exp(-(float)delta * 5f));
     _autosave.Tick(delta);
     var size = GetViewportRect().Size;
     if (!S.ReducedMotion && S.Drift && size.X > 1f && size.Y > 1f)
@@ -767,6 +870,7 @@ public partial class MainMenu : Control
       var offset = new Vector2(_parallax.X, S.InvertParallaxY ? -_parallax.Y : _parallax.Y);
       _post.SetShaderParameter("time", (float)_t);
       _post.SetShaderParameter("cursor", offset);
+      _post.SetShaderParameter("camera_zoom", _cameraZoom);
     }
 
     if (S.ShowFps && _frame % 15 == 0)
@@ -825,6 +929,7 @@ public partial class MainMenu : Control
     Bootstrap.Instance.Console.UnregisterCommand("menu");
     VisibilityChanged -= RefreshVisibility;
     VisibilityChanged -= SyncAudio;
+    _camera.ReturnRequested -= CloseCamera;
     _repo.Changed -= UpdateSlotsUi;
     GetViewport().SizeChanged -= ResizeBackdrop;
     _entrance?.Kill();

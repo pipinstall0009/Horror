@@ -31,6 +31,23 @@ internal static class MenuPresentation
     MouseDefaultCursorShape = Control.CursorShape.PointingHand
   };
 
+  public static Button NavButton(string title, MenuIcon icon)
+  {
+    var button = NavButton(title.ToUpperInvariant());
+    button.Icon = MenuArtwork.Icon(icon);
+    return button;
+  }
+
+  public static Button Utility(string title, MenuIcon icon)
+    => new()
+    {
+      Text = title,
+      Icon = MenuArtwork.Icon(icon),
+      Alignment = HorizontalAlignment.Left,
+      ThemeTypeVariation = "MenuUtility",
+      MouseDefaultCursorShape = Control.CursorShape.PointingHand
+    };
+
   public static void Select(Button button, bool selected)
     => button.ThemeTypeVariation = selected ? Selected : Navigation;
 
@@ -51,10 +68,11 @@ internal static class MenuPresentation
 
   public static Label Wordmark(string title, int size, int tracking)
   {
-    var font = new FontVariation { BaseFont = ThemeDB.FallbackFont, SpacingGlyph = tracking };
+    var font = new FontVariation { BaseFont = MenuArtwork.Title, SpacingGlyph = tracking };
     var label = new Label { Text = title };
     label.AddThemeFontOverride("font", font);
     label.AddThemeFontSizeOverride("font_size", size);
+    label.Material = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://src/ui/menu/menu_title.gdshader") };
     return label;
   }
 
@@ -62,8 +80,7 @@ internal static class MenuPresentation
   {
     var hint = Text("↑ ↓  Выбор      Enter  Подтвердить      Esc  Назад", Muted);
     hint.AddThemeFontSizeOverride("font_size", 15);
-    hint.HorizontalAlignment = HorizontalAlignment.Right;
-    Place(stage, hint, 680, 663, 523);
+    Place(stage, hint, 79, 663, 440);
   }
 
   public static void Rule(Control parent, float x, float y, float width, float height = 1f)
