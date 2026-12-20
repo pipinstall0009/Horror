@@ -32,7 +32,7 @@ flowchart TB
     SAVE["Chunk providers: player, session, world,<br/>inventory, objectives, weapon"]
   end
 
-  UI["src/ui — Hud, MainMenu, PauseMenu, OptionsMenu, GameOverMenu"]
+  UI["src/ui — Hud, MainMenu, PauseMenu, SettingsPanel, GameOverMenu"]
 
   BOOT --> SVC
   MOD --> FW

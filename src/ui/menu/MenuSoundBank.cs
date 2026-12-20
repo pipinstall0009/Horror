@@ -29,9 +29,7 @@ public sealed class MenuSoundBank : IDisposable
     {
       var swell = MathF.Min(1f, t / 0.9f);
       var body = (MathF.Sin(t * 41f * MathF.Tau) * 0.30f) + (MathF.Sin(t * 61.5f * MathF.Tau) * 0.16f);
-      var air = Noise(t) * 0.06f * swell;
-      var hit = t < 0.05f ? MathF.Sin(t * 900f * MathF.Tau) * (1f - (t / 0.05f)) * 0.35f : 0f;
-      return ((body * swell) + air + hit) * MathF.Exp(-MathF.Max(0f, t - 0.9f) * 2.2f);
+      return body * swell * 0.4f * MathF.Exp(-MathF.Max(0f, t - 0.9f) * 2.2f);
     }));
     for (var index = 0; index < VoiceCount; index++)
     {
@@ -101,7 +99,6 @@ public sealed class MenuSoundBank : IDisposable
       return;
     }
 
-    SoundPlayed?.Invoke(name);
     if (!UiSoundsEnabled && name != "menu_sting")
     {
       return;
@@ -112,13 +109,18 @@ public sealed class MenuSoundBank : IDisposable
       return;
     }
 
+    SoundPlayed?.Invoke(name);
     var voice = _players[_nextVoice];
     _nextVoice = (_nextVoice + 1) % _players.Count;
     voice.Stream = s;
     voice.Play();
   }
 
-  private static float Noise(float t) => (MathF.Sin(t * 12345.678f) * 43758.5453f % 1f * 2f) - 1f;
+  private static float Noise(float t)
+  {
+    var sample = MathF.Sin(t * 12345.678f) * 43758.5453f;
+    return ((sample - MathF.Floor(sample)) * 2f) - 1f;
+  }
 
   private static AudioStreamWav Synth(float dur, Func<float, float> f)
   {
@@ -136,16 +138,20 @@ public sealed class MenuSoundBank : IDisposable
 
   private static AudioStreamWav BuildAmbience()
   {
-    int rate = 22050, n = rate * 4;
+    int rate = 22050, n = rate * 12;
     var data = new byte[n * 2];
-    var lp = 0f;
+    var wind = 0f;
+    var leaves = 0f;
+    var random = new Random(7041);
     for (var i = 0; i < n; i++)
     {
       var t = i / (float)rate;
-      var drone = (MathF.Sin(t * 55f * MathF.Tau) * 0.16f) + (MathF.Sin(t * 55.7f * MathF.Tau) * 0.1f);
-      lp += ((Noise(t) * 0.05f) - lp) * 0.02f;
-      var edge = MathF.Min(1f, MathF.Min(i, n - i) / (rate * 0.05f));
-      var v = Math.Clamp((drone + lp) * edge, -1f, 1f);
+      var sample = (random.NextSingle() * 2f) - 1f;
+      wind += (sample - wind) * 0.021f;
+      leaves += (sample - leaves) * 0.17f;
+      var gust = 0.44f + (0.25f * MathF.Sin(t * MathF.Tau / 6f)) + (0.1f * MathF.Sin(t * MathF.Tau / 4f));
+      var edge = MathF.Min(1f, MathF.Min(i, n - 1 - i) / (rate * 0.10f));
+      var v = ((wind * 0.23f) + (leaves * gust * 0.10f)) * edge;
       var s = (short)(v * short.MaxValue);
       data[i * 2] = (byte)(s & 0xFF);
       data[(i * 2) + 1] = (byte)(s >> 8);

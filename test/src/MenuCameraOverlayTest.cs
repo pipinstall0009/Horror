@@ -21,8 +21,8 @@ public sealed class MenuCameraOverlayTest : TestClass
     _scene.AddChild(overlay);
     try
     {
-      overlay.Open(71);
-      MenuCameraOverlay.Timestamp(71).ShouldBe("00:01:11");
+      overlay.Open();
+      overlay.Visible.ShouldBeTrue();
 
       var plus = overlay.GetNode<Button>("ZoomIn");
       var minus = overlay.GetNode<Button>("ZoomOut");

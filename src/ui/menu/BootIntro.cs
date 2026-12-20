@@ -11,7 +11,7 @@ public sealed partial class BootIntro : CanvasLayer
   private ColorRect _curtain = null!;
   private Control _studio = null!, _title = null!;
   private const float AccentWidth = 330f;
-  private Label _wordmark = null!, _camera = null!;
+  private Label _wordmark = null!;
   private TextureRect _accent = null!;
   private Vector2 _wordmarkRest;
   private bool _reducedMotion;
@@ -53,13 +53,8 @@ public sealed partial class BootIntro : CanvasLayer
 
     _title = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = Colors.Transparent };
     stage.AddChild(_title);
-    MenuPresentation.Place(_title, MenuPresentation.Text("◇    КАРАНТИННАЯ ЗОНА", MenuPresentation.Eyebrow), 93, 227);
-    MenuPresentation.Rule(_title, 294, 237, 143);
-    MenuPresentation.Place(_title, MenuPresentation.Text("///", MenuPresentation.Eyebrow), 445, 227);
-    _wordmark = MenuPresentation.Place(_title, MenuPresentation.Wordmark("HORROR", 130, 7), 87, 238);
+    _wordmark = MenuPresentation.Place(_title, MenuPresentation.Wordmark("HORROR", 116, 5), 80, 240);
     _wordmarkRest = _wordmark.Position;
-    _camera = MenuPresentation.Place(_title, MenuPresentation.Text("●   КАМЕРА 07", MenuPresentation.Eyebrow), 1045, 624);
-    _camera.Modulate = Colors.Transparent;
     _accent = MenuPresentation.Place(_title, new TextureRect
     {
       MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -72,10 +67,10 @@ public sealed partial class BootIntro : CanvasLayer
         Gradient = new Gradient
         {
           Offsets = [0f, 0.18f, 0.68f, 1f],
-          Colors = [new Color("#E6A75E"), new Color("#B47D46"), new Color("#49708080"), new Color("#49708000")]
+          Colors = [new Color("#D9AE76"), new Color("#A88760"), new Color("#747C5D80"), new Color("#747C5D00")]
         }
       }
-    }, 93, 418, 0, 2);
+    }, 86, 401, 0, 2);
     _accent.Size = new Vector2(_reducedMotion ? AccentWidth : 0f, 2f);
   }
 
@@ -129,7 +124,6 @@ public sealed partial class BootIntro : CanvasLayer
   {
     var reveal = Mathf.SmoothStep(0.06f, 0.38f, progress);
     _title.Modulate = Colors.White with { A = reveal * opacity };
-    _camera.Modulate = Colors.White with { A = Mathf.SmoothStep(0.28f, 0.55f, progress) };
 
     var trace = Mathf.SmoothStep(0.15f, 0.49f, progress);
     _accent.Modulate = Colors.White with { A = trace };

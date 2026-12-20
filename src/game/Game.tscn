@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/game/Game.cs" id="1_game"]
 [ext_resource type="PackedScene" path="res://src/game/World.tscn" id="2_world"]
@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://src/ui/Hud.cs" id="4_hud"]
 [ext_resource type="Script" path="res://src/ui/PauseMenu.cs" id="5_pausemenu"]
 [ext_resource type="Script" path="res://src/ui/GameOverMenu.cs" id="6_gameover"]
-[ext_resource type="Script" path="res://src/ui/OptionsMenu.cs" id="7_options"]
 
 [node name="Game" type="Node" node_paths=PackedStringArray("_world", "_hud", "_mainMenu", "_pauseMenu")]
 process_mode = 3
@@ -33,6 +32,3 @@ script = ExtResource("5_pausemenu")
 
 [node name="GameOverMenu" type="Control" parent="UI"]
 script = ExtResource("6_gameover")
-
-[node name="OptionsMenu" type="Control" parent="UI"]
-script = ExtResource("7_options")

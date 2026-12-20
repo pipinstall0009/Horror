@@ -9,11 +9,11 @@ public readonly record struct PaletteDef(Color Bg, Color Surface, Color SurfaceH
 
 public static class MenuTheme
 {
-  public const string ArtworkUid = "uid://c7qexwhux2c1s";
+  public const string ArtworkUid = "uid://g3mkv30aqubu";
   public const string PostShaderUid = "uid://cwrx1mlc6vkxk";
   private static readonly FrozenDictionary<MenuPalette, PaletteDef> Palettes = new Dictionary<MenuPalette, PaletteDef>
   {
-    [MenuPalette.Ash] = new(new Color("#0B0E11"), new Color("#161B22"), new Color("#1E2630"), new Color("#E8E3D8"), new Color("#8A9199"), new Color("#3E5C5A"), new Color("#5FA8A0"), new Color("#C1121F"), new Color("#FFB000"), new Color("#7A9E4F"), new Color("#4F7A9E")),
+    [MenuPalette.Ash] = new(new Color("#10120F"), new Color("#1B201B"), new Color("#292E26"), new Color("#F0E5D2"), new Color("#A7A596"), new Color("#777C60"), new Color("#D7B585"), new Color("#C1121F"), new Color("#FFB000"), new Color("#7A9E4F"), new Color("#4F7A9E")),
     [MenuPalette.Blood] = new(new Color("#100708"), new Color("#1C0E10"), new Color("#2A1518"), new Color("#F0E4E2"), new Color("#9A8A8A"), new Color("#6E1216"), new Color("#FF2A36"), new Color("#E01020"), new Color("#FF7A18"), new Color("#A8B24A"), new Color("#9A6AD8")),
     [MenuPalette.Rust] = new(new Color("#0E0A06"), new Color("#1A1209"), new Color("#261A0E"), new Color("#EFE3CE"), new Color("#9C8E77"), new Color("#7A4A1E"), new Color("#FF8A1F"), new Color("#D42A16"), new Color("#FFC93C"), new Color("#8FA83E"), new Color("#4E8C8A")),
     [MenuPalette.Cold] = new(new Color("#060B10"), new Color("#0E1620"), new Color("#16222E"), new Color("#DCE8F0"), new Color("#7F929E"), new Color("#1E4A6E"), new Color("#2FA8FF"), new Color("#FF3B4E"), new Color("#FFB000"), new Color("#4FD6A8"), new Color("#6E8CFF")),
@@ -22,7 +22,7 @@ public static class MenuTheme
 
   private static PaletteDef _cur = Palettes[MenuPalette.Ash];
   private static bool _contrast;
-  private static Color NavigationAccent => Current == MenuPalette.Ash && !_contrast ? new Color("#ffaf42") : Accent;
+  private static Color NavigationAccent => Current == MenuPalette.Ash && !_contrast ? new Color("#e0bf91") : Accent;
   public static MenuPalette Current { get; private set; } = MenuPalette.Ash;
 
   public static void SetPalette(MenuPalette p, bool highContrast = false)
@@ -176,8 +176,8 @@ public static class MenuTheme
   private static void AddNavigation(Theme theme, System.Func<int, int> scaleFont)
   {
     var passive = new StyleBoxEmpty { ContentMarginLeft = 18, ContentMarginRight = 14 };
-    var active = FadeAccent(NavigationAccent, 0.31f);
-    var hover = FadeAccent(NavigationAccent, 0.43f);
+    var active = FadeAccent(NavigationAccent, 0.22f);
+    var hover = FadeAccent(NavigationAccent, 0.30f);
     foreach (var variation in new[] { MenuPresentation.Navigation, MenuPresentation.Selected, MenuPresentation.Primary })
     {
       theme.SetTypeVariation(variation, "Button");

@@ -33,7 +33,7 @@ internal static class MenuPresentation
 
   public static Button NavButton(string title, MenuIcon icon)
   {
-    var button = NavButton(title.ToUpperInvariant());
+    var button = NavButton(title);
     button.Icon = MenuArtwork.Icon(icon);
     return button;
   }

@@ -2,8 +2,11 @@ namespace Horror.UI.Menu;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using Horror.Framework;
 using Horror.Logic.Menu;
+using Horror.Logic.Options;
 
 // Categorized, searchable settings surface. Every row mutates the model and fires Applied immediately.
 public partial class SettingsPanel : PanelContainer
@@ -28,17 +31,22 @@ public partial class SettingsPanel : PanelContainer
   private LineEdit _search = null!;
   private VBoxContainer _body = null!;
   private bool _syncing;
-  private int _columns;
+  private IOptionsRepo _gameOptions = null!;
+  private InputBindingStore _bindings = null!;
+  private string? _bindingAction;
+  private Button? _bindingButton;
   private string _searchText = string.Empty;
 
   public event Action? Changed;
   public event Action? Applied;
   public event Action<string>? SoundRequested;
 
-  public void Setup(MenuSettings settings, int columns = 2)
+  public void Setup(MenuSettings settings, IOptionsRepo gameOptions, InputBindingStore bindings)
   {
     _s = settings;
-    _columns = columns;
+    _gameOptions = gameOptions;
+    _bindings = bindings;
+    VisibilityChanged += CancelBinding;
     var v = new VBoxContainer();
     v.AddThemeConstantOverride("separation", 8);
     AddChild(v);
@@ -51,15 +59,15 @@ public partial class SettingsPanel : PanelContainer
     };
     bar.AddChild(title);
     _search = new LineEdit { PlaceholderText = "Поиск настройки…", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClearButtonEnabled = true };
-    _search.TextChanged += text => { _searchText = text.Trim().ToLowerInvariant(); Filter(); };
+    _search.TextChanged += text => { CancelBinding(); _searchText = text.Trim(); _scroll.ScrollVertical = 0; Filter(); };
     bar.AddChild(_search);
-    var resetAll = new Button { Text = "Сбросить всё" };
-    resetAll.Pressed += () => { _s.CopyFrom(new MenuSettings()); Refresh(); SoundRequested?.Invoke("menu_back"); Changed?.Invoke(); Applied?.Invoke(); };
+    var resetAll = new Button { Text = "По умолчанию", TooltipText = "Восстановить настройки и клавиши" };
+    resetAll.Pressed += () => ResetSettings(null);
     bar.AddChild(resetAll);
     v.AddChild(bar);
 
     var tabs = new HBoxContainer();
-    (string Id, string Title)[] categories = [("audio", "Аудио"), ("video", "Видео"), ("ui", "Интерфейс"), ("scene", "Сцена и игра")];
+    (string Id, string Title)[] categories = [("audio", "Звук"), ("video", "Экран"), ("controls", "Управление"), ("ui", "Доступность"), ("scene", "Игра")];
     foreach (var (id, name) in categories)
     {
       var tab = new Button { Text = name, ToggleMode = true, ButtonGroup = _tabGroup, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -72,6 +80,7 @@ public partial class SettingsPanel : PanelContainer
 
       tab.Pressed += () =>
       {
+        CancelBinding();
         _category = id;
         _activeTab = tab;
         _search.Clear();
@@ -90,6 +99,7 @@ public partial class SettingsPanel : PanelContainer
 
     BuildAudio();
     BuildVideo();
+    BuildControls();
     BuildInterface();
     BuildScene();
     _empty = MenuPresentation.Text("По этому запросу ничего не найдено.", MenuPresentation.Muted);
@@ -99,37 +109,26 @@ public partial class SettingsPanel : PanelContainer
 
   public void FocusCategory() => _activeTab.GrabFocus();
 
-  public override void _ExitTree() => _tabGroup.Dispose();
+  public override void _ExitTree()
+  {
+    VisibilityChanged -= CancelBinding;
+    _tabGroup.Dispose();
+  }
 
   private GridContainer Section(string name, string cat)
   {
     var head = new HBoxContainer();
     var h = new Label { Text = name, SizeFlagsHorizontal = SizeFlags.ExpandFill };
     h.AddThemeFontSizeOverride("font_size", 18);
-    h.AddThemeColorOverride("font_color", MenuTheme.Accent);
+    h.ThemeTypeVariation = MenuPresentation.Eyebrow;
     head.AddChild(h);
-    var reset = new Button { Text = "Сброс", FocusMode = FocusModeEnum.None };
-    reset.AddThemeFontSizeOverride("font_size", 13);
-    reset.Pressed += () =>
-    {
-      foreach (var r in _rows)
-      {
-        if (r.Category == cat)
-        {
-          r.Reset();
-        }
-      }
-
-      Refresh();
-      SoundRequested?.Invoke("menu_back");
-      Changed?.Invoke();
-      Applied?.Invoke();
-    };
+    var reset = new Button { Text = "Сбросить раздел" };
+    reset.Pressed += () => ResetSettings(cat);
     head.AddChild(reset);
     _body.AddChild(head);
-    var g = new GridContainer { Columns = _columns, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    var g = new GridContainer { Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
     g.AddThemeConstantOverride("h_separation", 18);
-    g.AddThemeConstantOverride("v_separation", 4);
+    g.AddThemeConstantOverride("v_separation", 6);
     _body.AddChild(g);
     _sections.Add((head, g, cat));
     return g;
@@ -140,7 +139,6 @@ public partial class SettingsPanel : PanelContainer
   private static readonly string[] VsyncModes = new[] { "Выкл", "Вкл", "Mailbox" };
   private static readonly string[] FrameLimits = new[] { "Без лимита", "30", "60", "120", "144", "240" };
   private static readonly string[] SampleCounts = new[] { "Выкл", "2x", "4x", "8x" };
-  private static readonly string[] BackgroundQualities = new[] { "Низкое", "Среднее", "Высокое" };
   private static readonly string[] Difficulties = new[] { "История", "Обычный", "Кошмар" };
   private static readonly string[] BackgroundLimits = new[] { "10", "30", "60" };
   private static readonly string[] WindowModes = new[] { "Оконный", "Без рамки", "Полный экран" };
@@ -148,9 +146,8 @@ public partial class SettingsPanel : PanelContainer
 
   private void Toggle(GridContainer g, string cat, string label, Func<bool> get, Action<bool> set, Action reset)
   {
-    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    var l = new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(168, 0) };
-    l.AddThemeFontSizeOverride("font_size", 15);
+    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 36) };
+    var l = new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(295, 0) };
     var cb = new CheckButton { ButtonPressed = get() };
     cb.Toggled += x => { if (_syncing) { return; } set(x); Touch(); };
     row.AddChild(l);
@@ -161,10 +158,10 @@ public partial class SettingsPanel : PanelContainer
 
   private void Select(GridContainer g, string cat, string label, string[] options, Func<int> get, Action<int> set, Action reset)
   {
-    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    var l = new Label { Text = label, CustomMinimumSize = new Vector2(168, 0) };
-    l.AddThemeFontSizeOverride("font_size", 15);
-    var ob = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 36) };
+    var l = new Label { Text = label, CustomMinimumSize = new Vector2(295, 0) };
+    var ob = new OptionButton { CustomMinimumSize = new Vector2(255, 0) };
+    l.SizeFlagsHorizontal = SizeFlags.ExpandFill;
     foreach (var o in options)
     {
       ob.AddItem(o);
@@ -183,10 +180,14 @@ public partial class SettingsPanel : PanelContainer
     var g = Section("Аудио", "audio");
     const string c = "audio";
     var d = new MenuSettings();
+    var game = new OptionsSnapshot();
     Sl(g, c, "Общая громкость", 0, 1, 0.01f, "0.00", () => _s.Master, x => _s.Master = x, d.Master);
-    Sl(g, c, "Эмбиент", 0, 1, 0.01f, "0.00", () => _s.Ambience, x => _s.Ambience = x, d.Ambience);
-    Sl(g, c, "Интерфейс", 0, 1, 0.01f, "0.00", () => _s.Ui, x => _s.Ui = x, d.Ui);
+    Sl(g, c, "Фон главного меню", 0, 1, 0.01f, "0.00", () => _s.Ambience, x => _s.Ambience = x, d.Ambience);
+    Sl(g, c, "Звуки меню", 0, 1, 0.01f, "0.00", () => _s.Ui, x => _s.Ui = x, d.Ui);
     Sl(g, c, "Громкость в паузе", 0, 1, 0.05f, "0.00", () => _s.PauseDuck, x => _s.PauseDuck = x, d.PauseDuck);
+    Sl(g, c, "Музыка в игре", 0, 1, 0.01f, "0.00", () => _gameOptions.MusicVolume.Value, _gameOptions.SetMusicVolume, game.MusicVolume);
+    Sl(g, c, "Звуки в игре", 0, 1, 0.01f, "0.00", () => _gameOptions.SfxVolume.Value, _gameOptions.SetSfxVolume, game.SfxVolume);
+    Sl(g, c, "Окружение в игре", 0, 1, 0.01f, "0.00", () => _gameOptions.AmbienceVolume.Value, _gameOptions.SetAmbienceVolume, game.AmbienceVolume);
     Toggle(g, c, "Без звука", () => _s.Muted, x => _s.Muted = x, () => _s.Muted = d.Muted);
     Toggle(g, c, "Ночной режим", () => _s.NightMode, x => _s.NightMode = x, () => _s.NightMode = d.NightMode);
     Toggle(g, c, "Звуки интерфейса", () => _s.UiSounds, x => _s.UiSounds = x, () => _s.UiSounds = d.UiSounds);
@@ -194,18 +195,100 @@ public partial class SettingsPanel : PanelContainer
 
   private void BuildVideo()
   {
-    var g = Section("Видео", "video");
+    var g = Section("Экран и графика", "video");
     const string c = "video";
     var d = new MenuSettings();
     Select(g, c, "Режим окна", WindowModes, () => (int)_s.Window, i => _s.Window = (MenuWindowMode)i, () => _s.Window = d.Window);
     Select(g, c, "V-Sync", VsyncModes, () => (int)_s.Vsync, i => _s.Vsync = (MenuVSync)i, () => _s.Vsync = d.Vsync);
-    Select(g, c, "Лимит FPS", FrameLimits, () => FpsIndex(_s.FpsLimit), i => _s.FpsLimit = FpsValue(i), () => _s.FpsLimit = d.FpsLimit);
+    Select(g, c, "Частота кадров", FrameLimits, () => FpsIndex(_s.FpsLimit), i => _s.FpsLimit = FpsValue(i), () => _s.FpsLimit = d.FpsLimit);
     Sl(g, c, "Масштаб рендера", 0.5f, 1f, 0.05f, "0.00", () => _s.RenderScale, x => _s.RenderScale = x, d.RenderScale);
     Select(g, c, "Сглаживание MSAA", SampleCounts, () => (int)_s.Msaa, i => _s.Msaa = (MenuMsaa)i, () => _s.Msaa = d.Msaa);
     Toggle(g, c, "Тени", () => _s.Shadows, x => _s.Shadows = x, () => _s.Shadows = d.Shadows);
-    Toggle(g, c, "Свечение", () => _s.Glow, x => _s.Glow = x, () => _s.Glow = d.Glow);
-    Toggle(g, c, "Объёмный туман", () => _s.VolumetricFog, x => _s.VolumetricFog = x, () => _s.VolumetricFog = d.VolumetricFog);
-    Toggle(g, c, "Анизотропия", () => _s.Anisotropic, x => _s.Anisotropic = x, () => _s.Anisotropic = d.Anisotropic);
+  }
+
+  private void BuildControls()
+  {
+    const string c = "controls";
+    var grid = Section("Мышь и клавиатура", c);
+    var defaults = new OptionsSnapshot();
+    Sl(grid, c, "Чувствительность мыши", 0.1f, 4f, 0.05f, "0.00", () => _gameOptions.MouseSensitivity.Value, _gameOptions.SetMouseSensitivity, defaults.MouseSensitivity);
+    Toggle(grid, c, "Инвертировать вертикальный обзор", () => _gameOptions.InvertYAxis.Value, _gameOptions.SetInvertYAxis, () => _gameOptions.SetInvertYAxis(defaults.InvertYAxis));
+
+    string[] labels = ["Вперёд", "Назад", "Влево", "Вправо", "Прыжок", "Бег", "Присесть", "Взаимодействовать", "Фонарик", "Перезарядить", "Ближняя атака", "Сильная атака", "Следующее оружие"];
+    foreach (var (action, label) in InputBindingStore.RebindableActions.Zip(labels))
+    {
+      var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+      row.AddChild(new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+      var binding = new Button { CustomMinimumSize = new Vector2(255, 0) };
+      binding.Pressed += () =>
+      {
+        CancelBinding();
+        _bindingAction = action;
+        _bindingButton = binding;
+        binding.Text = "Нажмите клавишу • Esc отменяет";
+      };
+      row.AddChild(binding);
+      grid.AddChild(row);
+      _rows.Add(new Row { Node = row, Category = c, Search = label, Sync = () => binding.Text = DescribeBinding(action), Reset = static () => { } });
+    }
+  }
+
+  public bool HandleBindingInput(InputEvent input)
+  {
+    if (_bindingAction is not { } action || input is not InputEventKey { Pressed: true, Echo: false } key)
+    {
+      return false;
+    }
+
+    if (key.PhysicalKeycode == Key.Escape)
+    {
+      CancelBinding();
+      return true;
+    }
+
+    if (key.PhysicalKeycode != Key.None)
+    {
+      _bindings.Rebind(action, key.PhysicalKeycode);
+      CancelBinding();
+      SoundRequested?.Invoke("menu_select");
+    }
+
+    return true;
+  }
+
+  private string DescribeBinding(string action)
+    => _bindings.GetBoundKey(action) is { } key ? OS.GetKeycodeString(key) : "—";
+
+  private void CancelBinding()
+  {
+    if (_bindingAction is { } action && _bindingButton is { } button)
+    {
+      button.Text = DescribeBinding(action);
+    }
+
+    _bindingAction = null;
+    _bindingButton = null;
+  }
+
+  private void ResetSettings(string? category)
+  {
+    CancelBinding();
+    if (category is null or "controls")
+    {
+      _bindings.ResetAll();
+    }
+
+    foreach (var row in _rows)
+    {
+      if (category is null || row.Category == category)
+      {
+        row.Reset();
+      }
+    }
+
+    Refresh();
+    SoundRequested?.Invoke("menu_back");
+    Touch();
   }
 
   private void BuildInterface()
@@ -213,7 +296,12 @@ public partial class SettingsPanel : PanelContainer
     var g = Section("Интерфейс и доступность", "ui");
     const string c = "ui";
     var d = new MenuSettings();
-    Sl(g, c, "Масштаб UI", 0.75f, 1.5f, 0.05f, "0.00", () => _s.UiScale, x => _s.UiScale = x, d.UiScale);
+    var game = new OptionsSnapshot();
+    Sl(g, c, "Угол обзора", 60f, 110f, 1f, "0°", () => _gameOptions.FieldOfView.Value, _gameOptions.SetFieldOfView, game.FieldOfView);
+    Toggle(g, c, "Покачивание камеры", () => _gameOptions.HeadBob.Value, _gameOptions.SetHeadBob, () => _gameOptions.SetHeadBob(game.HeadBob));
+    Toggle(g, c, "Тряска камеры", () => _gameOptions.ScreenShake.Value, _gameOptions.SetScreenShake, () => _gameOptions.SetScreenShake(game.ScreenShake));
+    Toggle(g, c, "Игровой интерфейс", () => _gameOptions.ShowHud.Value, _gameOptions.SetShowHud, () => _gameOptions.SetShowHud(game.ShowHud));
+    Sl(g, c, "Масштаб интерфейса", 0.75f, 1.5f, 0.05f, "0.00", () => _s.UiScale, x => _s.UiScale = x, d.UiScale);
     Sl(g, c, "Прозрачность панелей", 0.5f, 1f, 0.02f, "0.00", () => _s.PanelOpacity, x => _s.PanelOpacity = x, d.PanelOpacity);
     Sl(g, c, "Скорость анимаций", 0.25f, 2f, 0.05f, "0.00", () => _s.UiSpeed, x => _s.UiSpeed = x, d.UiSpeed);
     Sl(g, c, "Время уведомлений", 2f, 10f, 0.5f, "0.0", () => _s.ToastSeconds, x => _s.ToastSeconds = x, d.ToastSeconds);
@@ -221,33 +309,33 @@ public partial class SettingsPanel : PanelContainer
     Toggle(g, c, "Высокий контраст", () => _s.HighContrast, x => _s.HighContrast = x, () => _s.HighContrast = d.HighContrast);
     Toggle(g, c, "Снижение движения", () => _s.ReducedMotion, x => _s.ReducedMotion = x, () => _s.ReducedMotion = d.ReducedMotion);
     Toggle(g, c, "Подписи звуков", () => _s.SoundCaptions, x => _s.SoundCaptions = x, () => _s.SoundCaptions = d.SoundCaptions);
-    Toggle(g, c, "Инверсия оси Y", () => _s.InvertParallaxY, x => _s.InvertParallaxY = x, () => _s.InvertParallaxY = d.InvertParallaxY);
     Toggle(g, c, "Показывать FPS", () => _s.ShowFps, x => _s.ShowFps = x, () => _s.ShowFps = d.ShowFps);
   }
 
   private void BuildScene()
   {
-    var g = Section("Сцена и игра", "scene");
+    var g = Section("Игра и фон меню", "scene");
     const string c = "scene";
     var d = new MenuSettings();
-    Select(g, c, "Качество фона", BackgroundQualities, () => (int)_s.Quality, i => _s.Quality = (MenuQuality)i, () => _s.Quality = d.Quality);
+    string[] palettes = ["Тёплый вечер", "Красная", "Медная", "Холодная", "Сине-янтарная"];
+    Select(g, c, "Палитра интерфейса", palettes, () => (int)_s.Atmosphere.Palette, i => _s.Atmosphere.Palette = (MenuPalette)i, () => _s.Atmosphere.Palette = d.Atmosphere.Palette);
+    Sl(g, c, "Яркость фона меню", 0.5f, 1.6f, 0.05f, "0.00", () => _s.Atmosphere.Exposure, x => _s.Atmosphere.Exposure = x, d.Atmosphere.Exposure);
+    Sl(g, c, "Зерно фона меню", 0, 0.2f, 0.01f, "0.00", () => _s.Atmosphere.Grain, x => _s.Atmosphere.Grain = x, d.Atmosphere.Grain);
     Select(g, c, "Сложность по умолчанию", Difficulties, () => (int)_s.NewGame.Difficulty, i => _s.NewGame.Difficulty = (Difficulty)i, () => _s.NewGame.Difficulty = d.NewGame.Difficulty);
     Select(g, c, "FPS в фоне", BackgroundLimits, () => _s.BackgroundFps switch { 10 => 0, 60 => 2, _ => 1 }, i => _s.BackgroundFps = i switch { 0 => 10, 2 => 60, _ => 30 }, () => _s.BackgroundFps = d.BackgroundFps);
-    Toggle(g, c, "Дрейф камеры", () => _s.Drift, x => _s.Drift = x, () => _s.Drift = d.Drift);
-    Toggle(g, c, "Проигрывать интро", () => _s.PlayIntro, x => _s.PlayIntro = x, () => _s.PlayIntro = d.PlayIntro);
+    Toggle(g, c, "Движение фона меню", () => _s.Drift, x => _s.Drift = x, () => _s.Drift = d.Drift);
+    Toggle(g, c, "Вступление при запуске", () => _s.PlayIntro, x => _s.PlayIntro = x, () => _s.PlayIntro = d.PlayIntro);
     Toggle(g, c, "Автопауза при потере фокуса", () => _s.AutoPauseOnFocusLoss, x => _s.AutoPauseOnFocusLoss = x, () => _s.AutoPauseOnFocusLoss = d.AutoPauseOnFocusLoss);
-    Toggle(g, c, "Пермасмерть", () => _s.NewGame.Permadeath, x => _s.NewGame.Permadeath = x, () => _s.NewGame.Permadeath = d.NewGame.Permadeath);
+    Toggle(g, c, "Одна жизнь", () => _s.NewGame.Permadeath, x => _s.NewGame.Permadeath = x, () => _s.NewGame.Permadeath = d.NewGame.Permadeath);
     Toggle(g, c, "Ограниченные сохранения", () => _s.NewGame.LimitedSaves, x => _s.NewGame.LimitedSaves = x, () => _s.NewGame.LimitedSaves = d.NewGame.LimitedSaves);
   }
 
   private void Sl(GridContainer g, string cat, string label, float min, float max, float step, string fmt, Func<float> get, Action<float> set, float def)
   {
-    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    var l = new Label { Text = label, CustomMinimumSize = new Vector2(168, 0) };
-    l.AddThemeFontSizeOverride("font_size", 15);
-    var val = new Label { CustomMinimumSize = new Vector2(52, 0), HorizontalAlignment = HorizontalAlignment.Right };
+    var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 36) };
+    var l = new Label { Text = label, CustomMinimumSize = new Vector2(295, 0) };
+    var val = new Label { CustomMinimumSize = new Vector2(52, 0), HorizontalAlignment = HorizontalAlignment.Right, ThemeTypeVariation = MenuPresentation.Eyebrow };
     val.AddThemeFontSizeOverride("font_size", 14);
-    val.AddThemeColorOverride("font_color", MenuTheme.Accent);
     var sl = new HSlider { MinValue = min, MaxValue = max, Step = step, Value = get(), CustomMinimumSize = new Vector2(110, 18), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
     sl.ValueChanged += x => { if (_syncing) { return; } set((float)x); _s.Clamp(); val.Text = get().ToString(fmt, System.Globalization.CultureInfo.CurrentCulture); Touch(); };
     row.AddChild(l);
@@ -262,6 +350,7 @@ public partial class SettingsPanel : PanelContainer
 
   public void Refresh()
   {
+    CancelBinding();
     _syncing = true;
     foreach (var r in _rows)
     {

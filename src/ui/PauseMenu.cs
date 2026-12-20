@@ -75,8 +75,7 @@ public partial class PauseMenu : CanvasLayer
     _stage = new MenuStage();
     AddChild(_stage);
 
-    MenuPresentation.Place(_stage, MenuPresentation.Text("ТЕКУЩЕЕ ПРОХОЖДЕНИЕ", MenuPresentation.Eyebrow), 78, 93);
-    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("ПАУЗА", 105, 5), 71, 96);
+    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("Пауза", 100, 2), 78, 101);
     MenuPresentation.Rule(_stage, 78, 245, 322);
     _list = MenuPresentation.Place(_stage, new VBoxContainer(), 78, 254);
     _list.AddThemeConstantOverride("separation", 6);
@@ -107,9 +106,9 @@ public partial class PauseMenu : CanvasLayer
     scroll.AddChild(_loadRows);
     (_loadPanel.GetChild(0) as VBoxContainer)!.AddChild(scroll);
 
-    _settings = new SettingsPanel { Position = new Vector2(365, 141), CustomMinimumSize = new Vector2(838, 466), Visible = false };
+    _settings = new SettingsPanel { Position = new Vector2(330, 104), CustomMinimumSize = new Vector2(873, 512), Visible = false };
     _stage.AddChild(_settings);
-    _settings.Setup(_s);
+    _settings.Setup(_s, Bootstrap.Instance.Options, Bootstrap.Instance.InputBindings);
     _settings.Changed += () => _autosave.MarkDirty();
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
@@ -393,6 +392,9 @@ public partial class PauseMenu : CanvasLayer
 
   public override void _Input(InputEvent @event)
   {
+    if (_open && _settings.IsVisibleInTree() && _settings.HandleBindingInput(@event))
+    { GetViewport().SetInputAsHandled(); return; }
+
     var cancel = @event.IsActionPressed("ui_cancel") || (InputMap.HasAction("pause") && @event.IsActionPressed("pause"));
     if (!_open || !cancel)
     {

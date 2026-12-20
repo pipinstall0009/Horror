@@ -1,16 +1,14 @@
 namespace Horror.UI.Menu;
 
 using System;
-using System.Globalization;
 using Godot;
 
 internal sealed partial class MenuCameraOverlay : Control
 {
   private static readonly float[] Magnifications = [1.15f, 1.35f, 1.6f, 1.9f, 2.2f];
-  private Label _clock = null!, _zoomLabel = null!;
+  private Label _zoomLabel = null!;
   private Button _return = null!, _minus = null!, _plus = null!;
   private int _zoomIndex = 1;
-  private long _lastSecond = -1;
 
   public event Action? ReturnRequested;
   public float Magnification => Magnifications[_zoomIndex];
@@ -19,7 +17,7 @@ internal sealed partial class MenuCameraOverlay : Control
   {
     Size = MenuStage.DesignSize;
     MouseFilter = MouseFilterEnum.Ignore;
-    _clock = MenuPresentation.Place(this, MenuPresentation.Text("", MenuPresentation.Eyebrow), 53, 55, 330);
+    MenuPresentation.Place(this, MenuPresentation.Text("Вид со двора", MenuPresentation.Heading), 54, 53);
     _minus = MenuPresentation.Place(this, MenuPresentation.Utility("−", MenuIcon.Collapse), 1048, 632, 42, 42);
     _minus.Name = "ZoomOut";
     _minus.TooltipText = "Отдалить";
@@ -35,46 +33,10 @@ internal sealed partial class MenuCameraOverlay : Control
     ChangeZoom(0);
   }
 
-  public void Open(double elapsed)
+  public void Open()
   {
     Visible = true;
-    Tick(elapsed);
     _return.GrabFocus();
-  }
-
-  public void Tick(double elapsed)
-  {
-    var second = (long)elapsed;
-    if (_lastSecond != second)
-    {
-      _lastSecond = second;
-      _clock.Text = $"●   КАМЕРА 07    {Timestamp(elapsed)}";
-    }
-  }
-
-  public static string Timestamp(double elapsed)
-    => TimeSpan.FromSeconds(elapsed).ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
-
-  public override void _Draw()
-  {
-    var light = new Color("#B7CDD0") with { A = 0.67f };
-    var topLeft = new Vector2(40, 40);
-    var topRight = new Vector2(1240, 40);
-    var bottomLeft = new Vector2(40, 680);
-    var bottomRight = new Vector2(1240, 680);
-    DrawCorner(topLeft, Vector2.Right, Vector2.Down, light);
-    DrawCorner(topRight, Vector2.Left, Vector2.Down, light);
-    DrawCorner(bottomLeft, Vector2.Right, Vector2.Up, light);
-    DrawCorner(bottomRight, Vector2.Left, Vector2.Up, light);
-    var target = new Vector2(1011, 403);
-    DrawLine(target - new Vector2(17, 0), target + new Vector2(17, 0), light, 1f, true);
-    DrawLine(target - new Vector2(0, 17), target + new Vector2(0, 17), light, 1f, true);
-  }
-
-  private void DrawCorner(Vector2 point, Vector2 across, Vector2 down, Color color)
-  {
-    DrawLine(point, point + (across * 34f), color, 2f, true);
-    DrawLine(point, point + (down * 34f), color, 2f, true);
   }
 
   private void ChangeZoom(int step)
