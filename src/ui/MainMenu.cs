@@ -26,7 +26,14 @@ public partial class MainMenu : Control
   private SettingsPanel _settings = null!;
   private SubViewport _vp = null!;
   private ShaderMaterial _post = null!;
-  private HBoxContainer _title = null!;
+  private ColorRect _background = null!;
+  private SubViewportContainer _liveBackdrop = null!;
+  private Texture2D? _artwork;
+  private Label _wordmark = null!;
+  private Label _detail = null!, _saveSummary = null!;
+  private Control _summary = null!;
+  private Button _back = null!, _atmosphereButton = null!;
+  private Tween? _entrance;
   private VBoxContainer _mainList = null!;
   private readonly List<Button> _mainButtons = new();
   private PanelContainer _loadPanel = null!, _creditsPanel = null!, _setupPanel = null!, _confirmPanel = null!, _toast = null!;
@@ -35,12 +42,12 @@ public partial class MainMenu : Control
   private Button _confirmYes = null!, _confirmNo = null!, _muteBtn = null!, _toastAction = null!;
   private OptionButton _difficulty = null!;
   private LineEdit _seedEdit = null!;
-  private readonly List<Control> _focusables = new();
+  private CheckButton _permadeath = null!, _limitedSaves = null!;
   private MenuPanel _shownPanel = MenuPanel.Main;
   private bool _introActive;
   private double _t, _toastTimer, _captionTimer;
   private int _frame;
-  private Vector2 _parallaxTarget, _parallax;
+  private Vector2 _parallax;
   private DeletedSlot? _undo;
   private string _themeKey = "";
 
@@ -65,19 +72,20 @@ public partial class MainMenu : Control
     _sound.SoundPlayed += OnSound;
     var services = Bootstrap.Instance.Services;
     _bridge = new MenuGameBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
-    RefreshSlots();
     _nav.SetContinueEnabled(_repo.ContinueAvailable);
     _nav.SetItems(MainMenuController.MainItemCount);
     _nav.FocusChanged += OnFocus;
     _nav.PanelChanged += OnPanel;
     _nav.ActionRequested += OnAction;
     _nav.SoundRequested += s => _sound.Play(s);
-    _repo.Changed += () => { _nav.SetContinueEnabled(_repo.ContinueAvailable); RefreshMainDisabled(); };
+    _repo.Changed += UpdateSlotsUi;
 
     BuildBackground();
     BuildUi();
+    RefreshSlots();
     VisibilityChanged += RefreshVisibility;
     ApplySettings();
+    UpdateBackdrop();
     OnFocus(_repo.ContinueAvailable ? 0 : 1);
     RegisterConsole();
 
@@ -105,16 +113,15 @@ public partial class MainMenu : Control
 
   private void BuildBackground()
   {
-    var container = new SubViewportContainer { Stretch = false, MouseFilter = MouseFilterEnum.Ignore };
-    container.SetAnchorsPreset(LayoutPreset.FullRect);
-    AddChild(container);
-    _vp = new SubViewport { Size = new Vector2I(1280, 720), Msaa3D = Viewport.Msaa.Msaa2X, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
-    container.AddChild(_vp);
+    _liveBackdrop = new SubViewportContainer { Stretch = true, MouseFilter = MouseFilterEnum.Ignore };
+    AddChild(_liveBackdrop);
+    _vp = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+    _liveBackdrop.AddChild(_vp);
     _diorama = new MenuDiorama();
     _diorama.Build(_vp);
 
-    var post = new ColorRect { MouseFilter = MouseFilterEnum.Ignore };
-    post.SetAnchorsPreset(LayoutPreset.FullRect);
+    _artwork = ResourceLoader.Load<Texture2D>(MenuTheme.ArtworkUid);
+    _background = new ColorRect { MouseFilter = MouseFilterEnum.Ignore };
     var shader = ResourceLoader.Load<Shader>(MenuTheme.PostShaderUid);
     _post = new ShaderMaterial();
     if (shader != null)
@@ -122,8 +129,18 @@ public partial class MainMenu : Control
       _post.Shader = shader;
     }
 
-    post.Material = _post;
-    AddChild(post);
+    _post.SetShaderParameter("art_texture", _artwork);
+    _background.Material = _post;
+    AddChild(_background);
+    GetViewport().SizeChanged += ResizeBackdrop;
+    ResizeBackdrop();
+  }
+
+  private void ResizeBackdrop()
+  {
+    var size = GetViewportRect().Size;
+    _liveBackdrop.Size = size;
+    _background.Size = size;
   }
 
   private void BuildUi()
@@ -131,26 +148,23 @@ public partial class MainMenu : Control
     _stage = new MenuStage();
     AddChild(_stage);
 
-    _title = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(64, 40) };
-    _title.AddThemeConstantOverride("separation", 6);
-    _stage.AddChild(_title);
-    foreach (var c in "HORROR")
-    {
-      var l = new Label { Text = c.ToString() };
-      l.AddThemeFontSizeOverride("font_size", 84);
-      l.AddThemeColorOverride("font_color", MenuTheme.Text);
-      _title.AddChild(l);
-    }
-    var tag = new Label { Text = "Тишина здесь громче крика.", Position = new Vector2(68, 146) };
-    tag.AddThemeColorOverride("font_color", MenuTheme.TextDim);
-    _stage.AddChild(tag);
+    MenuPresentation.Place(_stage, MenuPresentation.Text("КАРАНТИННАЯ ЗОНА", MenuPresentation.Eyebrow), 78, 93);
+    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("HORROR", 106, 7), 68, 109);
+    MenuPresentation.Rule(_stage, 78, 228, 322);
+    _detail = MenuPresentation.Place(_stage, MenuPresentation.Text("", MenuPresentation.Muted), 78, 576, 405);
+    var summary = MenuPresentation.Card(_stage, 898, 546, 305);
+    _summary = summary.GetParent<Control>();
+    summary.AddChild(MenuPresentation.Text("ПОСЛЕДНЯЯ ЗАПИСЬ", MenuPresentation.Eyebrow));
+    _saveSummary = MenuPresentation.Text("Нет сохранений", MenuPresentation.Muted);
+    _saveSummary.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+    summary.AddChild(_saveSummary);
 
-    _mainList = new VBoxContainer { Position = new Vector2(64, 200), MouseFilter = MouseFilterEnum.Pass };
-    _stage.AddChild(_mainList);
+    _mainList = MenuPresentation.Place(_stage, new VBoxContainer { MouseFilter = MouseFilterEnum.Pass }, 78, 254);
+    _mainList.AddThemeConstantOverride("separation", 6);
     string[] labels = { "Продолжить", "Новая игра", "Загрузить", "Настройки", "Авторы", "Выход" };
     for (var i = 0; i < labels.Length; i++)
     {
-      var b = new Button { Text = labels[i], Alignment = HorizontalAlignment.Left, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(280, 38) };
+      var b = MenuPresentation.NavButton(labels[i]);
       var idx = i;
       b.MouseEntered += () => { if (!_introActive) { _nav.SetFocus(idx); } };
       b.Pressed += () => { if (_introActive) { return; } _nav.SetFocus(idx); _nav.Activate(); };
@@ -158,45 +172,45 @@ public partial class MainMenu : Control
       _mainButtons.Add(b);
     }
 
-    _loadPanel = MakePanel("Загрузка", new Vector2(430, 150), new Vector2(390, 286));
-    var loadScroll = new ScrollContainer { CustomMinimumSize = new Vector2(340, 210), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    _loadPanel = MenuPresentation.Panel(_stage, "Загрузка", "Выберите запись, чтобы продолжить прохождение.", new Vector2(470, 160), new Vector2(733, 360));
+    var loadScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     _loadRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     loadScroll.AddChild(_loadRows);
     (_loadPanel.GetChild(0) as VBoxContainer)!.AddChild(loadScroll);
     RebuildLoadRows();
 
-    _settings = new SettingsPanel { Position = new Vector2(400, 150), CustomMinimumSize = new Vector2(816, 280), Visible = false };
+    _settings = new SettingsPanel { Position = new Vector2(365, 141), CustomMinimumSize = new Vector2(838, 466), Visible = false };
     _stage.AddChild(_settings);
     _settings.Setup(S);
     _settings.Changed += () => _autosave.MarkDirty();
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
 
-    _setupPanel = MakePanel("Новая игра", new Vector2(430, 150), new Vector2(390, 286));
-    var setupScroll = new ScrollContainer { CustomMinimumSize = new Vector2(340, 210), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    _setupPanel = MenuPresentation.Panel(_stage, "Новая игра", "Выберите условия прохождения.", new Vector2(470, 160), new Vector2(733, 428));
+    var setupScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     var setupBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     setupScroll.AddChild(setupBox);
     (_setupPanel.GetChild(0) as VBoxContainer)!.AddChild(setupScroll);
     BuildSetup(setupBox);
 
-    _creditsPanel = MakePanel("Авторы", new Vector2(430, 150), new Vector2(390, 286));
+    _creditsPanel = MenuPresentation.Panel(_stage, "Авторы", "", new Vector2(470, 160), new Vector2(733, 360));
     var rt = new RichTextLabel
     {
       BbcodeEnabled = true,
-      CustomMinimumSize = new Vector2(340, 210),
+      SizeFlagsVertical = SizeFlags.ExpandFill,
       ScrollActive = true,
-      Text = "[b]HORROR[/b]\nFirst-person horror на Godot 4.8 + C# / .NET 10.\n\n[i]Архитектура[/i]\nYolk / LogicBlocks — Chickensoft\nЧистый слой Horror.Logic без зависимостей от движка\n\n[i]Системы[/i]\nEventBus · атомарные сохранения · data-driven контент\nВосприятие врагов с бюджетом лучей\n\n[i]Меню[/i]\n30 живых настроек, атмосферный режиссер,\nплёночный пост-эффект, процедурный звук."
+      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft"
     };
     (_creditsPanel.GetChild(0) as VBoxContainer)!.AddChild(rt);
 
-    _confirmPanel = new PanelContainer { Visible = false, Position = new Vector2(400, 210), CustomMinimumSize = new Vector2(480, 180) };
+    _confirmPanel = new PanelContainer { Visible = false, Position = new Vector2(486, 236), CustomMinimumSize = new Vector2(616, 192) };
     var cv = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     _confirmText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(430, 60) };
     var ch = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     _confirmYes = new Button { Text = "Подтвердить" };
     _confirmNo = new Button { Text = "Отмена" };
-    _confirmYes.Pressed += () => _nav.Activate();
-    _confirmNo.Pressed += () => _nav.Back();
+    _confirmYes.Pressed += () => { _nav.SetFocus(0); _nav.Activate(); };
+    _confirmNo.Pressed += _nav.Back;
     _confirmYes.MouseEntered += () => _nav.SetFocus(0);
     _confirmNo.MouseEntered += () => _nav.SetFocus(1);
     ch.AddChild(_confirmYes);
@@ -206,7 +220,7 @@ public partial class MainMenu : Control
     _confirmPanel.AddChild(cv);
     _stage.AddChild(_confirmPanel);
 
-    _toast = new PanelContainer { Visible = false, Position = new Vector2(400, 444), CustomMinimumSize = new Vector2(480, 62) };
+    _toast = new PanelContainer { Visible = false, Position = new Vector2(470, 610), CustomMinimumSize = new Vector2(733, 54) };
     var sh = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     _toastText = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
     _toastText.AddThemeFontSizeOverride("font_size", 14);
@@ -217,7 +231,7 @@ public partial class MainMenu : Control
     _toast.AddChild(sh);
     _stage.AddChild(_toast);
 
-    _director = new AtmosphereDirector { Position = new Vector2(64, 518) };
+    _director = new AtmosphereDirector { Position = new Vector2(64, 448), Visible = false };
     _stage.AddChild(_director);
     _director.Setup(S);
     _director.Changed += () => _autosave.MarkDirty();
@@ -226,43 +240,46 @@ public partial class MainMenu : Control
     _director.ExportFrameRequested += ExportFrame;
     _director.ExportPresetRequested += ExportPreset;
 
-    _muteBtn = new Button { FocusMode = FocusModeEnum.None, Position = new Vector2(1096, 24), CustomMinimumSize = new Vector2(120, 38) };
-    _muteBtn.Pressed += ToggleMute;
-    _stage.AddChild(_muteBtn);
+    _atmosphereButton = MenuPresentation.Place(_stage, new Button { Text = "Атмосфера" }, 914, 38, 128, 34);
+    _atmosphereButton.Pressed += () =>
+    {
+      if (_introActive)
+      {
+        return;
+      }
 
-    _perf = new Label { Position = new Vector2(940, 70), CustomMinimumSize = new Vector2(276, 22), HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
+      if (_shownPanel == MenuPanel.Atmosphere)
+      {
+        _nav.Back();
+      }
+      else if (_shownPanel == MenuPanel.Main)
+      {
+        _nav.OpenAtmosphere();
+      }
+    };
+    _muteBtn = MenuPresentation.Place(_stage, new Button(), 1054, 38, 149, 34);
+    _muteBtn.Pressed += ToggleMute;
+    _back = MenuPresentation.Place(_stage, MenuPresentation.NavButton("‹   Назад", FocusModeEnum.All), 78, 658, 200);
+    _back.Pressed += _nav.Back;
+    _back.Visible = false;
+    MenuPresentation.Rule(_stage, 78, 645, 1125);
+    MenuPresentation.ControlsHint(_stage);
+
+    _perf = new Label { Position = new Vector2(927, 80), CustomMinimumSize = new Vector2(276, 22), HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
     _perf.AddThemeFontSizeOverride("font_size", 13);
     _perf.AddThemeColorOverride("font_color", MenuTheme.Success);
     _stage.AddChild(_perf);
 
-    _caption = new Label { Position = new Vector2(64, 488), CustomMinimumSize = new Vector2(320, 20), Visible = false };
+    _caption = new Label { Position = new Vector2(78, 610), CustomMinimumSize = new Vector2(320, 20), Visible = false };
     _caption.AddThemeFontSizeOverride("font_size", 13);
     _caption.AddThemeColorOverride("font_color", MenuTheme.Info);
     _stage.AddChild(_caption);
-
-    var ver = new Label { Text = "v0.1 · Godot 4.8 / .NET 10", Position = new Vector2(64, 462) };
-    ver.AddThemeFontSizeOverride("font_size", 13);
-    ver.AddThemeColorOverride("font_color", MenuTheme.TextDim);
-    _stage.AddChild(ver);
 
     UpdateMuteLabel();
     foreach (var p in new[] { _loadPanel, _creditsPanel, _setupPanel })
     {
       p.Visible = false;
     }
-  }
-
-  private PanelContainer MakePanel(string title, Vector2 pos, Vector2 size)
-  {
-    var p = new PanelContainer { Position = pos, CustomMinimumSize = size };
-    var v = new VBoxContainer();
-    var h = new Label { Text = title };
-    h.AddThemeFontSizeOverride("font_size", 26);
-    h.AddThemeColorOverride("font_color", MenuTheme.Warn);
-    v.AddChild(h);
-    p.AddChild(v);
-    _stage.AddChild(p);
-    return p;
   }
 
   private void BuildSetup(VBoxContainer v)
@@ -292,14 +309,37 @@ public partial class MainMenu : Control
     _seedEdit.TextChanged += t => { S.NewGame.Seed = uint.TryParse(t, out var v2) ? v2 : 0u; _autosave.MarkDirty(); };
     sh.AddChild(_seedEdit);
     var rnd = new Button { Text = "Случайный" };
-    rnd.Pressed += () => { S.NewGame.Seed = (uint)DateTime.UtcNow.Ticks; _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture); _autosave.MarkDirty(); _sound.Play("menu_hover"); };
+    rnd.Pressed += () => { S.NewGame.Seed = (uint)Random.Shared.NextInt64(1, (long)uint.MaxValue + 1); _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture); _autosave.MarkDirty(); _sound.Play("menu_hover"); };
     rnd.MouseEntered += () => _sound.Play("menu_hover");
     sh.AddChild(rnd);
     v.AddChild(sh);
 
+    var modifiers = new HBoxContainer();
+    _permadeath = new CheckButton { Text = "Пермасмерть", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    _limitedSaves = new CheckButton { Text = "Лимит сохранений", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    _permadeath.Toggled += enabled =>
+    {
+      S.NewGame.Permadeath = enabled;
+      SetupChanged();
+    };
+    _limitedSaves.Toggled += enabled =>
+    {
+      S.NewGame.LimitedSaves = enabled;
+      SetupChanged();
+    };
+    _permadeath.SetPressedNoSignal(S.NewGame.Permadeath);
+    _limitedSaves.SetPressedNoSignal(S.NewGame.LimitedSaves);
+    modifiers.AddChild(_permadeath);
+    modifiers.AddChild(_limitedSaves);
+    v.AddChild(modifiers);
+
     var bh = new HBoxContainer();
-    var start = new Button { Text = "Начать", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    start.AddThemeColorOverride("font_color", MenuTheme.Accent);
+    var start = new Button
+    {
+      Text = "Начать",
+      SizeFlagsHorizontal = SizeFlags.ExpandFill,
+      ThemeTypeVariation = MenuPresentation.Primary
+    };
     start.Pressed += StartNewGame;
     start.MouseEntered += () => _sound.Play("menu_hover");
     var back = new Button { Text = "Назад" };
@@ -309,6 +349,13 @@ public partial class MainMenu : Control
     bh.AddChild(back);
     v.AddChild(bh);
     UpdateSetupPreview();
+  }
+
+  private void SetupChanged()
+  {
+    UpdateSetupPreview();
+    _settings.Refresh();
+    _autosave.MarkDirty();
   }
 
   private void UpdateSetupPreview()
@@ -322,6 +369,8 @@ public partial class MainMenu : Control
   private void SyncSetupControls()
   {
     _difficulty.Select((int)S.NewGame.Difficulty);
+    _permadeath.SetPressedNoSignal(S.NewGame.Permadeath);
+    _limitedSaves.SetPressedNoSignal(S.NewGame.LimitedSaves);
     _seedEdit.Text = S.NewGame.Seed == 0 ? "" : S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
     UpdateSetupPreview();
   }
@@ -468,23 +517,29 @@ public partial class MainMenu : Control
     ShowToast("Пресет сохранён: " + path);
   }
 
-  private void OnFocus(int i)
+  private void OnFocus(int index)
   {
-    _focusables.Clear();
     if (_shownPanel == MenuPanel.Main)
     {
-      _focusables.AddRange(_mainButtons);
+      for (var i = 0; i < _mainButtons.Count; i++)
+      {
+        MenuPresentation.Select(_mainButtons[i], i == index);
+      }
+
+      _detail.Text = index switch
+      {
+        0 => "Вернуться к последней записи.",
+        1 => "Выбрать сложность и начать прохождение.",
+        2 => "Просмотреть и открыть сохранения.",
+        3 => "Настроить звук, графику и доступность.",
+        4 => "Команда и технологии проекта.",
+        _ => "Завершить игру."
+      };
     }
     else if (_shownPanel is MenuPanel.QuitConfirm or MenuPanel.NewGameConfirm)
-    { _focusables.Add(_confirmYes); _focusables.Add(_confirmNo); }
-    for (var k = 0; k < _focusables.Count; k++)
     {
-      var b = _focusables[k];
-      b.PivotOffset = b.Size / 2f;
-      var on = k == i;
-      b.AddThemeColorOverride("font_color", on ? MenuTheme.Accent : MenuTheme.Text);
-      var tw = CreateTween();
-      tw.TweenProperty(b, "scale", on ? Vector2.One * 1.02f : Vector2.One, D(0.12f));
+      MenuPresentation.Select(_confirmYes, index == 0);
+      MenuPresentation.Select(_confirmNo, index == 1);
     }
   }
 
@@ -513,7 +568,19 @@ public partial class MainMenu : Control
     }
 
     _mainList.Visible = p == MenuPanel.Main;
-    _post.SetShaderParameter("dim", p == MenuPanel.Main ? 0.0 : 0.35);
+    _detail.Visible = _mainList.Visible;
+    _summary.Visible = _mainList.Visible;
+    _wordmark.Visible = p is MenuPanel.Main or MenuPanel.Atmosphere;
+    _atmosphereButton.Visible = _wordmark.Visible;
+    _back.Visible = p != MenuPanel.Main && !confirm;
+    _director.Visible = p == MenuPanel.Atmosphere;
+    if (_director.Visible)
+    {
+      _director.Refresh();
+    }
+
+    _post.SetShaderParameter("dim", p is MenuPanel.Main or MenuPanel.Atmosphere ? 0f : 0.24f);
+    UpdateBackdrop();
     if (p == MenuPanel.Load)
     {
       RebuildLoadRows();
@@ -527,6 +594,7 @@ public partial class MainMenu : Control
     if (p == MenuPanel.Settings)
     {
       _settings.Refresh();
+      _settings.FocusCategory();
     }
   }
 
@@ -554,17 +622,31 @@ public partial class MainMenu : Control
     }
   }
 
-  private void RefreshMainDisabled()
+  private void UpdateSlotsUi()
   {
-    if (_mainButtons.Count > 0)
+    _nav.SetContinueEnabled(_repo.ContinueAvailable);
+    _mainButtons[0].Disabled = !_repo.ContinueAvailable;
+    foreach (var slot in _repo.Slots)
     {
-      _mainButtons[0].Disabled = !_repo.ContinueAvailable;
+      if (slot.IsValid)
+      {
+        _saveSummary.Text = $"{slot.LevelId} / {slot.SlotId}";
+        return;
+      }
     }
+
+    _saveSummary.Text = "Нет сохранений";
   }
 
   private void ApplySettings()
   {
     S.Clamp();
+    if (S.ReducedMotion)
+    {
+      _entrance?.Kill();
+      _stage.Modulate = Colors.White;
+    }
+
     var key = $"{S.Atmosphere.Palette}|{S.UiScale:0.00}|{S.BigFont}|{S.HighContrast}|{S.PanelOpacity:0.00}";
     if (key != _themeKey)
     {
@@ -579,7 +661,7 @@ public partial class MainMenu : Control
     _diorama.ReducedMotion = S.ReducedMotion;
     _diorama.InvertY = S.InvertParallaxY;
     _diorama.Apply(S);
-    _vp.Size = S.Quality switch { MenuQuality.Low => new Vector2I(960, 540), MenuQuality.High => new Vector2I(1600, 900), MenuQuality.Medium => new Vector2I(1280, 720), _ => new Vector2I(1280, 720) };
+    _liveBackdrop.StretchShrink = S.Quality == MenuQuality.Low ? 3 : S.Quality == MenuQuality.Medium ? 2 : 1;
     _vp.Msaa3D = S.Msaa switch { MenuMsaa.Off => Viewport.Msaa.Disabled, MenuMsaa.X4 => Viewport.Msaa.Msaa4X, MenuMsaa.X8 => Viewport.Msaa.Msaa8X, MenuMsaa.X2 => Viewport.Msaa.Msaa2X, _ => Viewport.Msaa.Msaa2X };
     var a = S.Atmosphere;
     _post.SetShaderParameter("grain", a.Grain);
@@ -610,21 +692,17 @@ public partial class MainMenu : Control
 
   private void PlayEntrance()
   {
-    var entrance = CreateTween();
-    entrance.SetParallel(true);
-    for (var i = 0; i < _title.GetChildCount(); i++)
+    _entrance?.Kill();
+    _stage.Modulate = Colors.White;
+    if (S.ReducedMotion)
     {
-      var l = _title.GetChild<Label>(i);
-      l.Modulate = Colors.Transparent;
-      entrance.TweenProperty(l, "modulate", Colors.White, D(0.5f)).SetDelay(D(0.1f + (i * 0.06f)));
+      return;
     }
-    for (var i = 0; i < _mainButtons.Count; i++)
-    {
-      var b = _mainButtons[i];
-      b.Modulate = Colors.Transparent;
-      entrance.TweenProperty(b, "modulate", Colors.White, D(0.4f)).SetDelay(D(0.5f + (i * 0.06f)));
-    }
-    RefreshMainDisabled();
+
+    _stage.Modulate = Colors.Transparent;
+    _entrance = CreateTween();
+    _entrance.TweenProperty(_stage, "modulate", Colors.White, D(0.38f))
+      .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
   }
 
   public override void _UnhandledInput(InputEvent @event)
@@ -634,9 +712,9 @@ public partial class MainMenu : Control
       return;
     }
 
-    if (@event.IsActionPressed("ui_down"))
+    if (@event.IsActionPressed("ui_down") || @event.IsActionPressed("ui_right"))
     { _nav.Navigate(1); GetViewport().SetInputAsHandled(); }
-    else if (@event.IsActionPressed("ui_up"))
+    else if (@event.IsActionPressed("ui_up") || @event.IsActionPressed("ui_left"))
     { _nav.Navigate(-1); GetViewport().SetInputAsHandled(); }
     else if (@event.IsActionPressed("ui_accept"))
     { _nav.Activate(); GetViewport().SetInputAsHandled(); }
@@ -658,37 +736,39 @@ public partial class MainMenu : Control
 
   public override void _Process(double delta)
   {
+    if (!IsVisibleInTree())
+    {
+      return;
+    }
+
     _t += delta;
     _frame++;
     _autosave.Tick(delta);
     var size = GetViewportRect().Size;
-    if (size.X > 1f && size.Y > 1f)
+    if (!S.ReducedMotion && S.Drift && size.X > 1f && size.Y > 1f)
     {
       var mouse = GetViewport().GetMousePosition();
-      _parallaxTarget = new Vector2(((mouse.X / size.X) - 0.5f) * 2f, ((mouse.Y / size.Y) - 0.5f) * 2f);
+      var target = (mouse / size * 2f) - Vector2.One;
+      _parallax = _parallax.Lerp(target.Clamp(-Vector2.One, Vector2.One), 1f - Mathf.Exp(-(float)delta * 3f));
     }
     else
     {
-      _parallaxTarget = Vector2.Zero;
+      _parallax = Vector2.Zero;
     }
 
-    _parallax = _parallax.Lerp(_parallaxTarget, (float)delta * 4f);
-    _diorama.SetParallax(_parallax);
-    _diorama.Tick(delta);
+    if (_liveBackdrop.Visible)
+    {
+      _diorama.SetParallax(_parallax);
+      _diorama.Tick(delta);
+    }
+
     if (_frame % 2 == 0)
     {
+      var offset = new Vector2(_parallax.X, S.InvertParallaxY ? -_parallax.Y : _parallax.Y);
       _post.SetShaderParameter("time", (float)_t);
+      _post.SetShaderParameter("cursor", offset);
     }
 
-    if (!_introActive && !S.ReducedMotion && _frame % 3 == 0)
-    {
-      for (var i = 0; i < _title.GetChildCount(); i++)
-      {
-        var l = _title.GetChild<Label>(i);
-        var flick = (Mathf.Sin(((float)_t * 13f) + (i * 7f)) > 0.985f) ? 0.35f : 1f;
-        l.Modulate = new Color(flick, flick, flick, l.Modulate.A);
-      }
-    }
     if (S.ShowFps && _frame % 15 == 0)
     {
       _perf.Text = $"{Performance.GetMonitor(Performance.Monitor.TimeFps):0} FPS · {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0:0.0} мс · {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):0} вызовов";
@@ -720,7 +800,7 @@ public partial class MainMenu : Control
 
   private void RefreshVisibility()
   {
-    _vp.RenderTargetUpdateMode = IsVisibleInTree() ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+    UpdateBackdrop();
     if (IsVisibleInTree())
     {
       RefreshSlots();
@@ -730,6 +810,14 @@ public partial class MainMenu : Control
     }
   }
 
+  private void UpdateBackdrop()
+  {
+    var live = _shownPanel == MenuPanel.Atmosphere || _artwork == null;
+    _liveBackdrop.Visible = live;
+    _vp.RenderTargetUpdateMode = live && IsVisibleInTree() ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+    _post.SetShaderParameter("cinematic", !live);
+  }
+
   private void SyncAudio() => _sound.SetActive(IsVisibleInTree());
 
   public override void _ExitTree()
@@ -737,6 +825,9 @@ public partial class MainMenu : Control
     Bootstrap.Instance.Console.UnregisterCommand("menu");
     VisibilityChanged -= RefreshVisibility;
     VisibilityChanged -= SyncAudio;
+    _repo.Changed -= UpdateSlotsUi;
+    GetViewport().SizeChanged -= ResizeBackdrop;
+    _entrance?.Kill();
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);
     _sound?.Dispose();

@@ -19,7 +19,12 @@ public partial class SettingsPanel : PanelContainer
 
   private MenuSettings _s = null!;
   private readonly List<Row> _rows = new();
-  private readonly List<(Control header, string cat)> _headers = new();
+  private readonly List<(Control Header, GridContainer Grid, string Category)> _sections = new();
+  private ScrollContainer _scroll = null!;
+  private Button _activeTab = null!;
+  private readonly ButtonGroup _tabGroup = new();
+  private Label _empty = null!;
+  private string _category = "audio";
   private LineEdit _search = null!;
   private VBoxContainer _body = null!;
   private bool _syncing;
@@ -39,9 +44,11 @@ public partial class SettingsPanel : PanelContainer
     AddChild(v);
 
     var bar = new HBoxContainer();
-    var title = new Label { Text = "Настройки" };
-    title.AddThemeFontSizeOverride("font_size", 26);
-    title.AddThemeColorOverride("font_color", MenuTheme.Warn);
+    var title = new Label
+    {
+      Text = "Настройки",
+      ThemeTypeVariation = MenuPresentation.Heading
+    };
     bar.AddChild(title);
     _search = new LineEdit { PlaceholderText = "Поиск настройки…", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClearButtonEnabled = true };
     _search.TextChanged += text => { _searchText = text.Trim().ToLowerInvariant(); Filter(); };
@@ -51,18 +58,48 @@ public partial class SettingsPanel : PanelContainer
     bar.AddChild(resetAll);
     v.AddChild(bar);
 
-    var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    var tabs = new HBoxContainer();
+    (string Id, string Title)[] categories = [("audio", "Аудио"), ("video", "Видео"), ("ui", "Интерфейс"), ("scene", "Сцена и игра")];
+    foreach (var (id, name) in categories)
+    {
+      var tab = new Button { Text = name, ToggleMode = true, ButtonGroup = _tabGroup, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+      tabs.AddChild(tab);
+      if (id == _category)
+      {
+        tab.SetPressedNoSignal(true);
+        _activeTab = tab;
+      }
+
+      tab.Pressed += () =>
+      {
+        _category = id;
+        _activeTab = tab;
+        _search.Clear();
+        _scroll.ScrollVertical = 0;
+        Filter();
+        SoundRequested?.Invoke("menu_select");
+      };
+    }
+
+    v.AddChild(tabs);
+    _scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
     _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     _body.AddThemeConstantOverride("separation", 6);
-    scroll.AddChild(_body);
-    v.AddChild(scroll);
+    _scroll.AddChild(_body);
+    v.AddChild(_scroll);
 
     BuildAudio();
     BuildVideo();
     BuildInterface();
     BuildScene();
+    _empty = MenuPresentation.Text("По этому запросу ничего не найдено.", MenuPresentation.Muted);
+    _body.AddChild(_empty);
     Refresh();
   }
+
+  public void FocusCategory() => _activeTab.GrabFocus();
+
+  public override void _ExitTree() => _tabGroup.Dispose();
 
   private GridContainer Section(string name, string cat)
   {
@@ -90,11 +127,11 @@ public partial class SettingsPanel : PanelContainer
     };
     head.AddChild(reset);
     _body.AddChild(head);
-    _headers.Add((head, cat));
     var g = new GridContainer { Columns = _columns, SizeFlagsHorizontal = SizeFlags.ExpandFill };
     g.AddThemeConstantOverride("h_separation", 18);
     g.AddThemeConstantOverride("v_separation", 4);
     _body.AddChild(g);
+    _sections.Add((head, g, cat));
     return g;
   }
 
@@ -238,21 +275,29 @@ public partial class SettingsPanel : PanelContainer
   private void Filter()
   {
     var q = _searchText;
-    foreach (var r in _rows)
+    var hasMatches = false;
+    foreach (var row in _rows)
     {
-      r.Node.Visible = q.Length == 0 || r.Search.Contains(q, StringComparison.OrdinalIgnoreCase);
+      row.Node.Visible = q.Length == 0 ? row.Category == _category : row.Search.Contains(q, StringComparison.OrdinalIgnoreCase);
+      hasMatches |= row.Node.Visible;
     }
 
-    foreach (var (header, cat) in _headers)
+    foreach (var (header, grid, category) in _sections)
     {
-      var any = q.Length == 0;
-      foreach (var r in _rows)
+      var any = false;
+      foreach (var row in _rows)
       {
-        if (r.Category == cat && r.Node.Visible)
-        { any = true; break; }
+        if (row.Category == category && row.Node.Visible)
+        {
+          any = true;
+          break;
+        }
       }
 
       header.Visible = any;
+      grid.Visible = any;
     }
+
+    _empty.Visible = !hasMatches;
   }
 }

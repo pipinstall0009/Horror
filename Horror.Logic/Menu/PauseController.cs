@@ -112,7 +112,7 @@ public sealed class PauseController
   {
     _panel = panel;
     _items = panel is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit ? 2 : 1;
-    _focus = 0;
+    _focus = panel is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit ? 1 : 0;
     SoundRequested?.Invoke("menu_open");
     PanelChanged?.Invoke(_panel);
     FocusChanged?.Invoke(_focus);

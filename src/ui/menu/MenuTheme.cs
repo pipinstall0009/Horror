@@ -1,5 +1,6 @@
 namespace Horror.UI.Menu;
 
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using Godot;
 using Horror.Logic.Menu;
@@ -8,15 +9,16 @@ public readonly record struct PaletteDef(Color Bg, Color Surface, Color SurfaceH
 
 public static class MenuTheme
 {
+  public const string ArtworkUid = "uid://c7qexwhux2c1s";
   public const string PostShaderUid = "uid://cwrx1mlc6vkxk";
-  private static readonly Dictionary<MenuPalette, PaletteDef> Palettes = new()
+  private static readonly FrozenDictionary<MenuPalette, PaletteDef> Palettes = new Dictionary<MenuPalette, PaletteDef>
   {
     [MenuPalette.Ash] = new(new Color("#0B0E11"), new Color("#161B22"), new Color("#1E2630"), new Color("#E8E3D8"), new Color("#8A9199"), new Color("#3E5C5A"), new Color("#5FA8A0"), new Color("#C1121F"), new Color("#FFB000"), new Color("#7A9E4F"), new Color("#4F7A9E")),
     [MenuPalette.Blood] = new(new Color("#100708"), new Color("#1C0E10"), new Color("#2A1518"), new Color("#F0E4E2"), new Color("#9A8A8A"), new Color("#6E1216"), new Color("#FF2A36"), new Color("#E01020"), new Color("#FF7A18"), new Color("#A8B24A"), new Color("#9A6AD8")),
     [MenuPalette.Rust] = new(new Color("#0E0A06"), new Color("#1A1209"), new Color("#261A0E"), new Color("#EFE3CE"), new Color("#9C8E77"), new Color("#7A4A1E"), new Color("#FF8A1F"), new Color("#D42A16"), new Color("#FFC93C"), new Color("#8FA83E"), new Color("#4E8C8A")),
     [MenuPalette.Cold] = new(new Color("#060B10"), new Color("#0E1620"), new Color("#16222E"), new Color("#DCE8F0"), new Color("#7F929E"), new Color("#1E4A6E"), new Color("#2FA8FF"), new Color("#FF3B4E"), new Color("#FFB000"), new Color("#4FD6A8"), new Color("#6E8CFF")),
     [MenuPalette.Colorblind] = new(new Color("#08090C"), new Color("#14161C"), new Color("#1E222B"), new Color("#F2F2F0"), new Color("#A0A4AC"), new Color("#005F73"), new Color("#FFB703"), new Color("#FB8500"), new Color("#FFD166"), new Color("#118AB2"), new Color("#8338EC"))
-  };
+  }.ToFrozenDictionary();
 
   private static PaletteDef _cur = Palettes[MenuPalette.Ash];
   private static bool _contrast;
@@ -90,9 +92,9 @@ public static class MenuTheme
     t.SetConstant("separation", "VBoxContainer", scaleFont(7));
     t.SetConstant("separation", "HBoxContainer", scaleFont(7));
 
-    var normal = Flat(Surface);
+    var normal = Flat(SurfaceHi with { A = 0.82f }, 1, TextDim with { A = 0.25f });
     Pad(normal, scaleFont);
-    var hover = Flat(SurfaceHi, _contrast ? 1 : 0, _contrast ? Accent : null);
+    var hover = Flat(SurfaceHi.Lightened(0.13f), 1, Accent with { A = 0.55f });
     Pad(hover, scaleFont);
     var pressed = Flat(new Color(Accent.R, Accent.G, Accent.B, 0.22f));
     Pad(pressed, scaleFont);
@@ -102,7 +104,8 @@ public static class MenuTheme
     t.SetStylebox("hover", "Button", hover);
     t.SetStylebox("pressed", "Button", pressed);
     t.SetStylebox("disabled", "Button", disabled);
-    t.SetStylebox("focus", "Button", new StyleBoxEmpty());
+    t.SetStylebox("focus", "Button", Flat(Colors.Transparent, 2, Accent));
+    AddNavigation(t, scaleFont);
 
     var panel = Flat(Surface with { A = panelOpacity }, _contrast ? 2 : 1, (_contrast ? Accent : Dominant) with { A = 0.6f });
     panel.ContentMarginLeft = scaleFont(16);
@@ -111,6 +114,14 @@ public static class MenuTheme
     panel.ContentMarginBottom = scaleFont(12);
     panel.CornerRadiusTopLeft = panel.CornerRadiusTopRight = panel.CornerRadiusBottomLeft = panel.CornerRadiusBottomRight = 4;
     t.SetStylebox("panel", "PanelContainer", panel);
+
+    panel.ShadowColor = new Color(0, 0, 0, 0.38f);
+    panel.ShadowSize = 14;
+    t.SetStylebox("panel", "MenuRule", Flat(TextDim with { A = 0.38f }));
+
+    AddLabel(t, MenuPresentation.Eyebrow, Accent, scaleFont(13));
+    AddLabel(t, MenuPresentation.Muted, TextDim.Lightened(0.16f), scaleFont(15));
+    AddLabel(t, MenuPresentation.Heading, Text, scaleFont(28));
 
     var edit = Flat(Bg, 1, Dominant with { A = 0.7f });
     edit.ContentMarginLeft = scaleFont(8);
@@ -136,8 +147,10 @@ public static class MenuTheme
 
     var slider = Flat(SurfaceHi);
     Round(slider, 2);
+    slider.ContentMarginTop = slider.ContentMarginBottom = 2;
     var fill = Flat(Accent);
     Round(fill, 2);
+    fill.ContentMarginTop = fill.ContentMarginBottom = 2;
     t.SetStylebox("slider", "HSlider", slider);
     t.SetStylebox("grabber_area", "HSlider", fill);
     t.SetStylebox("grabber_area_highlight", "HSlider", fill);
@@ -148,6 +161,40 @@ public static class MenuTheme
     t.SetColor("font_hover_color", "PopupMenu", Accent);
     t.SetFontSize("font_size", "PopupMenu", scaleFont(16));
     return t;
+  }
+
+  private static void AddLabel(Theme theme, StringName variation, Color color, int size)
+  {
+    theme.SetTypeVariation(variation, "Label");
+    theme.SetColor("font_color", variation, color);
+    theme.SetFontSize("font_size", variation, size);
+  }
+
+  private static void AddNavigation(Theme theme, System.Func<int, int> scaleFont)
+  {
+    var passive = NavigationBox(Bg with { A = 0.48f }, TextDim with { A = 0.28f }, scaleFont);
+    var active = NavigationBox(Bg.Lerp(Accent, 0.19f) with { A = 0.97f }, Accent, scaleFont);
+    var hover = NavigationBox(Bg.Lerp(Accent, 0.25f), Accent, scaleFont);
+    var disabled = NavigationBox(Bg with { A = 0.34f }, Bg with { A = 0.4f }, scaleFont);
+    foreach (var variation in new[] { MenuPresentation.Navigation, MenuPresentation.Selected, MenuPresentation.Primary })
+    {
+      theme.SetTypeVariation(variation, "Button");
+      theme.SetFontSize("font_size", variation, Mathf.Min(29, scaleFont(19)));
+      theme.SetStylebox("normal", variation, variation == MenuPresentation.Navigation ? passive : active);
+      theme.SetStylebox("hover", variation, hover);
+      theme.SetStylebox("pressed", variation, active);
+      theme.SetStylebox("disabled", variation, disabled);
+    }
+  }
+
+  private static StyleBoxFlat NavigationBox(Color color, Color border, System.Func<int, int> scaleFont)
+  {
+    var style = Flat(color, 1, border);
+    style.BorderWidthLeft = 3;
+    Pad(style, scaleFont);
+    style.ContentMarginLeft = 19;
+    style.ContentMarginTop = style.ContentMarginBottom = 3;
+    return style;
   }
 
   private static void Pad(StyleBoxFlat s, System.Func<int, int> scaleFont)

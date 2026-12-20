@@ -51,6 +51,18 @@ public sealed class MainMenuControllerTest : TestClass
   }
 
   [Test]
+  public void AtmosphereReturnsToPreviousAction()
+  {
+    var controller = new MainMenuController();
+    controller.SetContinueEnabled(false);
+    controller.SetFocus(3);
+    controller.OpenAtmosphere();
+    Check(controller.Panel == MenuPanel.Atmosphere, "atmosphere opened");
+    controller.Back();
+    Check(controller.Panel == MenuPanel.Main && controller.Focus == 3, "previous action restored");
+  }
+
+  [Test]
   public void QuitConfirmRoutesActions()
   {
     var c = new MainMenuController();
@@ -59,6 +71,8 @@ public sealed class MainMenuControllerTest : TestClass
     c.SetFocus(5);
     c.Activate();
     Check(c.Panel == MenuPanel.QuitConfirm, "quit confirm open");
+    Check(c.Focus == 1, "cancel has initial focus");
+    c.SetFocus(0);
     c.Activate();
     Check(got == MenuAction.ConfirmQuit, "confirm quit");
   }
@@ -89,7 +103,13 @@ public sealed class MainMenuControllerTest : TestClass
     c.OpenNewGameConfirm();
     Check(c.Panel == MenuPanel.NewGameConfirm && count == 0, "confirm opens, no action yet");
     c.Activate();
-    Check(count == 1, "confirm emits once");
+    Check(c.Panel == MenuPanel.NewGameConfirm && count == 1, "cancel emits Back for the shell");
+    c.Back();
+    Check(c.Panel == MenuPanel.NewGameSetup, "returns to setup");
+    c.OpenNewGameConfirm();
+    c.SetFocus(0);
+    c.Activate();
+    Check(count == 2, "confirm emits once");
   }
 
   [Test]

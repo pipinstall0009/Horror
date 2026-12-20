@@ -1,6 +1,6 @@
 namespace Horror.Logic.Menu;
 
-public enum MenuPanel { Main, Load, Settings, Credits, QuitConfirm, NewGameConfirm, NewGameSetup }
+public enum MenuPanel { Main, Load, Settings, Credits, QuitConfirm, NewGameConfirm, NewGameSetup, Atmosphere }
 public enum MenuAction { None, Continue, NewGame, OpenLoad, OpenSettings, OpenCredits, OpenQuit, ConfirmQuit, ConfirmNewGame, Back }
 public enum MenuQuality { Low, Medium, High }
 public enum MenuWindowMode { Windowed, Borderless, Fullscreen }

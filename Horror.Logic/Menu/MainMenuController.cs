@@ -7,6 +7,7 @@ public sealed class MainMenuController
   public const int ContinueIndex = 0;
 
   private int _focus;
+  private int _atmosphereReturnFocus;
   private int _items = MainItemCount;
   private bool _continueEnabled;
   private MenuPanel _panel = MenuPanel.Main;
@@ -112,6 +113,14 @@ public sealed class MainMenuController
   }
 
   public void OpenNewGameSetup() => Open(MenuPanel.NewGameSetup);
+  public void OpenAtmosphere()
+  {
+    if (_panel == MenuPanel.Main)
+    {
+      _atmosphereReturnFocus = _focus;
+      Open(MenuPanel.Atmosphere);
+    }
+  }
 
   public void Back()
   {
@@ -122,9 +131,9 @@ public sealed class MainMenuController
 
     SoundRequested?.Invoke("menu_back");
     var from = _panel;
-    _panel = MenuPanel.Main;
-    _items = MainItemCount;
-    _focus = from switch { MenuPanel.Load => 2, MenuPanel.Settings => 3, MenuPanel.Credits => 4, MenuPanel.Main => 5, MenuPanel.QuitConfirm => 5, MenuPanel.NewGameConfirm => 5, MenuPanel.NewGameSetup => 5, _ => 5 };
+    _panel = from == MenuPanel.NewGameConfirm ? MenuPanel.NewGameSetup : MenuPanel.Main;
+    _items = _panel == MenuPanel.Main ? MainItemCount : 1;
+    _focus = from switch { MenuPanel.Load => 2, MenuPanel.Settings => 3, MenuPanel.Credits => 4, MenuPanel.Main => 5, MenuPanel.QuitConfirm => 5, MenuPanel.NewGameConfirm => 0, MenuPanel.NewGameSetup => 1, MenuPanel.Atmosphere => _atmosphereReturnFocus, _ => 5 };
     if (!_continueEnabled && _focus == ContinueIndex)
     {
       _focus = 1;
@@ -138,7 +147,7 @@ public sealed class MainMenuController
   {
     _panel = panel;
     _items = panel is MenuPanel.QuitConfirm or MenuPanel.NewGameConfirm ? 2 : 1;
-    _focus = 0;
+    _focus = panel is MenuPanel.QuitConfirm or MenuPanel.NewGameConfirm ? 1 : 0;
     SoundRequested?.Invoke("menu_open");
     PanelChanged?.Invoke(_panel);
     FocusChanged?.Invoke(_focus);

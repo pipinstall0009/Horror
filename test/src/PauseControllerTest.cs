@@ -58,6 +58,8 @@ public sealed class PauseControllerTest : TestClass
     c.SetFocus(5);
     c.Activate();
     Check(c.Panel == PausePanel.ConfirmQuit, "confirm open");
+    Check(c.Focus == 1, "cancel has initial focus");
+    c.SetFocus(0);
     c.Activate();
     Check(got == PauseAction.ConfirmQuit, "confirm quit");
   }

@@ -8,6 +8,7 @@ using Horror.Game.Menu;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Menu;
+using Horror.Logic.Player;
 using Horror.UI.Menu;
 
 public partial class PauseMenu : CanvasLayer
@@ -27,7 +28,12 @@ public partial class PauseMenu : CanvasLayer
   private VBoxContainer _loadRows = null!;
   private Label _confirmText = null!, _toastText = null!, _caption = null!;
   private Button _yes = null!, _no = null!, _mute = null!;
-  private readonly List<Control> _focusables = new();
+  private Label _wordmark = null!;
+  private IPlayerRepo _player = null!;
+  private Button _back = null!;
+  private Label _detail = null!, _health = null!, _battery = null!;
+  private Control _status = null!;
+  private Tween? _entrance;
   private PausePanel _shown = PausePanel.Main;
   private bool _open;
   private double _t, _toastTimer, _captionTimer;
@@ -47,6 +53,7 @@ public partial class PauseMenu : CanvasLayer
     _sound.Init(this, false);
     _sound.SoundPlayed += OnSound;
     var services = Bootstrap.Instance.Services;
+    _player = services.Get<IPlayerRepo>();
     _bridge = new PauseBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
     _nav.FocusChanged += OnFocus;
     _nav.PanelChanged += OnPanel;
@@ -59,25 +66,33 @@ public partial class PauseMenu : CanvasLayer
   private void Build()
   {
     var dim = new ColorRect { MouseFilter = Control.MouseFilterEnum.Stop };
-    dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
     _post = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>(MenuTheme.PostShaderUid) };
+    _post.SetShaderParameter("pause_view", true);
     dim.Material = _post;
     AddChild(dim);
+    dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
     _stage = new MenuStage();
     AddChild(_stage);
 
-    var title = new Label { Text = "ПАУЗА", Position = new Vector2(64, 40) };
-    title.AddThemeFontSizeOverride("font_size", 64);
-    title.AddThemeColorOverride("font_color", MenuTheme.Warn);
-    _stage.AddChild(title);
+    MenuPresentation.Place(_stage, MenuPresentation.Text("ТЕКУЩЕЕ ПРОХОЖДЕНИЕ", MenuPresentation.Eyebrow), 78, 93);
+    _wordmark = MenuPresentation.Place(_stage, MenuPresentation.Wordmark("ПАУЗА", 88, 5), 71, 108);
+    MenuPresentation.Rule(_stage, 78, 228, 322);
+    _list = MenuPresentation.Place(_stage, new VBoxContainer(), 78, 254);
+    _list.AddThemeConstantOverride("separation", 6);
+    _detail = MenuPresentation.Place(_stage, MenuPresentation.Text("", MenuPresentation.Muted), 78, 576, 390);
+    var status = MenuPresentation.Card(_stage, 898, 508, 305);
+    _status = status.GetParent<Control>();
+    status.AddChild(MenuPresentation.Text("СОСТОЯНИЕ", MenuPresentation.Eyebrow));
+    _health = MenuPresentation.Text("", MenuPresentation.Muted);
+    _battery = MenuPresentation.Text("", MenuPresentation.Muted);
+    status.AddChild(_health);
+    status.AddChild(_battery);
 
-    _list = new VBoxContainer { Position = new Vector2(64, 170) };
-    _stage.AddChild(_list);
     string[] labels = { "Продолжить", "Быстрое сохранение", "Загрузить", "Настройки", "В главное меню", "Выйти из игры" };
     for (var i = 0; i < labels.Length; i++)
     {
-      var b = new Button { Text = labels[i], Alignment = HorizontalAlignment.Left, FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(320, 42) };
+      var b = MenuPresentation.NavButton(labels[i]);
       var idx = i;
       b.MouseEntered += () => _nav.SetFocus(idx);
       b.Pressed += () => { _nav.SetFocus(idx); _nav.Activate(); };
@@ -85,27 +100,27 @@ public partial class PauseMenu : CanvasLayer
       _buttons.Add(b);
     }
 
-    _loadPanel = Panel("Загрузка", new Vector2(470, 150), new Vector2(410, 330));
-    var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 260), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    _loadPanel = MenuPresentation.Panel(_stage, "Загрузка", "Выберите сохранённое прохождение.", new Vector2(470, 160), new Vector2(733, 360));
+    var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     _loadRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
     scroll.AddChild(_loadRows);
     (_loadPanel.GetChild(0) as VBoxContainer)!.AddChild(scroll);
 
-    _settings = new SettingsPanel { Position = new Vector2(430, 150), CustomMinimumSize = new Vector2(786, 350), Visible = false };
+    _settings = new SettingsPanel { Position = new Vector2(365, 141), CustomMinimumSize = new Vector2(838, 466), Visible = false };
     _stage.AddChild(_settings);
     _settings.Setup(_s);
     _settings.Changed += () => _autosave.MarkDirty();
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
 
-    _confirm = new PanelContainer { Visible = false, Position = new Vector2(400, 230), CustomMinimumSize = new Vector2(480, 180) };
+    _confirm = new PanelContainer { Visible = false, Position = new Vector2(486, 236), CustomMinimumSize = new Vector2(616, 192) };
     var cv = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     _confirmText = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(430, 60) };
     var ch = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
     _yes = new Button { Text = "Подтвердить" };
     _no = new Button { Text = "Отмена" };
-    _yes.Pressed += () => _nav.Activate();
-    _no.Pressed += () => _nav.Back();
+    _yes.Pressed += () => { _nav.SetFocus(0); _nav.Activate(); };
+    _no.Pressed += _nav.Back;
     _yes.MouseEntered += () => _nav.SetFocus(0);
     _no.MouseEntered += () => _nav.SetFocus(1);
     ch.AddChild(_yes);
@@ -120,14 +135,19 @@ public partial class PauseMenu : CanvasLayer
     _toast.AddChild(_toastText);
     _stage.AddChild(_toast);
 
-    _caption = new Label { Position = new Vector2(64, 560), CustomMinimumSize = new Vector2(320, 20), Visible = false };
+    _caption = new Label { Position = new Vector2(78, 610), CustomMinimumSize = new Vector2(320, 20), Visible = false };
     _caption.AddThemeFontSizeOverride("font_size", 13);
     _caption.AddThemeColorOverride("font_color", MenuTheme.Info);
     _stage.AddChild(_caption);
 
-    _mute = new Button { FocusMode = Control.FocusModeEnum.None, Position = new Vector2(1096, 24), CustomMinimumSize = new Vector2(120, 38) };
+    _mute = new Button { Position = new Vector2(1054, 38), CustomMinimumSize = new Vector2(149, 34) };
     _mute.Pressed += ToggleMute;
     _stage.AddChild(_mute);
+    _back = MenuPresentation.Place(_stage, MenuPresentation.NavButton("‹   Назад", Control.FocusModeEnum.All), 78, 658, 200);
+    _back.Pressed += _nav.Back;
+    _back.Visible = false;
+    MenuPresentation.Rule(_stage, 78, 645, 1125);
+    MenuPresentation.ControlsHint(_stage);
 
     foreach (var p in new[] { _loadPanel })
     {
@@ -135,22 +155,15 @@ public partial class PauseMenu : CanvasLayer
     }
   }
 
-  private PanelContainer Panel(string title, Vector2 pos, Vector2 size)
-  {
-    var p = new PanelContainer { Position = pos, CustomMinimumSize = size };
-    var v = new VBoxContainer();
-    var h = new Label { Text = title };
-    h.AddThemeFontSizeOverride("font_size", 26);
-    h.AddThemeColorOverride("font_color", MenuTheme.Warn);
-    v.AddChild(h);
-    p.AddChild(v);
-    _stage.AddChild(p);
-    return p;
-  }
-
   private void ApplySettings()
   {
     _s.Clamp();
+    if (_s.ReducedMotion)
+    {
+      _entrance?.Kill();
+      _stage.Modulate = Colors.White;
+    }
+
     var key = $"{_s.Atmosphere.Palette}|{_s.UiScale:0.00}|{_s.BigFont}|{_s.HighContrast}|{_s.PanelOpacity:0.00}";
     if (key != _themeKey)
     {
@@ -166,7 +179,7 @@ public partial class PauseMenu : CanvasLayer
     _post.SetShaderParameter("vignette", a.Vignette);
     _post.SetShaderParameter("ca", a.Aberration);
     _post.SetShaderParameter("exposure", a.Exposure);
-    _post.SetShaderParameter("dim", 0.55);
+    _post.SetShaderParameter("dim", 0.12);
     _post.SetShaderParameter("motion", _s.ReducedMotion ? 0.0 : 1.0);
     var tint = Colors.White.Lerp(MenuTheme.Dominant, 0.15f);
     _post.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
@@ -223,30 +236,36 @@ public partial class PauseMenu : CanvasLayer
     }
   }
 
-  private void OnFocus(int i)
+  private void OnFocus(int index)
   {
-    _focusables.Clear();
     if (_shown == PausePanel.Main)
     {
-      _focusables.AddRange(_buttons);
+      for (var i = 0; i < _buttons.Count; i++)
+      {
+        MenuPresentation.Select(_buttons[i], i == index);
+      }
+
+      _detail.Text = index switch
+      {
+        0 => "Вернуться к игре.",
+        1 => "Создать точку восстановления на время сеанса.",
+        2 => "Открыть сохранённое прохождение.",
+        3 => "Настроить звук, графику и доступность.",
+        4 => "Завершить сеанс и вернуться в меню.",
+        _ => "Закрыть игру."
+      };
     }
     else if (_shown is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit)
-    { _focusables.Add(_yes); _focusables.Add(_no); }
-    for (var k = 0; k < _focusables.Count; k++)
     {
-      var b = _focusables[k];
-      b.PivotOffset = b.Size / 2f;
-      var on = k == i;
-      b.AddThemeColorOverride("font_color", on ? MenuTheme.Accent : MenuTheme.Text);
-      var tw = CreateTween();
-      tw.SetPauseMode(Tween.TweenPauseMode.Process);
-      tw.TweenProperty(b, "scale", on ? Vector2.One * 1.02f : Vector2.One, D(0.12f));
+      MenuPresentation.Select(_yes, index == 0);
+      MenuPresentation.Select(_no, index == 1);
     }
   }
 
   private void OnPanel(PausePanel p)
   {
     _shown = p;
+    GetViewport().GuiReleaseFocus();
     _loadPanel.Visible = p == PausePanel.Load;
     _settings.Visible = p == PausePanel.Settings;
     var confirm = p is PausePanel.ConfirmMenu or PausePanel.ConfirmQuit;
@@ -262,6 +281,10 @@ public partial class PauseMenu : CanvasLayer
     }
 
     _list.Visible = p == PausePanel.Main;
+    _detail.Visible = _list.Visible;
+    _status.Visible = _list.Visible;
+    _wordmark.Visible = _list.Visible;
+    _back.Visible = p != PausePanel.Main && !confirm;
     if (p == PausePanel.Load)
     {
       RebuildLoad();
@@ -270,6 +293,7 @@ public partial class PauseMenu : CanvasLayer
     if (p == PausePanel.Settings)
     {
       _settings.Refresh();
+      _settings.FocusCategory();
     }
   }
 
@@ -333,14 +357,19 @@ public partial class PauseMenu : CanvasLayer
     _settings.Refresh();
     _nav.Reset();
     _sound.Play("menu_open");
-    _stage.Modulate = new Color(1, 1, 1, 0);
-    _list.Position = new Vector2(40, 170);
-    var tw = CreateTween();
-    tw.SetPauseMode(Tween.TweenPauseMode.Process);
-    tw.SetParallel(true);
-    tw.TweenProperty(_stage, "modulate", Colors.White, D(0.22f));
-    tw.TweenProperty(_list, "position", new Vector2(64, 170), D(0.28f)).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-    OnFocus(0);
+    _health.Text = $"Здоровье  {_player.Health.Value} / {_player.MaxHealth.Value}";
+    var maxBattery = _player.MaxBattery.Value;
+    var battery = maxBattery > 0 ? _player.Battery.Value / maxBattery : 0f;
+    _battery.Text = $"Заряд фонаря  {battery:P0}";
+    _entrance?.Kill();
+    _stage.Modulate = Colors.White;
+    if (!_s.ReducedMotion)
+    {
+      _stage.Modulate = Colors.Transparent;
+      _entrance = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+      _entrance.TweenProperty(_stage, "modulate", Colors.White, D(0.25f))
+      .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+    }
   }
 
   public void Close()
@@ -351,6 +380,7 @@ public partial class PauseMenu : CanvasLayer
     }
 
     _open = false;
+    _entrance?.Kill();
     _autosave.Flush();
     MenuSettingsApplier.SetDuck(1f);
     Visible = false;
@@ -372,6 +402,33 @@ public partial class PauseMenu : CanvasLayer
     else
     {
       _nav.Back();
+    }
+
+    GetViewport().SetInputAsHandled();
+  }
+
+  public override void _UnhandledInput(InputEvent @event)
+  {
+    if (!_open)
+    {
+      return;
+    }
+
+    if (@event.IsActionPressed("ui_down") || @event.IsActionPressed("ui_right"))
+    {
+      _nav.Navigate(1);
+    }
+    else if (@event.IsActionPressed("ui_up") || @event.IsActionPressed("ui_left"))
+    {
+      _nav.Navigate(-1);
+    }
+    else if (@event.IsActionPressed("ui_accept"))
+    {
+      _nav.Activate();
+    }
+    else
+    {
+      return;
     }
 
     GetViewport().SetInputAsHandled();
@@ -428,6 +485,7 @@ public partial class PauseMenu : CanvasLayer
 
   public override void _ExitTree()
   {
+    _entrance?.Kill();
     _autosave?.Flush();
     MenuSettingsApplier.SetDuck(1f);
     _sound?.Dispose();

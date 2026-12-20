@@ -65,7 +65,21 @@ public sealed class SessionSmokeModule : GameModule
 
       if (--_pauseTicks == 0)
       {
-        _game.Resume();
+        var pauseMenu = tree.Root.FindChild("PauseMenu", true, false) as CanvasLayer;
+        if (pauseMenu?.Visible != true)
+        {
+          Finish(tree, "Pause UI was not visible");
+          return;
+        }
+
+        using var accept = new InputEventAction { Action = "ui_accept", Pressed = true };
+        tree.Root.PushInput(accept);
+        if (tree.Paused || pauseMenu.Visible)
+        {
+          Finish(tree, "Pause UI did not resume from keyboard input");
+          return;
+        }
+
         context.Services.Get<IInventoryRepo>().Clear();
         _restoring = true;
         _readyCount = 0;
