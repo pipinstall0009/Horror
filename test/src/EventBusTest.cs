@@ -39,11 +39,11 @@ public sealed class EventBusTest : TestClass, System.IDisposable
     var received = 0;
     using var subscription = _bus.Subscribe<GameEvents.LevelLoaded>(@event =>
     {
-      @event.LevelName.ShouldBe("Level_01");
+      @event.LevelName.ShouldBe("FamilyHome");
       received++;
     });
 
-    _bus.Publish(new GameEvents.LevelLoaded("Level_01"));
+    _bus.Publish(new GameEvents.LevelLoaded("FamilyHome"));
 
     received.ShouldBe(1);
   }

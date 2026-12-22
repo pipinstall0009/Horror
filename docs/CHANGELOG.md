@@ -1,5 +1,13 @@
 # Changelog
 
+## Narrative and home route
+
+* Added a pure C# narrative session with profiles, dialogue choices, deterministic risk, journal, endings and save support.
+* Added localized line tables, storylet selection, delayed echoes, registry validation and dependency reports. Debug commands support presets, reload and RNG control.
+* Connected the family home and friend home through persistent choices and staging. Added a Blender-rendered dialogue icon and a narrative HUD.
+* Removed the old test level and its fixtures. Session smoke now verifies the playable home route and save restoration.
+* Added standalone narrative tests and CI coverage. See [the narrative guide](NARRATIVE_SYSTEM.md).
+
 ## Hardening pass: the bus, saves, enemy sight and the extension points
 
 Work driven by a review of the repository. Each item below is small, measurable and
@@ -226,7 +234,7 @@ shooting and melee, with the rules in `Horror.Logic` and thin engine shells.
 
 - Routed menu operations through session and application contracts. Loading a world no longer clears restored inventory.
 - Released pooled audio streams on teardown and handled interrupted music fade-outs.
-- Added persistent pickup and lock conditions. Level_01 now requires the keycard for the service door. Added an in-engine regression scenario to CI.
+- Added persistent pickup and lock conditions and an in-engine regression scenario to CI.
 
 ## Исправления по аудиту игровой сессии
 

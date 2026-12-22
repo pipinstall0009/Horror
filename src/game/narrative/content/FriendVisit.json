@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "visit.arrival",
+      "start": "visit.hello",
+      "tags": [
+        "hub"
+      ],
+      "storylets": [
+        {
+          "id": "message_apology",
+          "salience": 3,
+          "node": "visit.message_apology",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "home.apologised"
+            },
+            {
+              "kind": "knows",
+              "actor": "friend",
+              "id": "yard.heard_voice"
+            }
+          ]
+        },
+        {
+          "id": "unsteady",
+          "salience": 3,
+          "node": "visit.unsteady",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "home.apologised"
+            }
+          ]
+        },
+        {
+          "id": "checkin",
+          "salience": 2,
+          "node": "visit.checkin",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "home.promised_message"
+            }
+          ]
+        },
+        {
+          "id": "joke",
+          "salience": 1,
+          "node": "visit.joke",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "home.deflected_mother"
+            }
+          ]
+        }
+      ],
+      "promptKey": "entry.visit.arrival.prompt"
+    },
+    {
+      "id": "visit.console",
+      "start": "visit.game",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "visit.console_invited"
+        }
+      ],
+      "promptKey": "entry.visit.console.prompt"
+    },
+    {
+      "id": "visit.window",
+      "start": "visit.tell_at_window",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "visit.window_invited"
+        }
+      ],
+      "storylets": [
+        {
+          "id": "follow_at_window",
+          "salience": 1,
+          "node": "visit.follow_at_window",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "friend",
+              "id": "yard.heard_voice"
+            }
+          ]
+        }
+      ],
+      "promptKey": "entry.visit.window.prompt"
+    },
+    {
+      "id": "home.after_visit",
+      "start": "visit.home_default",
+      "when": [
+        {
+          "kind": "completed",
+          "id": "visit.arrival"
+        }
+      ],
+      "storylets": [
+        {
+          "id": "home_window",
+          "salience": 3,
+          "node": "visit.home_window",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "visit.checked_the_sound"
+            }
+          ]
+        },
+        {
+          "id": "home_call",
+          "salience": 2,
+          "node": "visit.home_call",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "mother",
+              "id": "visit.checked_in"
+            }
+          ]
+        },
+        {
+          "id": "home_quiet",
+          "salience": 1,
+          "node": "visit.home_quiet",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "home.apologised"
+            }
+          ]
+        }
+      ],
+      "promptKey": "entry.home.after_visit.prompt"
+    }
+  ],
+  "pages": [
+    {
+      "id": "visit.game_memory",
+      "titleKey": "page.visit.game_memory.title",
+      "textKey": "page.visit.game_memory.text"
+    },
+    {
+      "id": "visit.window_memory",
+      "titleKey": "page.visit.window_memory.title",
+      "textKey": "page.visit.window_memory.text"
+    },
+    {
+      "id": "visit.home_memory",
+      "titleKey": "page.visit.home_memory.title",
+      "textKey": "page.visit.home_memory.text"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "visit.hello",
+      "choices": [
+        {
+          "id": "answer",
+          "next": "visit.choose_activity",
+          "textKey": "node.visit.hello.choice.answer.text"
+        }
+      ],
+      "textKey": "node.visit.hello.text"
+    },
+    {
+      "id": "visit.unsteady",
+      "choices": [
+        {
+          "id": "need_time",
+          "next": "visit.choose_activity",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "friend",
+              "id": "visit.asked_for_time"
+            }
+          ],
+          "textKey": "node.visit.unsteady.choice.need_time.text"
+        },
+        {
+          "id": "brush_off",
+          "next": "visit.choose_activity",
+          "textKey": "node.visit.unsteady.choice.brush_off.text"
+        }
+      ],
+      "textKey": "node.visit.unsteady.text"
+    },
+    {
+      "id": "visit.checkin",
+      "choices": [
+        {
+          "id": "send",
+          "next": "visit.choose_activity",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "mother",
+              "id": "visit.checked_in"
+            }
+          ],
+          "textKey": "node.visit.checkin.choice.send.text"
+        },
+        {
+          "id": "later",
+          "next": "visit.choose_activity",
+          "textKey": "node.visit.checkin.choice.later.text"
+        }
+      ],
+      "textKey": "node.visit.checkin.text"
+    },
+    {
+      "id": "visit.joke",
+      "choices": [
+        {
+          "id": "answer",
+          "next": "visit.choose_activity",
+          "textKey": "node.visit.joke.choice.answer.text"
+        }
+      ],
+      "textKey": "node.visit.joke.text"
+    },
+    {
+      "id": "visit.choose_activity",
+      "choices": [
+        {
+          "id": "play",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "visit.console_invited"
+            }
+          ],
+          "textKey": "node.visit.choose_activity.choice.play.text"
+        },
+        {
+          "id": "go_window",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "visit.window_invited"
+            }
+          ],
+          "textKey": "node.visit.choose_activity.choice.go_window.text"
+        },
+        {
+          "id": "leave",
+          "textKey": "node.visit.choose_activity.choice.leave.text"
+        }
+      ],
+      "textKey": "node.visit.choose_activity.text"
+    },
+    {
+      "id": "visit.game",
+      "choices": [
+        {
+          "id": "stay",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "visit.game_memory"
+            },
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -6
+            }
+          ],
+          "textKey": "node.visit.game.choice.stay.text"
+        }
+      ],
+      "textKey": "node.visit.game.text"
+    },
+    {
+      "id": "visit.tell_at_window",
+      "choices": [
+        {
+          "id": "tell",
+          "next": "visit.listen",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "friend",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "textKey": "node.visit.tell_at_window.choice.tell.text"
+        },
+        {
+          "id": "reconsider",
+          "next": "visit.listen",
+          "textKey": "node.visit.tell_at_window.choice.reconsider.text"
+        }
+      ],
+      "textKey": "node.visit.tell_at_window.text"
+    },
+    {
+      "id": "visit.follow_at_window",
+      "choices": [
+        {
+          "id": "listen",
+          "next": "visit.listen",
+          "textKey": "node.visit.follow_at_window.choice.listen.text"
+        }
+      ],
+      "textKey": "node.visit.follow_at_window.text",
+      "delivery": "whisper"
+    },
+    {
+      "id": "visit.listen",
+      "choices": [
+        {
+          "id": "finish",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "visit.window_memory"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "visit.checked_the_sound"
+            }
+          ],
+          "textKey": "node.visit.listen.choice.finish.text"
+        }
+      ],
+      "textKey": "node.visit.listen.text"
+    },
+    {
+      "id": "visit.home_default",
+      "choices": [
+        {
+          "id": "end",
+          "textKey": "node.visit.home_default.choice.end.text"
+        }
+      ],
+      "textKey": "node.visit.home_default.text"
+    },
+    {
+      "id": "visit.home_call",
+      "choices": [
+        {
+          "id": "end",
+          "textKey": "node.visit.home_call.choice.end.text"
+        }
+      ],
+      "textKey": "node.visit.home_call.text"
+    },
+    {
+      "id": "visit.home_quiet",
+      "choices": [
+        {
+          "id": "end",
+          "textKey": "node.visit.home_quiet.choice.end.text"
+        }
+      ],
+      "textKey": "node.visit.home_quiet.text"
+    },
+    {
+      "id": "visit.home_window",
+      "choices": [
+        {
+          "id": "explain",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "mother",
+              "id": "yard.heard_voice"
+            },
+            {
+              "kind": "journal",
+              "id": "visit.home_memory"
+            }
+          ],
+          "textKey": "node.visit.home_window.choice.explain.text"
+        },
+        {
+          "id": "wait",
+          "postpone": true,
+          "textKey": "node.visit.home_window.choice.wait.text"
+        }
+      ],
+      "textKey": "node.visit.home_window.text"
+    },
+    {
+      "id": "visit.message_apology",
+      "choices": [
+        {
+          "id": "need_time",
+          "next": "visit.choose_activity",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "friend",
+              "id": "visit.asked_for_time"
+            }
+          ],
+          "textKey": "node.visit.unsteady.choice.need_time.text"
+        },
+        {
+          "id": "brush_off",
+          "next": "visit.choose_activity",
+          "textKey": "node.visit.unsteady.choice.brush_off.text"
+        }
+      ],
+      "textKey": "node.visit.message_apology.text"
+    }
+  ]
+}

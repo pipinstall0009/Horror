@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "home.kitchen",
+      "start": "kitchen.ask",
+      "promptKey": "entry.home.kitchen.prompt"
+    },
+    {
+      "id": "home.yard",
+      "start": "yard.notice",
+      "lane": "action",
+      "promptKey": "entry.home.yard.prompt"
+    },
+    {
+      "id": "home.friend",
+      "start": "friend.chat",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "yard.visited"
+        }
+      ],
+      "promptKey": "entry.home.friend.prompt"
+    },
+    {
+      "id": "home.followup",
+      "start": "friend.followup",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "friend.wrote"
+        }
+      ],
+      "promptKey": "entry.home.followup.prompt"
+    }
+  ],
+  "pages": [
+    {
+      "id": "kitchen.boundary",
+      "titleKey": "page.kitchen.boundary.title",
+      "textKey": "page.kitchen.boundary.text"
+    },
+    {
+      "id": "yard.fragment",
+      "titleKey": "page.yard.fragment.title",
+      "textKey": "page.yard.fragment.text"
+    },
+    {
+      "id": "yard.hurry",
+      "titleKey": "page.yard.hurry.title",
+      "textKey": "page.yard.hurry.text"
+    },
+    {
+      "id": "friend.response",
+      "titleKey": "page.friend.response.title",
+      "textKey": "page.friend.response.text"
+    },
+    {
+      "id": "friend.silence",
+      "titleKey": "page.friend.silence.title",
+      "textKey": "page.friend.silence.text"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "kitchen.ask",
+      "choices": [
+        {
+          "id": "tell",
+          "next": "kitchen.warm",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.promised_message"
+            }
+          ],
+          "textKey": "node.kitchen.ask.choice.tell.text"
+        },
+        {
+          "id": "boundary",
+          "next": "kitchen.warm",
+          "attempt": {
+            "resource": "awareness",
+            "minimum": 35,
+            "onFumble": "kitchen.pause",
+            "effects": [
+              {
+                "kind": "journal",
+                "id": "kitchen.boundary"
+              },
+              {
+                "kind": "adjust",
+                "id": "tension",
+                "value": 12
+              }
+            ],
+            "performedKey": "node.kitchen.ask.choice.boundary.performed",
+            "interruptedKey": "node.kitchen.ask.choice.boundary.interrupted"
+          },
+          "textKey": "node.kitchen.ask.choice.boundary.text"
+        },
+        {
+          "id": "joke",
+          "next": "kitchen.warm",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.deflected_mother"
+            }
+          ],
+          "textKey": "node.kitchen.ask.choice.joke.text"
+        },
+        {
+          "id": "leave",
+          "textKey": "node.kitchen.ask.choice.leave.text"
+        }
+      ],
+      "textKey": "node.kitchen.ask.text"
+    },
+    {
+      "id": "kitchen.pause",
+      "revealMs": 450,
+      "reactions": [
+        {
+          "textKey": "node.kitchen.pause.reaction.01.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "take_time",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 10
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.asked_for_space"
+            }
+          ],
+          "textKey": "node.kitchen.pause.choice.take_time.text"
+        },
+        {
+          "id": "yield",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 8
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.apologised"
+            }
+          ],
+          "textKey": "node.kitchen.pause.choice.yield.text"
+        }
+      ],
+      "textKey": "node.kitchen.pause.text"
+    },
+    {
+      "id": "kitchen.warm",
+      "choices": [
+        {
+          "id": "done",
+          "textKey": "node.kitchen.warm.choice.done.text"
+        }
+      ],
+      "textKey": "node.kitchen.warm.text"
+    },
+    {
+      "id": "yard.notice",
+      "choices": [
+        {
+          "id": "listen",
+          "next": "yard.voice",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "yard.heard_voice"
+            },
+            {
+              "kind": "journal",
+              "id": "yard.fragment"
+            }
+          ],
+          "textKey": "node.yard.notice.choice.listen.text"
+        },
+        {
+          "id": "keep_walking",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "yard.visited"
+            },
+            {
+              "kind": "journal",
+              "id": "yard.hurry"
+            }
+          ],
+          "textKey": "node.yard.notice.choice.keep_walking.text"
+        }
+      ],
+      "textKey": "node.yard.notice.text"
+    },
+    {
+      "id": "yard.voice",
+      "revealMs": 450,
+      "choices": [
+        {
+          "id": "done",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "yard.visited"
+            }
+          ],
+          "textKey": "node.yard.voice.choice.done.text"
+        }
+      ],
+      "textKey": "node.yard.voice.text"
+    },
+    {
+      "id": "friend.chat",
+      "choices": [
+        {
+          "id": "tell",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "next": "friend.deflect",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "friend",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "textKey": "node.friend.chat.choice.tell.text"
+        },
+        {
+          "id": "skip",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "friend.silence"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "friend.conversation_over"
+            }
+          ],
+          "textKey": "node.friend.chat.choice.skip.text"
+        }
+      ],
+      "textKey": "node.friend.chat.text"
+    },
+    {
+      "id": "friend.deflect",
+      "choices": [
+        {
+          "id": "done",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "friend.wrote"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "friend.conversation_over"
+            },
+            {
+              "kind": "schedule",
+              "key": "friend_response",
+              "id": "home.followup",
+              "then": [
+                {
+                  "kind": "journal",
+                  "id": "friend.response"
+                },
+                {
+                  "kind": "schedule",
+                  "key": "return_recollection",
+                  "id": "home.return",
+                  "then": [
+                    {
+                      "kind": "learn",
+                      "actor": "hero",
+                      "id": "home.return_remembers_reply"
+                    }
+                  ]
+                }
+              ],
+              "echo": {
+                "at": "tag:hub",
+                "textKey": "friend.reply_echo"
+              }
+            }
+          ],
+          "textKey": "node.friend.deflect.choice.done.text"
+        }
+      ],
+      "textKey": "node.friend.deflect.text"
+    },
+    {
+      "id": "friend.followup",
+      "choices": [
+        {
+          "id": "reply",
+          "textKey": "node.friend.followup.choice.reply.text"
+        },
+        {
+          "id": "wait",
+          "postpone": true,
+          "textKey": "node.friend.followup.choice.wait.text"
+        }
+      ],
+      "textKey": "node.friend.followup.text"
+    }
+  ]
+}

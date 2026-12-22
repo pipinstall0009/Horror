@@ -25,6 +25,11 @@
 
   <ItemGroup>
     <!-- Production dependencies. -->
+    <PackageReference Include="Chickensoft.Serialization" Version="2.2.0" />
+    <PackageReference Include="Chickensoft.Log" Version="2.0.0" />
+    <PackageReference Include="GDTask" Version="3.3.0" />
+    <PackageReference Include="ZLinq" Version="1.6.1" />
+    <PackageReference Include="R3" Version="1.3.1" />
     <PackageReference Include="Chickensoft.Introspection" Version="2.2.0" />
     <PackageReference Include="Chickensoft.Introspection.Generator" Version="2.2.0" PrivateAssets="all" OutputItemType="analyzer" />
     <PackageReference Include="Chickensoft.LogicBlocks" Version="5.16.0" />
@@ -33,6 +38,7 @@
 
   <ItemGroup Condition="'$(RunTests)' == 'true'">
     <!-- Test dependencies are excluded from release builds. -->
+    <PackageReference Include="Chickensoft.GodotTestDriver" Version="3.1.93" />
     <PackageReference Include="Chickensoft.GoDotTest" Version="1.6.1" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
   </ItemGroup>
@@ -45,6 +51,8 @@
 
   <ItemGroup>
     <ProjectReference Include="Horror.Logic/Horror.Logic.csproj" />
+    <EmbeddedResource Include="src/game/narrative/locale/**/*.lines.json" LogicalName="Horror.Narrative.Content.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="src/game/narrative/content/*.json" LogicalName="Horror.Narrative.Content.%(Filename)%(Extension)" />
     <!-- NOTE: no reference to _references/** here. Those folders are git-ignored
          reference checkouts, so referencing them breaks clean clones and CI.
          Add third-party code as a NuGet package or an in-repo folder instead. -->
@@ -54,6 +62,7 @@
     <!-- Reference checkouts, the nested logic project and generated Godot
          intermediates are not part of the game assembly. -->
     <Compile Remove="Horror.Logic/**" />
+    <Compile Remove="test/narrative/**" />
     <Compile Remove=".godot/**" />
     <Compile Remove="_references/**" />
     <Compile Remove="_scratch/**" />

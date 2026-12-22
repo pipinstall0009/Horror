@@ -1,0 +1,360 @@
+{
+  "locale": "ru",
+  "lines": {
+    "entry.home.profile.prompt": {
+      "text": "вспомнить, как я обычно отвечаю"
+    },
+    "entry.home.reading.prompt": {
+      "text": "прочитать заметку"
+    },
+    "entry.home.practice.prompt": {
+      "text": "попробовать перед зеркалом"
+    },
+    "entry.home.reflection.prompt": {
+      "text": "записать мысли"
+    },
+    "entry.home.return.prompt": {
+      "text": "вернуться к разговору"
+    },
+    "entry.home.grounding.prompt": {
+      "text": "перевернуть страницу"
+    },
+    "entry.home.confrontation.prompt": {
+      "text": "проверить переписку"
+    },
+    "node.profile.thought.text": {
+      "text": "Каждый раз обещаю себе, что в следующий разговор поведу себя иначе. А как я обычно себя веду?",
+      "speaker": "Мысль",
+      "voiceTag": "profile.thought"
+    },
+    "node.profile.thought.choice.later.text": {
+      "text": "Пока не могу ответить."
+    },
+    "node.reading.note.text": {
+      "text": "«Когда не успеваешь подобрать слова, можно попросить минуту». Рядом на полях нарисована кривая галочка.",
+      "speaker": "Старая заметка",
+      "voiceTag": "reading.note"
+    },
+    "node.reading.note.choice.keep.text": {
+      "text": "Переписать в журнал."
+    },
+    "node.reading.note.choice.close.text": {
+      "text": "Оставить заметку на столе."
+    },
+    "node.practice.mirror.text": {
+      "text": "В ванной слышно, как вода тикает по эмали. В зеркале видно, что я опять сжал челюсть.",
+      "speaker": "Герой",
+      "voiceTag": "practice.mirror"
+    },
+    "node.practice.mirror.choice.try.text": {
+      "text": "Выдохнуть и произнести фразу в ритме дыхания."
+    },
+    "node.practice.mirror.choice.calm.text": {
+      "text": "Репетировать в своём темпе."
+    },
+    "node.practice.mirror.choice.leave.text": {
+      "text": "Уйти."
+    },
+    "node.practice.repeat.text": {
+      "text": "Вдох. Плечи опускаются. На выдохе есть несколько секунд, чтобы закончить фразу.",
+      "speaker": "Герой",
+      "voiceTag": "practice.repeat"
+    },
+    "node.practice.repeat.choice.finish.text": {
+      "text": "Повторить спокойнее."
+    },
+    "node.practice.repeat.choice.stop.text": {
+      "text": "На сегодня достаточно."
+    },
+    "node.practice.repeat.choice.miss.text": {
+      "text": "Пауза затянулась. Надо немного выдохнуть."
+    },
+    "node.reflection.belief.text": {
+      "text": "Экран погас. На чёрном стекле на секунду видно собственное лицо.",
+      "speaker": "Внутренний спор",
+      "voiceTag": "reflection.belief"
+    },
+    "node.reflection.belief.choice.blame.text": {
+      "text": "Я зря полез с разговором."
+    },
+    "node.reflection.belief.choice.analysis.text": {
+      "text": "Я могу рассказать только то, что видел сам."
+    },
+    "node.reflection.belief.choice.irony.text": {
+      "text": "Ну и чёрт с этим двором."
+    },
+    "node.reflection.belief.choice.quiet.text": {
+      "text": "Лучше не задавать лишних вопросов."
+    },
+    "node.reflection.belief.choice.appease.text": {
+      "text": "Может, мама расстроилась сильнее, чем показала."
+    },
+    "node.reflection.belief.choice.anger.text": {
+      "text": "Меня бесит, что мне приходится объяснять очевидное."
+    },
+    "node.reflection.belief.choice.denial.text": {
+      "text": "Да забей. Завтра всё равно будет другой день."
+    },
+    "node.reflection.belief.choice.leave.text": {
+      "text": "Убрать телефон и ничего не записывать."
+    },
+    "node.return.question.text": {
+      "text": "Ты чего у порога стоишь? Если хотел сказать что-то, я слушаю.",
+      "speaker": "Мама",
+      "voiceTag": "return.question"
+    },
+    "node.return.question.choice.observed.text": {
+      "text": "Я только голос слышал. Слов не разобрал."
+    },
+    "node.return.question.choice.boundary.text": {
+      "text": "Дай мне минуту. Я вернусь к разговору позже."
+    },
+    "node.return.question.choice.boundary.performed": {
+      "text": "Дай мне минуту. Я вернусь к разговору позже."
+    },
+    "node.return.question.choice.boundary.interrupted": {
+      "text": "Дай мне… извини."
+    },
+    "node.return.question.choice.leave.text": {
+      "text": "Да ничего. Я просто так."
+    },
+    "node.return.listen.text": {
+      "text": "Хорошо. Я на кухне, если захочешь поговорить.",
+      "speaker": "Мама",
+      "voiceTag": "return.listen"
+    },
+    "node.return.listen.choice.done.text": {
+      "text": "Кивнуть."
+    },
+    "node.return.fumble.text": {
+      "text": "Что случилось? Ты даже договорить не можешь.",
+      "speaker": "Мама",
+      "voiceTag": "return.fumble"
+    },
+    "node.return.fumble.reaction.01.text": {
+      "text": "Слова запаздывают. Руки сами тянутся в карманы."
+    },
+    "node.return.fumble.choice.leave.text": {
+      "text": "Я сейчас не могу. Потом."
+    },
+    "node.return.fumble.choice.yield.text": {
+      "text": "Ничего. Прости."
+    },
+    "node.grounding.read.text": {
+      "text": "Внизу страницы мелким почерком: «Стол, окно, ручка. Назови то, что видишь, прежде чем ответить».",
+      "speaker": "Заметка",
+      "voiceTag": "grounding.read"
+    },
+    "node.grounding.read.choice.keep.text": {
+      "text": "Прочитать и попробовать."
+    },
+    "node.grounding.read.choice.leave.text": {
+      "text": "Вернуться к странице позже."
+    },
+    "node.confrontation.chat.text": {
+      "text": "Кто-то снова переслал вчерашнюю шутку про тебя. Друг отреагировал первым: «Да забудьте уже». Следом пришёл смеющийся смайлик.",
+      "speaker": "Общий чат",
+      "voiceTag": "confrontation.chat"
+    },
+    "node.confrontation.chat.reaction.01.text": {
+      "text": "Горло сжимается, когда появляется отметка «печатает»."
+    },
+    "node.confrontation.chat.choice.silence.text": {
+      "text": "Убрать телефон."
+    },
+    "node.confrontation.chat.choice.irony.text": {
+      "text": "Хорошо, хоть выспался тогда."
+    },
+    "node.confrontation.chat.choice.ground.text": {
+      "text": "Положить телефон и посмотреть вокруг."
+    },
+    "node.confrontation.chat.choice.boundary.text": {
+      "text": "Хватит. Мне это неприятно."
+    },
+    "node.confrontation.chat.choice.boundary.performed": {
+      "text": "Хватит. Мне это неприятно."
+    },
+    "node.confrontation.chat.choice.boundary.interrupted": {
+      "text": "Ладно. Забейте."
+    },
+    "node.confrontation.escape.text": {
+      "text": "«Да ты уже заебал, это шутка», — приходит в ответ. Индикатор набора пропадает.",
+      "speaker": "Общий чат",
+      "voiceTag": "confrontation.escape"
+    },
+    "node.confrontation.escape.choice.close.text": {
+      "text": "Закрыть чат."
+    },
+    "node.confrontation.escape.choice.practice.text": {
+      "text": "Отложить телефон и выдохнуть."
+    },
+    "node.confrontation.answer.text": {
+      "text": "Слушай, я тоже мог не пересылать. Извини.",
+      "speaker": "Друг · личное сообщение",
+      "voiceTag": "confrontation.answer"
+    },
+    "node.confrontation.answer.choice.done.text": {
+      "text": "Прочитать и оставить без ответа."
+    },
+    "node.practice.calm.text": {
+      "text": "Можно начать с любого слова и остановиться, если собьюсь. Я попробую так, как мне удобно.",
+      "speaker": "Герой",
+      "voiceTag": "practice.calm"
+    },
+    "node.practice.calm.choice.finish.text": {
+      "text": "Повторить фразу в своём темпе."
+    },
+    "node.practice.calm.choice.leave.text": {
+      "text": "Прервать репетицию."
+    },
+    "node.practice.miss.text": {
+      "text": "Я так и простоял молча. Можно попробовать ещё раз или спокойно разобрать фразу по частям.",
+      "speaker": "Герой",
+      "voiceTag": "practice.miss"
+    },
+    "node.practice.miss.choice.again.text": {
+      "text": "Начать сначала."
+    },
+    "node.practice.miss.choice.calm.text": {
+      "text": "Продолжить в своём темпе."
+    },
+    "node.practice.miss.choice.stop.text": {
+      "text": "На сегодня достаточно."
+    },
+    "page.reading.boundaries.title": {
+      "text": "Заметка на полях"
+    },
+    "page.reading.boundaries.text": {
+      "text": "Чтобы попросить минуту, не нужно сначала объяснять, почему мне плохо. Можно сказать: «Я вернусь к разговору чуть позже»."
+    },
+    "page.practice.boundaries.title": {
+      "text": "Перед зеркалом"
+    },
+    "page.practice.boundaries.text": {
+      "text": "Сначала опять начал с «прости». Выдохнул и попробовал сказать одну фразу целиком. Получилось тише, чем хотел, зато я закончил."
+    },
+    "page.thought.blame.title": {
+      "text": "По дороге домой"
+    },
+    "page.thought.blame.text": {
+      "text": "Сам зачем-то начал этот разговор. Понимал же, что он отшутится. Теперь всё равно прокручиваю в голове, как надо было сказать."
+    },
+    "page.thought.analysis.title": {
+      "text": "По дороге домой"
+    },
+    "page.thought.analysis.text": {
+      "text": "Я видел только двор и слышал обрывок. Что было дальше, я пока не знаю. Пожалуй, можно прямо так и сказать."
+    },
+    "page.thought.analysis.heard.text": {
+      "text": "Голос был. Слов не разобрал. Всё остальное я придумал по дороге. В другой раз попробую сказать именно так."
+    },
+    "page.thought.analysis.left.text": {
+      "text": "Я прошёл мимо и теперь пытаюсь вспомнить, почему вообще остановился. Странно, как быстро пробелы заполняются догадками."
+    },
+    "page.thought.irony.title": {
+      "text": "По дороге домой"
+    },
+    "page.thought.irony.text": {
+      "text": "Пока смеялся, было легче. Когда телефон убрал, понял, что вопрос так и остался."
+    },
+    "page.return.boundary.title": {
+      "text": "На пороге"
+    },
+    "page.return.boundary.text": {
+      "text": "Она переспросила. Я повторил. Руки всё ещё тряслись, а извиняться почему-то уже не хотелось."
+    },
+    "page.thought.silence.title": {
+      "text": "Тишина"
+    },
+    "page.thought.silence.text": {
+      "text": "Мне стало легче, когда перестал писать. А потом захотелось, чтобы он всё-таки переспросил."
+    },
+    "page.thought.pleasing.title": {
+      "text": "О чём я забыл"
+    },
+    "page.thought.pleasing.text": {
+      "text": "Шёл домой и придумывал, чем смогу помочь маме. На середине пути уже забыл, что собирался сказать ей сам."
+    },
+    "page.thought.anger.title": {
+      "text": "Перечитал переписку"
+    },
+    "page.thought.anger.text": {
+      "text": "Злость держалась долго. Я почти написал ему всё сразу. А потом понял, что больше всего хотел, чтобы меня дослушали."
+    },
+    "page.thought.denial.title": {
+      "text": "На завтра"
+    },
+    "page.thought.denial.text": {
+      "text": "Если утром будет тихо, решу, что всё показалось. Пока запишу хотя бы время. На всякий случай."
+    },
+    "page.grounding.note.title": {
+      "text": "На обороте страницы"
+    },
+    "page.grounding.note.text": {
+      "text": "Когда собьётся дыхание, можно назвать про себя то, что видно вокруг. Стол. Окно. Ручка. Потом решить, что делать дальше."
+    },
+    "page.confrontation.line.title": {
+      "text": "В общем чате"
+    },
+    "page.confrontation.line.text": {
+      "text": "Думал, что сейчас всем отвечу. Увидел, как сообщение набирает другой человек, и первым делом хотел извиниться. В этот раз закрыл чат и вернулся позже."
+    },
+    "profiles.quiet.name": {
+      "text": "Тихий"
+    },
+    "profiles.quiet.description": {
+      "text": "Когда на меня давят, я замолкаю."
+    },
+    "profiles.rebel.name": {
+      "text": "Бунтарь"
+    },
+    "profiles.rebel.description": {
+      "text": "Я огрызаюсь и долго об этом думаю."
+    },
+    "profiles.achiever.name": {
+      "text": "Отличник"
+    },
+    "profiles.achiever.description": {
+      "text": "Стараюсь всё сделать правильно."
+    },
+    "profiles.social.name": {
+      "text": "Социальный"
+    },
+    "profiles.social.description": {
+      "text": "Отшучиваюсь, чтобы остаться своим."
+    },
+    "profiles.dreamer.name": {
+      "text": "Мечтатель"
+    },
+    "profiles.dreamer.description": {
+      "text": "Ухожу в мысли и жду, когда всё стихнет."
+    },
+    "voices.silence.name": {
+      "text": "Молчание"
+    },
+    "voices.irony.name": {
+      "text": "Ирония"
+    },
+    "voices.pleasing.name": {
+      "text": "Угодник"
+    },
+    "voices.blame.name": {
+      "text": "Виновник"
+    },
+    "voices.anger.name": {
+      "text": "Ярость"
+    },
+    "voices.denial.name": {
+      "text": "Отрицание"
+    },
+    "voices.analysis.name": {
+      "text": "Аналитик"
+    },
+    "page.thought.analysis.heard.mood": {
+      "text": "собранно"
+    },
+    "page.thought.analysis.left.mood": {
+      "text": "неуверенно"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "actors": [
+    "friend",
+    "hero",
+    "mother"
+  ],
+  "meters": [
+    "assertiveness",
+    "awareness",
+    "deflection",
+    "grounding",
+    "helplessness",
+    "self_blame",
+    "tension"
+  ],
+  "facts": [
+    "ending.avoided_promise",
+    "ending.kept_my_plan",
+    "ending.left_home",
+    "ending.stayed_home",
+    "ending.took_care",
+    "friend.acknowledged_harm",
+    "friend.conversation_over",
+    "friend.wrote",
+    "home.apologised",
+    "home.asked_for_space",
+    "home.boundary_kept",
+    "home.deflected_mother",
+    "home.promised_message",
+    "home.reflected",
+    "home.return_remembers_reply",
+    "skill.boundaries_read",
+    "skill.boundaries_rehearsed",
+    "skill.grounding_read",
+    "visit.asked_for_time",
+    "visit.checked_in",
+    "visit.checked_the_sound",
+    "visit.console_invited",
+    "visit.window_invited",
+    "yard.heard_voice",
+    "yard.visited"
+  ]
+}

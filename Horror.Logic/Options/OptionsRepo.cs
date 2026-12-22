@@ -26,6 +26,7 @@ public interface IOptionsRepo : IDisposable
   IReadOnlyValue<bool> HeadBob { get; }
   IReadOnlyValue<bool> ScreenShake { get; }
   IReadOnlyValue<bool> ShowHud { get; }
+  IReadOnlyValue<bool> SoftenLanguage { get; }
   IReadOnlyValue<int> Difficulty { get; }
   IReadOnlyValue<bool> SpawnEnemies { get; }
 
@@ -44,6 +45,7 @@ public interface IOptionsRepo : IDisposable
   void SetHeadBob(bool enabled);
   void SetScreenShake(bool enabled);
   void SetShowHud(bool enabled);
+  void SetSoftenLanguage(bool enabled);
   void SetDifficulty(int difficulty);
   void SetSpawnEnemies(bool enabled);
 
@@ -68,6 +70,7 @@ public sealed class OptionsSnapshot
   public bool HeadBob { get; set; } = true;
   public bool ScreenShake { get; set; } = true;
   public bool ShowHud { get; set; } = true;
+  public bool SoftenLanguage { get; set; }
   public int Difficulty { get; set; } = 1;
   public bool SpawnEnemies { get; set; }
 }
@@ -89,6 +92,7 @@ public class OptionsRepo : IOptionsRepo
   private readonly ObservableValue<bool> _headBob = new(true);
   private readonly ObservableValue<bool> _screenShake = new(true);
   private readonly ObservableValue<bool> _showHud = new(true);
+  private readonly ObservableValue<bool> _softenLanguage = new(false);
   private readonly ObservableValue<int> _difficulty = new(1);
 
   /// <summary>
@@ -116,6 +120,7 @@ public class OptionsRepo : IOptionsRepo
   public IReadOnlyValue<bool> HeadBob => _headBob;
   public IReadOnlyValue<bool> ScreenShake => _screenShake;
   public IReadOnlyValue<bool> ShowHud => _showHud;
+  public IReadOnlyValue<bool> SoftenLanguage => _softenLanguage;
   public IReadOnlyValue<int> Difficulty => _difficulty;
   public IReadOnlyValue<bool> SpawnEnemies => _spawnEnemies;
 
@@ -199,6 +204,12 @@ public class OptionsRepo : IOptionsRepo
     Changed?.Invoke();
   }
 
+  public void SetSoftenLanguage(bool enabled)
+  {
+    _softenLanguage.Set(enabled);
+    Changed?.Invoke();
+  }
+
   public void SetDifficulty(int difficulty)
   {
     _difficulty.Set(Math.Clamp(difficulty, 0, 2));
@@ -226,6 +237,7 @@ public class OptionsRepo : IOptionsRepo
     _headBob.Set(snapshot.HeadBob);
     _screenShake.Set(snapshot.ScreenShake);
     _showHud.Set(snapshot.ShowHud);
+    _softenLanguage.Set(snapshot.SoftenLanguage);
     _difficulty.Set(Math.Clamp(snapshot.Difficulty, 0, 2));
     _spawnEnemies.Set(snapshot.SpawnEnemies);
     Changed?.Invoke();
@@ -246,6 +258,7 @@ public class OptionsRepo : IOptionsRepo
     HeadBob = _headBob.Value,
     ScreenShake = _screenShake.Value,
     ShowHud = _showHud.Value,
+    SoftenLanguage = _softenLanguage.Value,
     Difficulty = _difficulty.Value,
     SpawnEnemies = _spawnEnemies.Value,
   };
@@ -258,7 +271,7 @@ public class OptionsRepo : IOptionsRepo
       _mouseSensitivity, _masterVolume, _musicVolume, _sfxVolume,
       _ambienceVolume,
       _fieldOfView, _invertYAxis, _headBob, _screenShake,
-      _showHud, _difficulty, _spawnEnemies,
+      _showHud, _softenLanguage, _difficulty, _spawnEnemies,
     })
     {
       prop.Dispose();

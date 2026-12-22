@@ -17,6 +17,7 @@ public static class ModuleCatalog
     new EventsModule(),
     new AudioModule(),
     new ContentModule(),
+    new Horror.Gameplay.Narrative.NarrativeModule(),
     new OptionsModule(),
     new SaveModule(),
     new BlackoutModule(),

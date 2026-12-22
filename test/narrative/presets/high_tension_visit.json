@@ -1,0 +1,34 @@
+{
+  "Version": 1,
+  "Profile": "social",
+  "RiskState": 1,
+  "Knowledge": [
+    {
+      "Actor": "hero",
+      "Id": "home.apologised"
+    },
+    {
+      "Actor": "hero",
+      "Id": "home.promised_message"
+    },
+    {
+      "Actor": "hero",
+      "Id": "yard.heard_voice"
+    },
+    {
+      "Actor": "friend",
+      "Id": "yard.heard_voice"
+    }
+  ],
+  "Meters": {
+    "tension": 92,
+    "awareness": 12
+  },
+  "Completed": [],
+  "Pages": [],
+  "Pending": [],
+  "Fired": [],
+  "Decisions": [],
+  "Suspended": {},
+  "PageVariants": {}
+}

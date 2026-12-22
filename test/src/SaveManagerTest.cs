@@ -42,7 +42,7 @@ public class SaveManagerTest : TestClass
       Health = 42,
       Battery = 88f,
     });
-    document.SetChunk("world", new WorldSaveChunk { LevelName = "Level_01" });
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "FamilyHome" });
 
     try
     {
@@ -57,7 +57,7 @@ public class SaveManagerTest : TestClass
 
       var world = loaded.GetChunk<WorldSaveChunk>("world");
       world.ShouldNotBeNull();
-      world!.LevelName.ShouldBe("Level_01");
+      world!.LevelName.ShouldBe("FamilyHome");
 
       var player = loaded.GetChunk<PlayerSaveChunk>("player");
       player.ShouldNotBeNull();
@@ -87,7 +87,7 @@ public class SaveManagerTest : TestClass
     const string legacyJson = """
     {
       "Version": 1,
-      "LevelName": "Level_01",
+      "LevelName": "FamilyHome",
       "PlayerX": 4.5,
       "PlayerY": 1.0,
       "PlayerZ": -2.0,
@@ -116,7 +116,7 @@ public class SaveManagerTest : TestClass
       player.Yaw.ShouldBe(90f);
 
       var world = loaded.GetChunk<WorldSaveChunk>("world");
-      world!.LevelName.ShouldBe("Level_01");
+      world!.LevelName.ShouldBe("FamilyHome");
 
       var session = loaded.GetChunk<SessionSaveChunk>("session");
       session!.Flags.ShouldContain("door_open");
@@ -163,11 +163,11 @@ public class SaveManagerTest : TestClass
     store.HasQuicksave.ShouldBeFalse();
 
     var document = new SaveDocument();
-    document.SetChunk("world", new WorldSaveChunk { LevelName = "Level_01" });
+    document.SetChunk("world", new WorldSaveChunk { LevelName = "FamilyHome" });
     store.Store(document);
 
     store.HasQuicksave.ShouldBeTrue();
-    store.Document!.GetChunk<WorldSaveChunk>("world")!.LevelName.ShouldBe("Level_01");
+    store.Document!.GetChunk<WorldSaveChunk>("world")!.LevelName.ShouldBe("FamilyHome");
 
     store.Clear();
     store.HasQuicksave.ShouldBeFalse();

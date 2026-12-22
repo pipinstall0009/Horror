@@ -1,0 +1,145 @@
+{
+  "locale": "ru",
+  "lines": {
+    "entry.home.kitchen.prompt": {
+      "text": "поговорить с мамой"
+    },
+    "entry.home.yard.prompt": {
+      "text": "осмотреть калитку"
+    },
+    "entry.home.friend.prompt": {
+      "text": "ответить другу"
+    },
+    "entry.home.followup.prompt": {
+      "text": "прочитать ответ друга"
+    },
+    "node.kitchen.ask.text": {
+      "text": "Чай налить? А ты надолго уходишь?",
+      "speaker": "Мама",
+      "voiceTag": "kitchen.ask"
+    },
+    "node.kitchen.ask.choice.tell.text": {
+      "text": "Не знаю. Напишу, когда соберусь домой."
+    },
+    "node.kitchen.ask.choice.boundary.text": {
+      "text": "Мам, я сам решу, во сколько вернусь."
+    },
+    "node.kitchen.ask.choice.boundary.performed": {
+      "text": "Мам, я сам решу, во сколько вернусь."
+    },
+    "node.kitchen.ask.choice.boundary.interrupted": {
+      "text": "Мам, я…"
+    },
+    "node.kitchen.ask.choice.joke.text": {
+      "text": "Я на пять минут. Ну, по моим часам."
+    },
+    "node.kitchen.ask.choice.leave.text": {
+      "text": "Я во двор. Скоро вернусь."
+    },
+    "node.kitchen.pause.text": {
+      "text": "Что? Ты же знаешь, я просто спрашиваю.",
+      "speaker": "Мама",
+      "voiceTag": "kitchen.pause"
+    },
+    "node.kitchen.pause.reaction.01.text": {
+      "text": "Я сжал ладонь. Слова так и остались в горле."
+    },
+    "node.kitchen.pause.choice.take_time.text": {
+      "text": "Дай мне минуту. Я выйду во двор."
+    },
+    "node.kitchen.pause.choice.yield.text": {
+      "text": "Да ничего. Не буду долго."
+    },
+    "node.kitchen.warm.text": {
+      "text": "Хорошо. Куртку там забери, на улице сыро.",
+      "speaker": "Мама",
+      "voiceTag": "kitchen.warm"
+    },
+    "node.kitchen.warm.choice.done.text": {
+      "text": "Ладно."
+    },
+    "node.yard.notice.text": {
+      "text": "За калиткой шуршит гравий. Потом ненадолго становится тихо.",
+      "speaker": "Двор",
+      "voiceTag": "yard.notice"
+    },
+    "node.yard.notice.choice.listen.text": {
+      "text": "Остановиться и прислушаться."
+    },
+    "node.yard.notice.choice.keep_walking.text": {
+      "text": "Пойти дальше."
+    },
+    "node.yard.voice.text": {
+      "text": "Ты слышишь голос с другой стороны забора. Слова теряются за шорохом. Больше ничего.",
+      "speaker": "Двор",
+      "voiceTag": "yard.voice"
+    },
+    "node.yard.voice.choice.done.text": {
+      "text": "Отойти от калитки."
+    },
+    "node.friend.chat.text": {
+      "text": "Ты где? Скинул тебе кое-что. Только звук убавь, там с первой секунды орёт.",
+      "speaker": "Друг · сообщение",
+      "voiceTag": "friend.chat"
+    },
+    "node.friend.chat.choice.tell.text": {
+      "text": "Погоди. Я только что слышал чей-то голос за калиткой."
+    },
+    "node.friend.chat.choice.skip.text": {
+      "text": "Сейчас гляну."
+    },
+    "node.friend.deflect.text": {
+      "text": "Двор у вас вообще разговаривает? Ладно. Подожди, я сворачиваюсь.",
+      "speaker": "Друг · сообщение",
+      "voiceTag": "friend.deflect"
+    },
+    "node.friend.deflect.choice.done.text": {
+      "text": "Убрать телефон."
+    },
+    "node.friend.followup.text": {
+      "text": "Слушай, я тогда отмахнулся. Ты голос со стороны улицы слышал или у забора?",
+      "speaker": "Друг · новое сообщение",
+      "voiceTag": "friend.followup"
+    },
+    "node.friend.followup.choice.reply.text": {
+      "text": "У забора. Слова не разобрал."
+    },
+    "node.friend.followup.choice.wait.text": {
+      "text": "Ответить позже."
+    },
+    "page.kitchen.boundary.title": {
+      "text": "У кухни"
+    },
+    "page.kitchen.boundary.text": {
+      "text": "Я хотел сказать, что вернусь, когда сам соберусь. Сказал только «я…». Странно. Она ещё ничего не ответила, а я уже хотел извиниться."
+    },
+    "page.yard.fragment.title": {
+      "text": "У калитки"
+    },
+    "page.yard.fragment.text": {
+      "text": "Когда перестал идти, услышал чужой голос. Слова так и не разобрал. Хотел спросить, кто там, но пока решался, всё стихло."
+    },
+    "page.yard.hurry.title": {
+      "text": "У калитки"
+    },
+    "page.yard.hurry.text": {
+      "text": "Прошёл мимо. Почти сразу вспомнил, что остановился прежде, чем понял зачем."
+    },
+    "page.friend.response.title": {
+      "text": "После разговора"
+    },
+    "page.friend.response.text": {
+      "text": "Он сперва ответил шуткой. Потом всё-таки написал ещё раз и спросил, откуда шёл голос."
+    },
+    "page.friend.silence.title": {
+      "text": "После разговора"
+    },
+    "page.friend.silence.text": {
+      "text": "Я написал, что всё нормально. На этом разговор и закончился. Хотелось, чтобы он спросил ещё раз."
+    },
+    "friend.reply_echo": {
+      "text": "Пальцы сами тянутся к телефону. В какой-то момент я всё ещё жду, что он ответит.",
+      "tone": "interior"
+    }
+  }
+}

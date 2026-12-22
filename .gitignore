@@ -30,3 +30,7 @@ addons/godot_mcp_toolkit/
 .idea/
 .DS_Store
 *.old
+
+# Python bytecode
+__pycache__/
+*.pyc

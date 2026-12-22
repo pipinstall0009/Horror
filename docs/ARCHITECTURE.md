@@ -297,3 +297,7 @@ Diagnostics that helped find real bugs:
 * `OptionsMenu` translated action names with `labels[action]`; adding a
   rebindable action without a label threw `KeyNotFoundException` at startup. It
   now falls back to the raw action name.
+
+## Narrative and playable locations
+
+The narrative module registers the validated catalog at application startup. The game owns a scene-scoped narrative session and saves it through the chunk system. Godot interaction nodes and the dialogue HUD communicate through typed events. The playable catalog starts at `FamilyHome` and includes `FriendHome`. See [Narrative system](NARRATIVE_SYSTEM.md) for content, localization, storylets, echoes and debug commands.

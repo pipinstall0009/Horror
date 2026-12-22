@@ -308,6 +308,8 @@ public partial class SettingsPanel : PanelContainer
     Toggle(g, c, "Крупный шрифт", () => _s.BigFont, x => _s.BigFont = x, () => _s.BigFont = d.BigFont);
     Toggle(g, c, "Высокий контраст", () => _s.HighContrast, x => _s.HighContrast = x, () => _s.HighContrast = d.HighContrast);
     Toggle(g, c, "Снижение движения", () => _s.ReducedMotion, x => _s.ReducedMotion = x, () => _s.ReducedMotion = d.ReducedMotion);
+    Toggle(g, c, "Смягчить лексику", () => _gameOptions.SoftenLanguage.Value, _gameOptions.SetSoftenLanguage,
+      () => _gameOptions.SetSoftenLanguage(game.SoftenLanguage));
     Toggle(g, c, "Подписи звуков", () => _s.SoundCaptions, x => _s.SoundCaptions = x, () => _s.SoundCaptions = d.SoundCaptions);
     Toggle(g, c, "Показывать FPS", () => _s.ShowFps, x => _s.ShowFps = x, () => _s.ShowFps = d.ShowFps);
   }

@@ -39,6 +39,7 @@ public partial class Game : Node, IStateInfo
   private InventoryRepo _inventoryRepo = null!;
   private ObjectiveRepo _objectiveRepo = null!;
   private InteractionRepo _interactionRepo = null!;
+  private Horror.Logic.Narrative.NarrativeSession _narrative = null!;
   private CombatRepo _combatRepo = null!;
 
   private GameLogic.IBinding _binding = null!;
@@ -70,6 +71,9 @@ public partial class Game : Node, IStateInfo
     services.Register<IGameRepo>(_gameRepo);
     services.Register<IPlayerRepo>(_playerRepo);
     services.Register<ISaveSystem>(_saveSystem);
+    _narrative = new(services.Get<Horror.Gameplay.Narrative.NarrativeModule>().Catalog, Bootstrap.Instance.Events,
+      () => (uint)System.Random.Shared.NextInt64(1, (long)uint.MaxValue + 1));
+    services.RegisterScene(_narrative);
 
     // Session systems: created here so every child scene can resolve them, and
     // registered in the scene scope so they are dropped with the scene.
@@ -150,6 +154,7 @@ public partial class Game : Node, IStateInfo
 
     services.Contribute<ISaveChunkProvider>(new PlayerChunkProvider(_playerRepo, _world));
     services.Contribute<ISaveChunkProvider>(_sessionChunk);
+    services.Contribute<ISaveChunkProvider>(_narrative);
     services.Contribute<ISaveChunkProvider>(new InventoryChunkProvider(_inventoryRepo));
     services.Contribute<ISaveChunkProvider>(new ObjectiveChunkProvider(_objectiveRepo));
     services.Contribute<ISaveChunkProvider>(new WeaponChunkProvider(_combatRepo, ConfigureWeapons));

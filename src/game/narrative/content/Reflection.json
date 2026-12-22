@@ -1,0 +1,924 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "home.profile",
+      "start": "profile.thought",
+      "lane": "reflection",
+      "promptKey": "entry.home.profile.prompt"
+    },
+    {
+      "id": "home.reading",
+      "start": "reading.note",
+      "lane": "action",
+      "promptKey": "entry.home.reading.prompt"
+    },
+    {
+      "id": "home.practice",
+      "start": "practice.mirror",
+      "lane": "action",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "skill.boundaries_read"
+        }
+      ],
+      "promptKey": "entry.home.practice.prompt"
+    },
+    {
+      "id": "home.reflection",
+      "start": "reflection.belief",
+      "lane": "reflection",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "friend.conversation_over"
+        }
+      ],
+      "promptKey": "entry.home.reflection.prompt"
+    },
+    {
+      "id": "home.return",
+      "start": "return.question",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "home.reflected"
+        },
+        {
+          "kind": "completed",
+          "id": "home.kitchen"
+        }
+      ],
+      "promptKey": "entry.home.return.prompt"
+    },
+    {
+      "id": "home.grounding",
+      "start": "grounding.read",
+      "lane": "action",
+      "when": [
+        {
+          "kind": "knows",
+          "id": "skill.boundaries_read",
+          "actor": "hero"
+        }
+      ],
+      "promptKey": "entry.home.grounding.prompt"
+    },
+    {
+      "id": "home.confrontation",
+      "start": "confrontation.chat",
+      "when": [
+        {
+          "kind": "knows",
+          "id": "home.reflected",
+          "actor": "hero"
+        }
+      ],
+      "promptKey": "entry.home.confrontation.prompt"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "quiet",
+      "meters": {
+        "tension": 14,
+        "self_blame": 14
+      },
+      "voiceBias": {
+        "silence": 18
+      },
+      "nameKey": "profiles.quiet.name",
+      "descriptionKey": "profiles.quiet.description"
+    },
+    {
+      "id": "rebel",
+      "meters": {
+        "tension": 26,
+        "awareness": 12
+      },
+      "voiceBias": {
+        "anger": 18
+      },
+      "nameKey": "profiles.rebel.name",
+      "descriptionKey": "profiles.rebel.description"
+    },
+    {
+      "id": "achiever",
+      "meters": {
+        "tension": 18,
+        "self_blame": 20,
+        "awareness": 8
+      },
+      "voiceBias": {
+        "pleasing": 18
+      },
+      "nameKey": "profiles.achiever.name",
+      "descriptionKey": "profiles.achiever.description"
+    },
+    {
+      "id": "social",
+      "meters": {
+        "tension": 12,
+        "awareness": 10
+      },
+      "voiceBias": {
+        "irony": 18
+      },
+      "nameKey": "profiles.social.name",
+      "descriptionKey": "profiles.social.description"
+    },
+    {
+      "id": "dreamer",
+      "meters": {
+        "tension": 8,
+        "awareness": 7
+      },
+      "voiceBias": {
+        "denial": 18
+      },
+      "nameKey": "profiles.dreamer.name",
+      "descriptionKey": "profiles.dreamer.description"
+    }
+  ],
+  "voices": [
+    {
+      "id": "silence",
+      "nameKey": "voices.silence.name"
+    },
+    {
+      "id": "irony",
+      "nameKey": "voices.irony.name"
+    },
+    {
+      "id": "pleasing",
+      "nameKey": "voices.pleasing.name"
+    },
+    {
+      "id": "blame",
+      "nameKey": "voices.blame.name"
+    },
+    {
+      "id": "anger",
+      "nameKey": "voices.anger.name"
+    },
+    {
+      "id": "denial",
+      "nameKey": "voices.denial.name"
+    },
+    {
+      "id": "analysis",
+      "nameKey": "voices.analysis.name"
+    }
+  ],
+  "pages": [
+    {
+      "id": "reading.boundaries",
+      "titleKey": "page.reading.boundaries.title",
+      "textKey": "page.reading.boundaries.text"
+    },
+    {
+      "id": "practice.boundaries",
+      "titleKey": "page.practice.boundaries.title",
+      "textKey": "page.practice.boundaries.text"
+    },
+    {
+      "id": "thought.blame",
+      "titleKey": "page.thought.blame.title",
+      "textKey": "page.thought.blame.text"
+    },
+    {
+      "id": "thought.analysis",
+      "variants": [
+        {
+          "id": "heard",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "textKey": "page.thought.analysis.heard.text",
+          "moodKey": "page.thought.analysis.heard.mood"
+        },
+        {
+          "id": "left",
+          "textKey": "page.thought.analysis.left.text",
+          "moodKey": "page.thought.analysis.left.mood"
+        }
+      ],
+      "titleKey": "page.thought.analysis.title",
+      "textKey": "page.thought.analysis.text"
+    },
+    {
+      "id": "thought.irony",
+      "titleKey": "page.thought.irony.title",
+      "textKey": "page.thought.irony.text"
+    },
+    {
+      "id": "return.boundary",
+      "titleKey": "page.return.boundary.title",
+      "textKey": "page.return.boundary.text"
+    },
+    {
+      "id": "thought.silence",
+      "titleKey": "page.thought.silence.title",
+      "textKey": "page.thought.silence.text"
+    },
+    {
+      "id": "thought.pleasing",
+      "titleKey": "page.thought.pleasing.title",
+      "textKey": "page.thought.pleasing.text"
+    },
+    {
+      "id": "thought.anger",
+      "titleKey": "page.thought.anger.title",
+      "textKey": "page.thought.anger.text"
+    },
+    {
+      "id": "thought.denial",
+      "titleKey": "page.thought.denial.title",
+      "textKey": "page.thought.denial.text"
+    },
+    {
+      "id": "grounding.note",
+      "titleKey": "page.grounding.note.title",
+      "textKey": "page.grounding.note.text"
+    },
+    {
+      "id": "confrontation.line",
+      "titleKey": "page.confrontation.line.title",
+      "textKey": "page.confrontation.line.text"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "profile.thought",
+      "pickProfile": true,
+      "choices": [
+        {
+          "id": "later",
+          "postpone": true,
+          "textKey": "node.profile.thought.choice.later.text"
+        }
+      ],
+      "textKey": "node.profile.thought.text"
+    },
+    {
+      "id": "reading.note",
+      "choices": [
+        {
+          "id": "keep",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "skill.boundaries_read"
+            },
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 12
+            },
+            {
+              "kind": "journal",
+              "id": "reading.boundaries"
+            }
+          ],
+          "textKey": "node.reading.note.choice.keep.text"
+        },
+        {
+          "id": "close",
+          "postpone": true,
+          "textKey": "node.reading.note.choice.close.text"
+        }
+      ],
+      "textKey": "node.reading.note.text"
+    },
+    {
+      "id": "practice.mirror",
+      "choices": [
+        {
+          "id": "try",
+          "next": "practice.repeat",
+          "textKey": "node.practice.mirror.choice.try.text"
+        },
+        {
+          "id": "calm",
+          "next": "practice.calm",
+          "textKey": "node.practice.mirror.choice.calm.text"
+        },
+        {
+          "id": "leave",
+          "postpone": true,
+          "textKey": "node.practice.mirror.choice.leave.text"
+        }
+      ],
+      "textKey": "node.practice.mirror.text"
+    },
+    {
+      "id": "practice.repeat",
+      "revealMs": 450,
+      "choices": [
+        {
+          "id": "finish",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "skill.boundaries_rehearsed"
+            },
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 28
+            },
+            {
+              "kind": "adjust",
+              "id": "assertiveness",
+              "value": 75
+            },
+            {
+              "kind": "journal",
+              "id": "practice.boundaries"
+            },
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -8
+            }
+          ],
+          "textKey": "node.practice.repeat.choice.finish.text"
+        },
+        {
+          "id": "stop",
+          "textKey": "node.practice.repeat.choice.stop.text"
+        },
+        {
+          "id": "miss",
+          "next": "practice.miss",
+          "textKey": "node.practice.repeat.choice.miss.text"
+        }
+      ],
+      "deadline": {
+        "milliseconds": 4500,
+        "choice": "miss"
+      },
+      "textKey": "node.practice.repeat.text"
+    },
+    {
+      "id": "reflection.belief",
+      "choices": [
+        {
+          "id": "blame",
+          "voice": "blame",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 12
+            },
+            {
+              "kind": "journal",
+              "id": "thought.blame"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.reflected"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.blame.text"
+        },
+        {
+          "id": "analysis",
+          "voice": "analysis",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 10
+            },
+            {
+              "kind": "journal",
+              "id": "thought.analysis"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.reflected"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.analysis.text"
+        },
+        {
+          "id": "irony",
+          "voice": "irony",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "thought.irony"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.reflected"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.irony.text"
+        },
+        {
+          "id": "quiet",
+          "voice": "silence",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "quiet"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 10
+            },
+            {
+              "kind": "journal",
+              "id": "thought.silence"
+            },
+            {
+              "kind": "learn",
+              "id": "home.reflected",
+              "actor": "hero"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.quiet.text"
+        },
+        {
+          "id": "appease",
+          "voice": "pleasing",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "achiever"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 10
+            },
+            {
+              "kind": "journal",
+              "id": "thought.pleasing"
+            },
+            {
+              "kind": "learn",
+              "id": "home.reflected",
+              "actor": "hero"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.appease.text"
+        },
+        {
+          "id": "anger",
+          "voice": "anger",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "rebel"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 12
+            },
+            {
+              "kind": "journal",
+              "id": "thought.anger"
+            },
+            {
+              "kind": "learn",
+              "id": "home.reflected",
+              "actor": "hero"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.anger.text"
+        },
+        {
+          "id": "denial",
+          "voice": "denial",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "dreamer"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 10
+            },
+            {
+              "kind": "journal",
+              "id": "thought.denial"
+            },
+            {
+              "kind": "learn",
+              "id": "home.reflected",
+              "actor": "hero"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.denial.text"
+        },
+        {
+          "id": "leave",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.reflected"
+            }
+          ],
+          "textKey": "node.reflection.belief.choice.leave.text"
+        }
+      ],
+      "textKey": "node.reflection.belief.text"
+    },
+    {
+      "id": "return.question",
+      "choices": [
+        {
+          "id": "observed",
+          "when": [
+            {
+              "kind": "belief",
+              "id": "analysis",
+              "value": 1
+            },
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "yard.heard_voice"
+            }
+          ],
+          "next": "return.listen",
+          "textKey": "node.return.question.choice.observed.text"
+        },
+        {
+          "id": "boundary",
+          "next": "return.listen",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "return.boundary"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "home.boundary_kept"
+            }
+          ],
+          "attempt": {
+            "resource": "awareness",
+            "minimum": 35,
+            "onFumble": "return.fumble",
+            "effects": [
+              {
+                "kind": "adjust",
+                "id": "tension",
+                "value": 10
+              }
+            ],
+            "risk": {
+              "basePercent": 30,
+              "stress": "tension",
+              "stressWeight": 40,
+              "skill": "assertiveness",
+              "skillWeight": 85
+            },
+            "performedKey": "node.return.question.choice.boundary.performed",
+            "interruptedKey": "node.return.question.choice.boundary.interrupted"
+          },
+          "textKey": "node.return.question.choice.boundary.text"
+        },
+        {
+          "id": "leave",
+          "textKey": "node.return.question.choice.leave.text"
+        }
+      ],
+      "textKey": "node.return.question.text"
+    },
+    {
+      "id": "return.listen",
+      "choices": [
+        {
+          "id": "done",
+          "textKey": "node.return.listen.choice.done.text"
+        }
+      ],
+      "textKey": "node.return.listen.text"
+    },
+    {
+      "id": "return.fumble",
+      "revealMs": 500,
+      "choices": [
+        {
+          "id": "leave",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 8
+            }
+          ],
+          "textKey": "node.return.fumble.choice.leave.text"
+        },
+        {
+          "id": "yield",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 9
+            }
+          ],
+          "textKey": "node.return.fumble.choice.yield.text"
+        }
+      ],
+      "reactions": [
+        {
+          "when": [
+            {
+              "kind": "meter",
+              "id": "tension",
+              "value": 10
+            }
+          ],
+          "textKey": "node.return.fumble.reaction.01.text"
+        }
+      ],
+      "textKey": "node.return.fumble.text"
+    },
+    {
+      "id": "grounding.read",
+      "choices": [
+        {
+          "id": "keep",
+          "effects": [
+            {
+              "kind": "learn",
+              "id": "skill.grounding_read",
+              "actor": "hero"
+            },
+            {
+              "kind": "adjust",
+              "id": "grounding",
+              "value": 55
+            },
+            {
+              "kind": "journal",
+              "id": "grounding.note"
+            }
+          ],
+          "textKey": "node.grounding.read.choice.keep.text"
+        },
+        {
+          "id": "leave",
+          "postpone": true,
+          "textKey": "node.grounding.read.choice.leave.text"
+        }
+      ],
+      "textKey": "node.grounding.read.text"
+    },
+    {
+      "id": "confrontation.chat",
+      "reactions": [
+        {
+          "when": [
+            {
+              "kind": "meter",
+              "id": "tension",
+              "value": 18
+            }
+          ],
+          "textKey": "node.confrontation.chat.reaction.01.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "silence",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 8
+            }
+          ],
+          "textKey": "node.confrontation.chat.choice.silence.text"
+        },
+        {
+          "id": "irony",
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 10
+            }
+          ],
+          "textKey": "node.confrontation.chat.choice.irony.text"
+        },
+        {
+          "id": "ground",
+          "when": [
+            {
+              "kind": "knows",
+              "id": "skill.grounding_read",
+              "actor": "hero"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -15
+            },
+            {
+              "kind": "journal",
+              "id": "confrontation.line"
+            }
+          ],
+          "textKey": "node.confrontation.chat.choice.ground.text"
+        },
+        {
+          "id": "boundary",
+          "next": "confrontation.answer",
+          "attempt": {
+            "resource": "awareness",
+            "minimum": 35,
+            "onFumble": "confrontation.escape",
+            "effects": [
+              {
+                "kind": "adjust",
+                "id": "tension",
+                "value": 10
+              }
+            ],
+            "risk": {
+              "basePercent": 35,
+              "stress": "tension",
+              "stressWeight": 40,
+              "skill": "assertiveness",
+              "skillWeight": 85
+            },
+            "performedKey": "node.confrontation.chat.choice.boundary.performed",
+            "interruptedKey": "node.confrontation.chat.choice.boundary.interrupted"
+          },
+          "textKey": "node.confrontation.chat.choice.boundary.text"
+        }
+      ],
+      "textKey": "node.confrontation.chat.text"
+    },
+    {
+      "id": "confrontation.escape",
+      "choices": [
+        {
+          "id": "close",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 6
+            }
+          ],
+          "textKey": "node.confrontation.escape.choice.close.text"
+        },
+        {
+          "id": "practice",
+          "when": [
+            {
+              "kind": "knows",
+              "id": "skill.grounding_read",
+              "actor": "hero"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -12
+            },
+            {
+              "kind": "journal",
+              "id": "confrontation.line"
+            }
+          ],
+          "textKey": "node.confrontation.escape.choice.practice.text"
+        }
+      ],
+      "textKey": "node.confrontation.escape.text"
+    },
+    {
+      "id": "confrontation.answer",
+      "choices": [
+        {
+          "id": "done",
+          "effects": [
+            {
+              "kind": "learn",
+              "id": "friend.acknowledged_harm",
+              "actor": "hero"
+            },
+            {
+              "kind": "journal",
+              "id": "confrontation.line"
+            }
+          ],
+          "textKey": "node.confrontation.answer.choice.done.text"
+        }
+      ],
+      "textKey": "node.confrontation.answer.text"
+    },
+    {
+      "id": "practice.calm",
+      "choices": [
+        {
+          "id": "finish",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "skill.boundaries_rehearsed"
+            },
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 28
+            },
+            {
+              "kind": "adjust",
+              "id": "assertiveness",
+              "value": 75
+            },
+            {
+              "kind": "journal",
+              "id": "practice.boundaries"
+            },
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -8
+            }
+          ],
+          "textKey": "node.practice.calm.choice.finish.text"
+        },
+        {
+          "id": "leave",
+          "postpone": true,
+          "textKey": "node.practice.calm.choice.leave.text"
+        }
+      ],
+      "textKey": "node.practice.calm.text"
+    },
+    {
+      "id": "practice.miss",
+      "choices": [
+        {
+          "id": "again",
+          "next": "practice.mirror",
+          "textKey": "node.practice.miss.choice.again.text"
+        },
+        {
+          "id": "calm",
+          "next": "practice.calm",
+          "textKey": "node.practice.miss.choice.calm.text"
+        },
+        {
+          "id": "stop",
+          "textKey": "node.practice.miss.choice.stop.text"
+        }
+      ],
+      "textKey": "node.practice.miss.text"
+    }
+  ]
+}

@@ -59,7 +59,7 @@ public sealed class PlayerSaveChunk
 /// <summary>World state chunk.</summary>
 public sealed class WorldSaveChunk
 {
-  public string LevelName { get; set; } = "Level_01";
+  public string LevelName { get; set; } = "FamilyHome";
 
   /// <summary>Named entrypoint the player spawns at (may be null for the default).</summary>
   public string? Entrypoint { get; set; }
@@ -180,7 +180,7 @@ public static class SaveMigrations
   {
     public int Version { get; set; } = 1;
     public DateTime SavedAt { get; set; } = TimeProvider.System.GetLocalNow().DateTime;
-    public string LevelName { get; set; } = "Level_01";
+    public string LevelName { get; set; } = "FamilyHome";
     public float PlayerX { get; set; }
     public float PlayerY { get; set; }
     public float PlayerZ { get; set; }

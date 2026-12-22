@@ -55,6 +55,9 @@ jobs:
 
       - run: dotnet format Horror.slnx --verify-no-changes --no-restore
 
+      - name: Test narrative without Godot
+        run: dotnet test test/narrative/Horror.Narrative.Tests.csproj --no-build
+
       - name: 💾 Add Graphics Driver Emulators Source
         run: |
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list

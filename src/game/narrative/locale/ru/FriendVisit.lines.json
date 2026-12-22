@@ -1,0 +1,164 @@
+{
+  "locale": "ru",
+  "lines": {
+    "entry.visit.arrival.prompt": {
+      "text": "поздороваться с другом"
+    },
+    "entry.visit.console.prompt": {
+      "text": "взять второй геймпад"
+    },
+    "entry.visit.window.prompt": {
+      "text": "подойти к другу у окна"
+    },
+    "entry.home.after_visit.prompt": {
+      "text": "поговорить дома после визита"
+    },
+    "node.visit.hello.text": {
+      "text": "Заходи. Нашёл второй геймпад. Только не говори, что снова будешь играть за тех же.",
+      "speaker": "Друг",
+      "voiceTag": "visit.hello"
+    },
+    "node.visit.hello.choice.answer.text": {
+      "text": "Ты сам всегда за них играешь."
+    },
+    "node.visit.unsteady.text": {
+      "text": "Ты куртку даже не снял. Всё нормально? Можешь просто сесть, если замёрз.",
+      "speaker": "Друг",
+      "voiceTag": "visit.unsteady"
+    },
+    "node.visit.unsteady.choice.need_time.text": {
+      "text": "Дай мне минуту. Дома разговор не задался."
+    },
+    "node.visit.unsteady.choice.brush_off.text": {
+      "text": "Всё нормально. Показывай, что нашёл."
+    },
+    "node.visit.checkin.text": {
+      "text": "Давай без звука пока, у меня сосед за стенкой спит. Чего телефон не убираешь?",
+      "speaker": "Друг",
+      "voiceTag": "visit.checkin"
+    },
+    "node.visit.checkin.choice.send.text": {
+      "text": "Обещал маме написать. Сейчас скажу, что дошёл."
+    },
+    "node.visit.checkin.choice.later.text": {
+      "text": "Ничего, потом."
+    },
+    "node.visit.joke.text": {
+      "text": "О, пришёл. Давай пока чай не остыл. Я в прошлый раз тоже обещал тебе налить.",
+      "speaker": "Друг",
+      "voiceTag": "visit.joke"
+    },
+    "node.visit.joke.choice.answer.text": {
+      "text": "Засекай, скоро и чай остынет."
+    },
+    "node.visit.choose_activity.text": {
+      "text": "Что делаем? Можно сыграть раунд. Или сначала расскажи, чего хотел.",
+      "speaker": "Друг",
+      "voiceTag": "visit.choose_activity"
+    },
+    "node.visit.choose_activity.choice.play.text": {
+      "text": "Сыграем. Где мой геймпад?"
+    },
+    "node.visit.choose_activity.choice.go_window.text": {
+      "text": "Давай на минуту к окну. Хочу кое-что проверить."
+    },
+    "node.visit.choose_activity.choice.leave.text": {
+      "text": "Я ненадолго зашёл. Пойду, пока дома не начали искать."
+    },
+    "node.visit.game.text": {
+      "text": "Вот. Если кнопка залипнет, это всегда часть стратегии.",
+      "speaker": "Друг",
+      "voiceTag": "visit.game"
+    },
+    "node.visit.game.choice.stay.text": {
+      "text": "Тогда не жалуйся, когда проиграешь."
+    },
+    "node.visit.tell_at_window.text": {
+      "text": "Подожди. Откуда именно был голос? Я сейчас слышу только машины.",
+      "speaker": "Друг",
+      "voiceTag": "visit.tell_at_window"
+    },
+    "node.visit.tell_at_window.choice.tell.text": {
+      "text": "Из-за забора. Слова не расслышал."
+    },
+    "node.visit.tell_at_window.choice.reconsider.text": {
+      "text": "Пока не уверен, что услышал. Давай просто постоим."
+    },
+    "node.visit.follow_at_window.text": {
+      "text": "Про тот голос из сообщения? Я сначала подумал, что ты шутишь. Покажи, с какой стороны.",
+      "speaker": "Друг",
+      "voiceTag": "visit.follow_at_window",
+      "whisper": "Тише. Про тот голос из сообщения? Покажи, с какой стороны.",
+      "tone": "whisper"
+    },
+    "node.visit.follow_at_window.choice.listen.text": {
+      "text": "Там, где наша калитка. Послушаем."
+    },
+    "node.visit.listen.text": {
+      "text": "Слышишь? Это машина на перекрёстке. А что было у тебя во дворе, я отсюда не узнаю.",
+      "speaker": "Друг",
+      "voiceTag": "visit.listen"
+    },
+    "node.visit.listen.choice.finish.text": {
+      "text": "Ладно. Пока оставим так."
+    },
+    "node.visit.home_default.text": {
+      "text": "Дошёл обратно? Ужин на плите.",
+      "speaker": "Мама",
+      "voiceTag": "visit.home_default"
+    },
+    "node.visit.home_default.choice.end.text": {
+      "text": "Да. Сейчас приду."
+    },
+    "node.visit.home_call.text": {
+      "text": "Видела сообщение. Спасибо, что написал. Ужин пока тёплый.",
+      "speaker": "Мама",
+      "voiceTag": "visit.home_call"
+    },
+    "node.visit.home_call.choice.end.text": {
+      "text": "Ага. Я сначала разуюсь."
+    },
+    "node.visit.home_quiet.text": {
+      "text": "Я тебя не торопила, если что. Ты сам сказал, что скоро вернёшься.",
+      "speaker": "Мама",
+      "voiceTag": "visit.home_quiet"
+    },
+    "node.visit.home_quiet.choice.end.text": {
+      "text": "Я помню. Мне нужна минута."
+    },
+    "node.visit.home_window.text": {
+      "text": "У калитки опять задержался? Я видела из окна.",
+      "speaker": "Мама",
+      "voiceTag": "visit.home_window"
+    },
+    "node.visit.home_window.choice.explain.text": {
+      "text": "Я услышал голос. Больше пока ничего не знаю."
+    },
+    "node.visit.home_window.choice.wait.text": {
+      "text": "Я лучше расскажу позже."
+    },
+    "node.visit.message_apology.text": {
+      "text": "Заходи. Ты про голос написал и сразу пропал. Всё нормально? Можешь сначала просто сесть.",
+      "speaker": "Друг",
+      "voiceTag": "visit.message_apology"
+    },
+    "page.visit.game_memory.title": {
+      "text": "Второй геймпад"
+    },
+    "page.visit.game_memory.text": {
+      "text": "Он опять оставил мне тот, у которого западает кнопка. Я возмутился, и мы оба рассмеялись. На пару минут я вообще забыл, зачем хотел с ним поговорить."
+    },
+    "page.visit.window_memory.title": {
+      "text": "У окна у друга"
+    },
+    "page.visit.window_memory.text": {
+      "text": "Мы оба замолчали, чтобы услышать улицу. Он сказал, что не может знать, что я услышал. Мне почему-то было проще дышать, когда он это сказал."
+    },
+    "page.visit.home_memory.title": {
+      "text": "На обратном пути"
+    },
+    "page.visit.home_memory.text": {
+      "text": "Обычно я прихожу и говорю «всё нормально». Сегодня я хотя бы смог сказать, чего именно не знаю."
+    }
+  }
+}

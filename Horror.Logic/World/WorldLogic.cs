@@ -17,8 +17,8 @@ public partial class WorldLogic : LogicBlock<WorldLogic.State>, IWorldLogic
   public class Data
   {
     public string? PreviousLevelName { get; set; }
-    public string LevelToLoad { get; set; } = "Level_01";
-    public string DefaultLevel { get; set; } = "Level_01";
+    public string LevelToLoad { get; set; } = "FamilyHome";
+    public string DefaultLevel { get; set; } = "FamilyHome";
 
     /// <summary>Named entrypoint to spawn the player at inside the loaded level.</summary>
     public string? Entrypoint { get; set; }

@@ -48,7 +48,7 @@ public sealed class WorldAndMenusTest : TestClass, System.IDisposable
     logic.Value.ShouldBeOfType<WorldLogic.State.OutOfWorld>();
 
     // Loading a save from the main menu goes through the repo directly.
-    worldRepo.Transition("Level_01");
+    worldRepo.Transition("FamilyHome");
     logic.Value.ShouldBeOfType<WorldLogic.State.Transitioning>();
 
     logic.Input(new WorldLogic.Input.OnTransitioned(null));

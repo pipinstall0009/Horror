@@ -12,7 +12,7 @@ public partial class LevelCatalog : Resource
 {
   [Export] public Godot.Collections.Array<LevelDefinition> Levels { get; set; } = new();
 
-  [Export] public string DefaultLevelId { get; set; } = "Level_01";
+  [Export] public string DefaultLevelId { get; set; } = "FamilyHome";
 
   private ContentIndex<LevelDefinition>? _index;
   private ContentIndex<LevelDefinition> Index => _index ??= new(ResourcePath, Levels, level => level.Id);

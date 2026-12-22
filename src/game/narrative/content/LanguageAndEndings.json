@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "entries": [],
+  "nodes": [],
+  "pages": [],
+  "lexicon": [
+    {
+      "id": "блядь",
+      "replacement": "чёрт"
+    },
+    {
+      "id": "пиздец",
+      "replacement": "кошмар"
+    },
+    {
+      "id": "отъебись",
+      "replacement": "отстань"
+    },
+    {
+      "id": "заебал",
+      "replacement": "достал"
+    },
+    {
+      "id": "заебалась",
+      "replacement": "устала"
+    },
+    {
+      "id": "заебался",
+      "replacement": "устал"
+    },
+    {
+      "id": "ёбаный",
+      "replacement": "дурацкий"
+    },
+    {
+      "id": "ёбаным",
+      "replacement": "дурацким"
+    },
+    {
+      "id": "нахуй",
+      "replacement": "к чёрту"
+    },
+    {
+      "id": "хуй",
+      "replacement": "хрен"
+    },
+    {
+      "id": "хуйня",
+      "replacement": "ерунда"
+    }
+  ],
+  "endings": [
+    {
+      "id": "separation",
+      "priority": 60,
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "ending.kept_my_plan"
+        },
+        {
+          "kind": "belief",
+          "id": "analysis",
+          "value": 1
+        }
+      ],
+      "titleKey": "endings.separation.title",
+      "textKey": "endings.separation.text",
+      "letterKey": "endings.separation.letter"
+    },
+    {
+      "id": "caretaker",
+      "priority": 50,
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "ending.took_care"
+        },
+        {
+          "kind": "belief",
+          "id": "pleasing",
+          "value": 1
+        }
+      ],
+      "titleKey": "endings.caretaker.title",
+      "textKey": "endings.caretaker.text"
+    },
+    {
+      "id": "achievement",
+      "priority": 40,
+      "when": [
+        {
+          "kind": "profile",
+          "id": "achiever"
+        },
+        {
+          "kind": "meter",
+          "id": "tension",
+          "value": 65
+        }
+      ],
+      "titleKey": "endings.achievement.title",
+      "textKey": "endings.achievement.text"
+    },
+    {
+      "id": "withdrawn",
+      "priority": 30,
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "ending.left_home"
+        },
+        {
+          "kind": "belief",
+          "id": "denial",
+          "value": 1
+        }
+      ],
+      "titleKey": "endings.withdrawn.title",
+      "textKey": "endings.withdrawn.text"
+    },
+    {
+      "id": "sabotage",
+      "priority": 20,
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "ending.avoided_promise"
+        },
+        {
+          "kind": "belief",
+          "id": "anger",
+          "value": 1
+        }
+      ],
+      "titleKey": "endings.sabotage.title",
+      "textKey": "endings.sabotage.text"
+    },
+    {
+      "id": "good_son",
+      "priority": 10,
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "ending.stayed_home"
+        },
+        {
+          "kind": "meter",
+          "id": "self_blame",
+          "value": 30
+        }
+      ],
+      "titleKey": "endings.good_son.title",
+      "textKey": "endings.good_son.text"
+    },
+    {
+      "id": "drift",
+      "priority": 0,
+      "titleKey": "endings.drift.title",
+      "textKey": "endings.drift.text"
+    }
+  ]
+}

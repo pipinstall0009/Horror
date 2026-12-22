@@ -3,19 +3,19 @@
 [ext_resource type="Script" path="res://src/game/level/LevelCatalog.cs" id="1_catalog"]
 [ext_resource type="Script" path="res://src/game/level/LevelDefinition.cs" id="2_definition"]
 
-[sub_resource type="Resource" id="LevelDefinition_level_01"]
-script = ExtResource("2_definition")
-Id = "Level_01"
-ScenePath = "uid://c7ljrhmhcvy4i"
-DisplayName = "Заброшенный корпус"
-
 [sub_resource type="Resource" id="LevelDefinition_home"]
 script = ExtResource("2_definition")
 Id = "FamilyHome"
 ScenePath = "uid://d51vws4xnnk3a"
 DisplayName = "Родной дом"
 
+[sub_resource type="Resource" id="LevelDefinition_friend"]
+script = ExtResource("2_definition")
+Id = "FriendHome"
+ScenePath = "uid://b1rfa20h93g5q"
+DisplayName = "Дом друга"
+
 [resource]
 script = ExtResource("1_catalog")
-Levels = Array[LevelDefinition]([SubResource("LevelDefinition_home"), SubResource("LevelDefinition_level_01")])
+Levels = Array[LevelDefinition]([SubResource("LevelDefinition_home"), SubResource("LevelDefinition_friend")])
 DefaultLevelId = "FamilyHome"

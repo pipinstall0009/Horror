@@ -199,3 +199,7 @@ nothing needs wiring.
    straight into a level). Use `trace on` in the console (F12) if you need
    per-frame detail — never leave unconditional per-frame `GD.Print`/`Trace`
    calls on a hot path.
+
+## Narrative content
+
+For a new dialogue, extend the JSON packs under `src/game/narrative/content` and the matching `locale/ru/*.lines.json` tables. Register facts and meters in `facts.schema.json`. Attach a `NarrativeInteraction` with the entry ID to the scene. The [narrative guide](NARRATIVE_SYSTEM.md) covers storylets, delayed echoes, validation, presets and reload. Run `dotnet test test/narrative` to validate the content.

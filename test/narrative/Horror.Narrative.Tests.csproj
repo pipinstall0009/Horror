@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Horror.Logic/Horror.Logic.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" PrivateAssets="all" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <None Update="presets/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="../../src/game/narrative/locale/**/*.lines.json" LogicalName="Narrative.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/game/narrative/content/*.json" LogicalName="Narrative.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

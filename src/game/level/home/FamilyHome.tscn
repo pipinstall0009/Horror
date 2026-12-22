@@ -6,6 +6,11 @@
 [ext_resource type="Script" path="res://src/game/level/PlayableLevel.cs" id="4"]
 [ext_resource type="PackedScene" path="res://src/game/level/home/Child.tscn" id="5"]
 
+[ext_resource type="Script" path="res://src/game/narrative/NarrativeInteraction.cs" id="6_narrative"]
+[ext_resource type="Script" path="res://src/ui/NarrativePanel.cs" id="7_dialogue"]
+
+[ext_resource type="Script" path="res://src/game/level/LevelRoute.cs" id="8_route"]
+
 [sub_resource type="ProceduralSkyMaterial" id="Dusk"]
 sky_top_color = Color(0.04, 0.105, 0.22, 1)
 sky_horizon_color = Color(0.39, 0.47, 0.6, 1)
@@ -294,6 +299,9 @@ size = Vector3(0.394000, 2.250000, 0.394000)
 [sub_resource type="BoxShape3D" id="Box80"]
 size = Vector3(0.394000, 2.250000, 0.394000)
 
+[sub_resource type="BoxShape3D" id="StoryFocus"]
+size = Vector3(0.9, 0.8, 0.75)
+
 [node name="FamilyHome" type="Node3D"]
 script = ExtResource("4")
 PlayerTemplate = ExtResource("5")
@@ -326,6 +334,170 @@ Flag = "home.front_door"
 [node name="Panel" type="CollisionShape3D" parent="FrontDoor"]
 position = Vector3(-0.48, 1.045, 0)
 shape = SubResource("Door")
+
+[node name="NarrativePanel" type="CanvasLayer" parent="."]
+script = ExtResource("7_dialogue")
+
+[node name="KitchenTalk" type="Area3D" parent="."]
+position = Vector3(-5.0, 0.95, 1.24)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.kitchen"
+
+[node name="Focus" type="CollisionShape3D" parent="KitchenTalk"]
+shape = SubResource("StoryFocus")
+
+[node name="YardObservation" type="Area3D" parent="."]
+position = Vector3(1.9, 0.75, -2.6)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.yard"
+
+[node name="Focus" type="CollisionShape3D" parent="YardObservation"]
+shape = SubResource("StoryFocus")
+
+[node name="FriendMessage" type="Area3D" parent="."]
+position = Vector3(0.38, 0.75, -4.1)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.friend"
+
+[node name="Focus" type="CollisionShape3D" parent="FriendMessage"]
+shape = SubResource("StoryFocus")
+
+[node name="FriendFollowup" type="Area3D" parent="."]
+position = Vector3(1.8, 0.75, -6.1)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.followup"
+
+[node name="Focus" type="CollisionShape3D" parent="FriendFollowup"]
+shape = SubResource("StoryFocus")
+
+[node name="ProfileReflection" type="Area3D" parent="."]
+position = Vector3(-1.6, 0.9, 5.2)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.profile"
+
+[node name="Focus" type="CollisionShape3D" parent="ProfileReflection"]
+shape = SubResource("StoryFocus")
+
+[node name="ReadingNote" type="Area3D" parent="."]
+position = Vector3(-0.8, 1.05, 5.84)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.reading"
+
+[node name="Focus" type="CollisionShape3D" parent="ReadingNote"]
+shape = SubResource("StoryFocus")
+
+[node name="MirrorPractice" type="Area3D" parent="."]
+position = Vector3(-6.15, 1.15, 3.34)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.practice"
+
+[node name="Focus" type="CollisionShape3D" parent="MirrorPractice"]
+shape = SubResource("StoryFocus")
+
+[node name="YardReflection" type="Area3D" parent="."]
+position = Vector3(0.46, 0.8, -1.7)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.reflection"
+
+[node name="Focus" type="CollisionShape3D" parent="YardReflection"]
+shape = SubResource("StoryFocus")
+
+[node name="KitchenReturn" type="Area3D" parent="."]
+position = Vector3(-4.1, 0.95, 1.12)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.return"
+
+[node name="Focus" type="CollisionShape3D" parent="KitchenReturn"]
+shape = SubResource("StoryFocus")
+
+[node name="GroundingNote" type="Area3D" parent="."]
+position = Vector3(-1.6, 0.94, 6.28)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.grounding"
+
+[node name="Focus" type="CollisionShape3D" parent="GroundingNote"]
+shape = SubResource("StoryFocus")
+
+[node name="GroupConversation" type="Area3D" parent="."]
+position = Vector3(0.46, 0.72, -3.32)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.confrontation"
+
+[node name="Focus" type="CollisionShape3D" parent="GroupConversation"]
+shape = SubResource("StoryFocus")
+
+[node name="Entrypoint_Street" type="Marker3D" parent="."]
+position = Vector3(6.10, -0.29, -6.68)
+rotation = Vector3(0, 2.41, 0)
+
+[node name="VisitFriend" type="Area3D" parent="."]
+position = Vector3(6.94, 0.64, -7.52)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("8_route")
+Destination = "FriendHome"
+Action = "пойти к другу"
+
+[node name="Focus" type="CollisionShape3D" parent="VisitFriend"]
+shape = SubResource("StoryFocus")
+
+[node name="NextConversation" type="Area3D" parent="."]
+position = Vector3(-1.04, 0.95, 1.75)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("6_narrative")
+EntryId = "home.after_visit"
+
+[node name="Focus" type="CollisionShape3D" parent="NextConversation"]
+shape = SubResource("StoryFocus")
 
 [node name="Structure" type="StaticBody3D" parent="."]
 

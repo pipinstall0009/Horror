@@ -183,7 +183,7 @@ public partial class World : Node3D, IStateInfo, IEnemySpawnController
 
   public void ClearEnemies() => _spawnDirector.Clear();
 
-  /// <summary>Loads a level by short name (e.g. <c>Level_01</c>).</summary>
+  /// <summary>Loads a level by short name (e.g. <c>FamilyHome</c>).</summary>
   public void LoadLevel(string levelName, string? entrypoint = null)
     => _worldRepo.Transition(levelName, entrypoint);
 

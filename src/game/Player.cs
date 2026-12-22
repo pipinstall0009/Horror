@@ -38,7 +38,9 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
   public SpotLight3D Flashlight { get; private set; } = null!;
 
   public float SpeedMultiplier { get; set; } = 1f;
-  public bool InputEnabled { get; private set; }
+  private bool _inputEnabled;
+  private Horror.Logic.IAppRepo? _app;
+  public bool InputEnabled => _inputEnabled && (_app?.MouseReleases.Value ?? 0) == 0;
   public Vector2 MoveInput { get; set; }
   public bool WantsToJump { get; set; }
   public float Yaw { get; set; }
@@ -86,6 +88,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
     Camera = camera;
     Flashlight = flashlight;
     Repo = Bootstrap.Instance.Services.Get<IPlayerRepo>();
+    _app = Bootstrap.Instance.Services.Get<Horror.Logic.IAppRepo>();
     Yaw = Rotation.Y;
     Repo.OutOfHealth += OnOutOfHealth;
 
@@ -291,7 +294,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 
   private void OnSetEnabled(bool enabled)
   {
-    InputEnabled = enabled;
+    _inputEnabled = enabled;
     DebugOutput.Log($"[DEBUG] Player.OnSetEnabled: enabled={enabled}, InputEnabled={InputEnabled}");
     if (!enabled)
     {
@@ -336,7 +339,7 @@ public partial class Player : CharacterBody3D, IStateInfo, IDamageable
 
   private void OnDied()
   {
-    InputEnabled = false;
+    _inputEnabled = false;
     MoveInput = Vector2.Zero;
   }
 }

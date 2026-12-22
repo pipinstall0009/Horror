@@ -1,32 +1,6 @@
-[gd_resource type="Resource" script_class="ObjectiveCatalog" load_steps=6 format=3 uid="uid://cwj2gxfjmh1l6"]
+[gd_resource type="Resource" script_class="ObjectiveCatalog" load_steps=2 format=3 uid="uid://cwj2gxfjmh1l6"]
 
 [ext_resource type="Script" path="res://src/game/objectives/ObjectiveCatalog.cs" id="1_catalog"]
-[ext_resource type="Script" path="res://src/game/objectives/ObjectiveDefinition.cs" id="2_objective"]
-
-[sub_resource type="Resource" id="ObjectiveDefinition_find_keycard"]
-script = ExtResource("2_objective")
-Id = "find_keycard"
-Title = "Найти ключ-карту"
-Description = "В служебном крыле должна быть ключ-карта."
-RequiredItemId = "keycard"
-AutoActivate = true
-
-[sub_resource type="Resource" id="ObjectiveDefinition_open_door"]
-script = ExtResource("2_objective")
-Id = "open_door"
-Title = "Открыть служебную дверь"
-Description = "Ключ-карта подойдёт к замку у восточной стены."
-RequiredFlag = "door_opened"
-AutoActivate = true
-
-[sub_resource type="Resource" id="ObjectiveDefinition_clear_area"]
-script = ExtResource("2_objective")
-Id = "clear_area"
-Title = "Зачистить территорию"
-Description = "Уничтожьте угрозу в корпусе."
-RequiredFlag = "cleared:Level_01"
-AutoActivate = true
 
 [resource]
 script = ExtResource("1_catalog")
-Objectives = Array[ObjectiveDefinition]([SubResource("ObjectiveDefinition_find_keycard"), SubResource("ObjectiveDefinition_open_door"), SubResource("ObjectiveDefinition_clear_area")])
