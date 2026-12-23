@@ -2,13 +2,14 @@ namespace Horror.UI;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Horror.Framework;
 using Horror.Game.Menu;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Menu;
-using Horror.Logic.Player;
+using Horror.Logic.Narrative;
 using Horror.UI.Menu;
 
 public partial class PauseMenu : CanvasLayer
@@ -29,9 +30,9 @@ public partial class PauseMenu : CanvasLayer
   private Label _confirmText = null!, _toastText = null!, _caption = null!;
   private Button _yes = null!, _no = null!, _mute = null!;
   private Label _wordmark = null!;
-  private IPlayerRepo _player = null!;
+  private NarrativeSession _story = null!;
   private Button _back = null!;
-  private Label _detail = null!, _health = null!, _battery = null!;
+  private Label _detail = null!, _lastNote = null!, _pages = null!;
   private Control _status = null!;
   private Tween? _entrance;
   private PausePanel _shown = PausePanel.Main;
@@ -53,7 +54,7 @@ public partial class PauseMenu : CanvasLayer
 	_sound.Init(this, false);
 	_sound.SoundPlayed += OnSound;
 	var services = Bootstrap.Instance.Services;
-	_player = services.Get<IPlayerRepo>();
+	_story = services.Get<NarrativeSession>();
 	_bridge = new PauseBridge(services.Get<IGameRepo>(), services.Get<IAppRepo>());
 	_nav.FocusChanged += OnFocus;
 	_nav.PanelChanged += OnPanel;
@@ -82,13 +83,14 @@ public partial class PauseMenu : CanvasLayer
 	_detail = MenuPresentation.Place(_stage, MenuPresentation.Text("", MenuPresentation.Muted), 78, 576, 390);
 	var status = MenuPresentation.Card(_stage, 898, 508, 305);
 	_status = status.GetParent<Control>();
-	status.AddChild(MenuPresentation.Text("СОСТОЯНИЕ", MenuPresentation.Eyebrow));
-	_health = MenuPresentation.Text("", MenuPresentation.Muted);
-	_battery = MenuPresentation.Text("", MenuPresentation.Muted);
-	status.AddChild(_health);
-	status.AddChild(_battery);
+	status.AddChild(MenuPresentation.Text("01    /    ОДИН ВЕЧЕР", MenuPresentation.Eyebrow));
+	_lastNote = MenuPresentation.Text("", MenuPresentation.Muted);
+	_pages = MenuPresentation.Text("", MenuPresentation.Muted);
+	_lastNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+	status.AddChild(_lastNote);
+	status.AddChild(_pages);
 
-	string[] labels = { "Продолжить", "Быстрое сохранение", "Загрузить", "Настройки", "В главное меню", "Выйти из игры" };
+	string[] labels = { "Продолжить", "Сохранить", "Загрузить", "Настройки", "В главное меню", "Выйти из игры" };
 	MenuIcon[] icons = [MenuIcon.Resume, MenuIcon.Check, MenuIcon.Folder, MenuIcon.Gear, MenuIcon.Exit, MenuIcon.Exit];
 	for (var i = 0; i < labels.Length; i++)
 	{
@@ -228,7 +230,7 @@ public partial class PauseMenu : CanvasLayer
 	{ _loadRows.AddChild(new Label { Text = "Сохранений пока нет." }); return; }
 	foreach (var s in slots)
 	{
-	  var b = new Button { Text = $"{s.SlotId} · {s.LevelId} · {DateTimeOffset.FromUnixTimeSeconds(s.SavedAtUnix):dd.MM HH:mm}", Alignment = HorizontalAlignment.Left, Disabled = !s.IsValid };
+	  var b = new Button { Text = StorySlots.Caption(s), Alignment = HorizontalAlignment.Left, Disabled = !s.IsValid };
 	  var id = s.SlotId;
 	  b.Pressed += () => { _sound.Play("menu_select"); _autosave.Flush(); _bridge.Load(id); };
 	  _loadRows.AddChild(b);
@@ -247,7 +249,7 @@ public partial class PauseMenu : CanvasLayer
 	  _detail.Text = index switch
 	  {
 		0 => "Вернуться к игре.",
-		1 => "Создать точку восстановления на время сеанса.",
+		1 => "Сохранить этот момент на диске.",
 		2 => "Открыть сохранённое прохождение.",
 		3 => "Настроить звук, графику и доступность.",
 		4 => "Завершить сеанс и вернуться в меню.",
@@ -310,8 +312,7 @@ public partial class PauseMenu : CanvasLayer
 		  break;
 		}
 
-		_bridge.QuickSave();
-		Toast("Быстрое сохранение создано в памяти.");
+		Toast(_bridge.SaveStory($"story_{Guid.NewGuid():N}") ? "История сохранена." : "Не удалось сохранить историю.");
 		break;
 	  case PauseAction.ConfirmMenu:
 		_autosave.Flush();
@@ -360,10 +361,8 @@ public partial class PauseMenu : CanvasLayer
 	_settings.Refresh();
 	_nav.Reset();
 	_sound.Play("menu_open");
-	_health.Text = $"Здоровье  {_player.Health.Value} / {_player.MaxHealth.Value}";
-	var maxBattery = _player.MaxBattery.Value;
-	var battery = maxBattery > 0 ? _player.Battery.Value / maxBattery : 0f;
-	_battery.Text = $"Заряд фонаря  {battery:P0}";
+	_lastNote.Text = _story.Pages.LastOrDefault()?.Title ?? "Пока без записей";
+	_pages.Text = $"Записей в тетради  ·  {_story.PageCount}";
 	_entrance?.Kill();
 	_stage.Modulate = Colors.White;
 	if (!_s.ReducedMotion)

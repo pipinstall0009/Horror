@@ -1,0 +1,549 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "evening.reflect",
+      "lane": "reflection",
+      "tags": [
+        "notebook"
+      ],
+      "start": "evening.thought",
+      "promptKey": "entry.evening.reflect.prompt",
+      "when": [
+        {
+          "kind": "completed",
+          "id": "home.after_visit"
+        }
+      ],
+      "storylets": [
+        {
+          "id": "echo_friend",
+          "node": "evening.friend",
+          "salience": 1,
+          "when": [
+            {
+              "kind": "meter",
+              "id": "friend_trust",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "id": "echo_supper",
+          "node": "evening.supper",
+          "salience": 2,
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "visit.ignored_message"
+            },
+            {
+              "kind": "meter",
+              "id": "assertiveness",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "evening.thought",
+      "textKey": "node.evening.thought.text",
+      "choices": [
+        {
+          "id": "silence",
+          "voice": "silence",
+          "textKey": "evening.choice.silence",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.silence"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "quiet"
+            }
+          ]
+        },
+        {
+          "id": "anger",
+          "voice": "anger",
+          "textKey": "evening.choice.anger",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.anger"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "rebel"
+            }
+          ]
+        },
+        {
+          "id": "pleasing",
+          "voice": "pleasing",
+          "textKey": "evening.choice.pleasing",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 3
+            },
+            {
+              "kind": "journal",
+              "id": "evening.pleasing"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "achiever"
+            }
+          ]
+        },
+        {
+          "id": "irony",
+          "voice": "irony",
+          "textKey": "evening.choice.irony",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.irony"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ]
+        },
+        {
+          "id": "denial",
+          "voice": "denial",
+          "textKey": "evening.choice.denial",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.denial"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "dreamer"
+            }
+          ]
+        },
+        {
+          "id": "analysis",
+          "voice": "analysis",
+          "textKey": "evening.choice.analysis",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.analysis"
+            }
+          ]
+        },
+        {
+          "id": "blame",
+          "voice": "blame",
+          "textKey": "evening.choice.blame",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.blame"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "postpone": true,
+          "textKey": "evening.choice.later"
+        }
+      ]
+    },
+    {
+      "id": "evening.friend",
+      "textKey": "node.evening.friend.text",
+      "choices": [
+        {
+          "id": "silence",
+          "voice": "silence",
+          "textKey": "evening.choice.silence",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.silence"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "quiet"
+            }
+          ]
+        },
+        {
+          "id": "anger",
+          "voice": "anger",
+          "textKey": "evening.choice.anger",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.anger"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "rebel"
+            }
+          ]
+        },
+        {
+          "id": "pleasing",
+          "voice": "pleasing",
+          "textKey": "evening.choice.pleasing",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 3
+            },
+            {
+              "kind": "journal",
+              "id": "evening.pleasing"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "achiever"
+            }
+          ]
+        },
+        {
+          "id": "irony",
+          "voice": "irony",
+          "textKey": "evening.choice.irony",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.irony"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ]
+        },
+        {
+          "id": "denial",
+          "voice": "denial",
+          "textKey": "evening.choice.denial",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.denial"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "dreamer"
+            }
+          ]
+        },
+        {
+          "id": "analysis",
+          "voice": "analysis",
+          "textKey": "evening.choice.analysis",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.analysis"
+            }
+          ]
+        },
+        {
+          "id": "blame",
+          "voice": "blame",
+          "textKey": "evening.choice.blame",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.blame"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "postpone": true,
+          "textKey": "evening.choice.later"
+        }
+      ]
+    },
+    {
+      "id": "evening.supper",
+      "textKey": "node.evening.supper.text",
+      "choices": [
+        {
+          "id": "silence",
+          "voice": "silence",
+          "textKey": "evening.choice.silence",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "helplessness",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.silence"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "quiet"
+            }
+          ]
+        },
+        {
+          "id": "anger",
+          "voice": "anger",
+          "textKey": "evening.choice.anger",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.anger"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "rebel"
+            }
+          ]
+        },
+        {
+          "id": "pleasing",
+          "voice": "pleasing",
+          "textKey": "evening.choice.pleasing",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 3
+            },
+            {
+              "kind": "journal",
+              "id": "evening.pleasing"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "achiever"
+            }
+          ]
+        },
+        {
+          "id": "irony",
+          "voice": "irony",
+          "textKey": "evening.choice.irony",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 5
+            },
+            {
+              "kind": "journal",
+              "id": "evening.irony"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "social"
+            }
+          ]
+        },
+        {
+          "id": "denial",
+          "voice": "denial",
+          "textKey": "evening.choice.denial",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "deflection",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "evening.denial"
+            }
+          ],
+          "when": [
+            {
+              "kind": "profile",
+              "id": "dreamer"
+            }
+          ]
+        },
+        {
+          "id": "analysis",
+          "voice": "analysis",
+          "textKey": "evening.choice.analysis",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "awareness",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.analysis"
+            }
+          ]
+        },
+        {
+          "id": "blame",
+          "voice": "blame",
+          "textKey": "evening.choice.blame",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "evening.blame"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "postpone": true,
+          "textKey": "evening.choice.later"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "evening.silence",
+      "titleKey": "page.evening.silence.title",
+      "textKey": "page.evening.silence.text"
+    },
+    {
+      "id": "evening.anger",
+      "titleKey": "page.evening.anger.title",
+      "textKey": "page.evening.anger.text"
+    },
+    {
+      "id": "evening.pleasing",
+      "titleKey": "page.evening.pleasing.title",
+      "textKey": "page.evening.pleasing.text"
+    },
+    {
+      "id": "evening.irony",
+      "titleKey": "page.evening.irony.title",
+      "textKey": "page.evening.irony.text"
+    },
+    {
+      "id": "evening.denial",
+      "titleKey": "page.evening.denial.title",
+      "textKey": "page.evening.denial.text"
+    },
+    {
+      "id": "evening.analysis",
+      "titleKey": "page.evening.analysis.title",
+      "textKey": "page.evening.analysis.text"
+    },
+    {
+      "id": "evening.blame",
+      "titleKey": "page.evening.blame.title",
+      "textKey": "page.evening.blame.text"
+    }
+  ]
+}

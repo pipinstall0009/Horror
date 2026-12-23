@@ -45,6 +45,9 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     s.HighContrast = (bool)cfg.GetValue("ui", "high_contrast", s.HighContrast);
     s.PanelOpacity = (float)cfg.GetValue("ui", "panel_opacity", s.PanelOpacity);
     s.UiSpeed = (float)cfg.GetValue("ui", "speed", s.UiSpeed);
+    s.Guidance = (GuidanceMode)(int)cfg.GetValue("ui", "guidance", (int)s.Guidance);
+    s.InstantText = (bool)cfg.GetValue("ui", "instant_text", s.InstantText);
+    s.RelaxedTimers = (bool)cfg.GetValue("ui", "relaxed_timers", s.RelaxedTimers);
     s.ReducedMotion = (bool)cfg.GetValue("ui", "reduced_motion", s.ReducedMotion);
     s.SoundCaptions = (bool)cfg.GetValue("ui", "sound_captions", s.SoundCaptions);
     s.ToastSeconds = (float)cfg.GetValue("ui", "toast_seconds", s.ToastSeconds);
@@ -117,6 +120,9 @@ public sealed class MenuSettingsStore : IMenuSettingsStore
     cfg.SetValue("ui", "high_contrast", settings.HighContrast);
     cfg.SetValue("ui", "panel_opacity", settings.PanelOpacity);
     cfg.SetValue("ui", "speed", settings.UiSpeed);
+    cfg.SetValue("ui", "guidance", (int)settings.Guidance);
+    cfg.SetValue("ui", "instant_text", settings.InstantText);
+    cfg.SetValue("ui", "relaxed_timers", settings.RelaxedTimers);
     cfg.SetValue("ui", "reduced_motion", settings.ReducedMotion);
     cfg.SetValue("ui", "sound_captions", settings.SoundCaptions);
     cfg.SetValue("ui", "toast_seconds", settings.ToastSeconds);

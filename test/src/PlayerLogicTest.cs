@@ -115,6 +115,36 @@ public sealed class PlayerLogicTest : TestClass, System.IDisposable
   }
 
   [Test]
+  public void ChangesGaitWithoutReleasingMovement()
+  {
+    using var binding = _logic.Bind();
+    var multiplier = 0f;
+    var updates = 0;
+    binding.Handle((in PlayerLogic.Output.SetSpeedMultiplier output) =>
+    {
+      multiplier = output.Multiplier;
+      updates++;
+    });
+    _logic.Input(new PlayerLogic.Input.Enable());
+    _logic.Input(new PlayerLogic.Input.OnGrounded(true));
+    _logic.Input(new PlayerLogic.Input.Move(0f, -1f));
+    multiplier.ShouldBe(1f);
+
+    _logic.Input(new PlayerLogic.Input.Sprint(true));
+    multiplier.ShouldBe(1.7f);
+    var sprintUpdates = updates;
+    _logic.Input(new PlayerLogic.Input.Sprint(true));
+    updates.ShouldBe(sprintUpdates);
+
+    _logic.Input(new PlayerLogic.Input.Crouch(true));
+    multiplier.ShouldBe(0.45f);
+    _logic.Input(new PlayerLogic.Input.Sprint(false));
+    multiplier.ShouldBe(0.45f);
+    _logic.Input(new PlayerLogic.Input.Crouch(false));
+    multiplier.ShouldBe(1f);
+  }
+
+  [Test]
   public void RunningOutOfHealthKillsThePlayer()
   {
     _logic.Input(new PlayerLogic.Input.Enable());

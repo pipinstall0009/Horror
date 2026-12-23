@@ -10,6 +10,8 @@ using Horror.Logic.Narrative;
 public sealed partial class NarrativeInteraction : Area3D, IInteractable
 {
   [Export] public string EntryId { get; set; } = string.Empty;
+  [Export] public string YieldTo { get; set; } = string.Empty;
+  [Export] public string Sound { get; set; } = string.Empty;
 
   private NarrativeSession _session = null!;
   private IEventBus _events = null!;
@@ -19,7 +21,8 @@ public sealed partial class NarrativeInteraction : Area3D, IInteractable
   private uint _interactionLayer;
   private IDisposable? _changes;
 
-  public bool CanInteract => _session is not null && _session.CanEnter(EntryId);
+  public bool CanInteract => _session is not null && _session.CanEnter(EntryId)
+    && (YieldTo.Length == 0 || !_session.CanEnter(YieldTo));
   public string Prompt
   {
     get
@@ -43,6 +46,10 @@ public sealed partial class NarrativeInteraction : Area3D, IInteractable
     var bootstrap = Bootstrap.Instance;
     _session = bootstrap.Services.Get<NarrativeSession>();
     _events = bootstrap.Events;
+    if (YieldTo.Length > 0 && (_session.Prompt(YieldTo) is null || YieldTo == EntryId))
+    {
+      throw new InvalidOperationException($"{GetPath()}: invalid priority entry '{YieldTo}'");
+    }
     if (_session.Prompt(EntryId) is null)
     {
       throw new InvalidOperationException($"{GetPath()}: unknown narrative entry '{EntryId}'");
@@ -62,8 +69,12 @@ public sealed partial class NarrativeInteraction : Area3D, IInteractable
 
   public void Interact(Node3D interactor)
   {
-    if (_session.Enter(EntryId))
+    if (CanInteract && _session.Enter(EntryId))
     {
+      if (Sound.Length > 0)
+      {
+        Bootstrap.Instance.AudioRepo.PlaySfx(Sound, -13f);
+      }
       _events.Publish(new NarrativeOpenRequested());
     }
   }

@@ -11,6 +11,12 @@ public sealed class RunRules
 
   public void RetainUsage(int minimum) => SavesUsed = Math.Max(SavesUsed, minimum);
 
+  public void BeginStory(uint seed)
+  {
+    ArgumentOutOfRangeException.ThrowIfZero(seed);
+    Begin(new NewGameSetup { Difficulty = Difficulty.Story, Seed = seed });
+  }
+
   public void Begin(NewGameSetup setup, int savesUsed = 0)
   {
     Setup.CopyFrom(setup);

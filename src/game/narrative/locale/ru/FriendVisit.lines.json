@@ -142,6 +142,18 @@
       "speaker": "Друг",
       "voiceTag": "visit.message_apology"
     },
+    "page.visit.sent.title": {
+      "text": "Дошёл"
+    },
+    "page.visit.sent.text": {
+      "text": "Написал маме одно слово. Сразу две галочки. Она что, так с телефоном в руке и сидела?"
+    },
+    "page.visit.delayed.title": {
+      "text": "Черновик"
+    },
+    "page.visit.delayed.text": {
+      "text": "Набрал «я дошёл» и убрал телефон. Я ведь обещал написать, когда пойду обратно. Почему тогда всё время проверяю карман?"
+    },
     "page.visit.game_memory.title": {
       "text": "Второй геймпад"
     },
@@ -159,6 +171,69 @@
     },
     "page.visit.home_memory.text": {
       "text": "Обычно я прихожу и говорю «всё нормально». Сегодня я хотя бы смог сказать, чего именно не знаю."
+    },
+    "entry.visit.phone.prompt": {
+      "text": "ответить маме"
+    },
+    "page.visit.wrote_back.title": {
+      "text": "Две галочки"
+    },
+    "page.visit.wrote_back.text": {
+      "text": "Она ответила фотографией накрытого стола. Моя тарелка на привычном месте. Рядом зачем-то две вилки."
+    },
+    "page.visit.unanswered.title": {
+      "text": "Потом"
+    },
+    "page.visit.unanswered.text": {
+      "text": "Я знал, что ответить. Просто хотелось, чтобы хоть эти десять минут никто не спрашивал, где я."
+    },
+    "node.visit.inbox.text": {
+      "text": "Ты у него ещё? Я поставила греться. Дай знать, когда выйдешь.",
+      "speaker": "Мама  ·  сообщение",
+      "voiceTag": "visit.inbox"
+    },
+    "node.visit.inbox.choice.send_return.text": {
+      "text": "Да, мам. Уже собираюсь. Оставь мне немного."
+    },
+    "node.visit.inbox.choice.ignore.text": {
+      "text": "Прочитать и убрать телефон."
+    },
+    "page.home.supper.title": {
+      "text": "Остывшая тарелка"
+    },
+    "page.home.supper.text": {
+      "text": "Она подвинула мне стул. Я всё ещё стоял в куртке и объяснял, почему не написал."
+    },
+    "page.home.space.title": {
+      "text": "Десять минут"
+    },
+    "page.home.space.text": {
+      "text": "У меня дрожал голос, но я договорил. Она помолчала и выключила плиту."
+    },
+    "node.visit.waiting.text": {
+      "text": "Я уже второй раз разогреваю. Ты же сам сказал, что напишешь.",
+      "speaker": "Мама",
+      "voiceTag": "visit.waiting"
+    },
+    "node.visit.waiting.choice.admit.text": {
+      "text": "Да. Забыл. Давай я сам разогрею."
+    },
+    "node.visit.waiting.choice.space.text": {
+      "text": "Мам, я помню. Можно я иногда просто побуду с другом?"
+    },
+    "page.home.together.title": {
+      "text": "Две вилки"
+    },
+    "page.home.together.text": {
+      "text": "Мы ели с одной тарелки. Я рассказывал про вечер, а она смеялась с набитым ртом. Как раньше."
+    },
+    "node.visit.supper.text": {
+      "text": "Я думала, ты позже. Подвинься, я рядом сяду. Ну что, кто сегодня выиграл?",
+      "speaker": "Мама",
+      "voiceTag": "visit.supper"
+    },
+    "node.visit.supper.choice.sit.text": {
+      "text": "Да какая разница. Садись, я тебе расскажу."
     }
   }
 }

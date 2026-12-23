@@ -10,6 +10,10 @@ using Godot;
 /// </summary>
 public sealed class InputBindingStore
 {
+  public const string Journal = "story_journal";
+  public const string Guidance = "story_guidance";
+  public const string Messages = "story_messages";
+
   private const string FilePath = "user://input_bindings.cfg";
 
   /// <summary>Actions the player can rebind from the options menu.</summary>
@@ -17,7 +21,7 @@ public sealed class InputBindingStore
   {
     "move_forward", "move_back", "move_left", "move_right",
     "jump", "sprint", "crouch", "interact", "flashlight", "reload",
-    "melee", "heavy", "weapon_next",
+    "melee", "heavy", "weapon_next", Journal, Guidance, Messages,
   };
 
   private readonly GameLogger _logger;
@@ -30,6 +34,14 @@ public sealed class InputBindingStore
   /// <summary>Loads saved bindings and overrides the project defaults.</summary>
   public void Apply()
   {
+    foreach (var action in new[] { Journal, Guidance, Messages })
+    {
+      if (!InputMap.HasAction(action))
+      {
+        InputMap.AddAction(action);
+        LoadDefaults(action);
+      }
+    }
     if (!FileAccess.FileExists(FilePath))
     {
       return;
@@ -188,6 +200,9 @@ public sealed class InputBindingStore
       ["move_back"] = Key.S,
       ["move_left"] = Key.A,
       ["move_right"] = Key.D,
+      [Journal] = Key.J,
+      [Guidance] = Key.H,
+      [Messages] = Key.Tab,
       ["jump"] = Key.Space,
       ["sprint"] = Key.Shift,
       ["crouch"] = Key.Ctrl,

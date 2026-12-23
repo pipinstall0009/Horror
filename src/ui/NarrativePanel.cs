@@ -9,13 +9,19 @@ using GodotTask;
 using Horror.Framework;
 using Horror.Gameplay.Narrative;
 using Horror.Logic;
+using Horror.Logic.Menu;
 using Horror.Logic.Narrative;
 using Horror.Logic.Options;
+using Horror.UI.Menu;
 using R3;
 
 public sealed partial class NarrativePanel : CanvasLayer
 {
-  private const string VOICE_WAVE = "res://assets/ui/narrative/voice-wave.png";
+  [Export] public string[] MessageEntries { get; set; } = [];
+  private MenuSettings _preferences = null!;
+  private ColorRect _shade = null!;
+  private ScrollContainer _choices = null!;
+  private Tween? _entrance;
   private static readonly Color Ink = new(0.91f, 0.91f, 0.88f);
   private static readonly Color Brass = new(0.84f, 0.66f, 0.44f);
   private static readonly Color Muted = new(0.63f, 0.68f, 0.70f);
@@ -32,6 +38,9 @@ public sealed partial class NarrativePanel : CanvasLayer
   private ScrollContainer _textScroll = null!;
   private ProgressBar _deadline = null!;
   private int _journalPage = -1;
+  private bool _history;
+  private Label _hint = null!;
+  private JournalNotebook _notebook = null!;
   private PanelContainer _panel = null!;
   private Label _speaker = null!;
   private Label _text = null!;
@@ -47,10 +56,20 @@ public sealed partial class NarrativePanel : CanvasLayer
     _mouseOwner = $"narrative-panel-{GetInstanceId()}";
     var bootstrap = Bootstrap.Instance;
     _session = bootstrap.Services.Get<NarrativeSession>();
+    foreach (var id in MessageEntries)
+    {
+      if (_session.Prompt(id) is null)
+      {
+        throw new InvalidOperationException($"{GetPath()}: unknown phone entry {id}");
+      }
+    }
     _app = bootstrap.Services.Get<IAppRepo>();
+    _preferences = bootstrap.Services.Get<MainMenuRepo>().Settings;
     _gameOptions = bootstrap.Options;
     _gameOptions.SoftenLanguage.Changed += OnLanguageChanged;
     Build();
+    _notebook = new JournalNotebook(ChangeJournalSection, ChangePage, Close, Reflect);
+    AddChild(_notebook);
     _overlayBinding = _overlay.Bind()
       .When<NarrativeOverlayFlow.State.Closed>(_ => HidePanel())
       .When<NarrativeOverlayFlow.State.Dialogue>(_ => ShowDialogue())
@@ -67,6 +86,7 @@ public sealed partial class NarrativePanel : CanvasLayer
 
   public override void _ExitTree()
   {
+    _entrance?.Kill();
     _opens?.Dispose();
     _changes?.Dispose();
     _overlayBinding?.Dispose();
@@ -87,9 +107,19 @@ public sealed partial class NarrativePanel : CanvasLayer
     }
   }
 
-  public override void _UnhandledInput(InputEvent @event)
+  public override void _Input(InputEvent @event)
   {
-    if (@event.IsActionPressed("pause") && (DialogueVisible || JournalVisible))
+    if (@event is InputEventKey { Pressed: true, Echo: false } key && DialogueVisible
+      && key.PhysicalKeycode is >= Key.Key1 and <= Key.Key9)
+    {
+      var index = (int)key.PhysicalKeycode - (int)Key.Key1;
+      if (index < _buttons.Count && !_buttons[index].Disabled)
+      {
+        _buttons[index].EmitSignal(BaseButton.SignalName.Pressed);
+      }
+      GetViewport().SetInputAsHandled();
+    }
+    else if (@event.IsActionPressed("pause") && (DialogueVisible || JournalVisible))
     {
       if (DialogueVisible)
       {
@@ -98,7 +128,18 @@ public sealed partial class NarrativePanel : CanvasLayer
       Close();
       GetViewport().SetInputAsHandled();
     }
-    else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.J } && !DialogueVisible)
+    else if (@event.IsActionPressed(InputBindingStore.Messages)
+      && !DialogueVisible && !JournalVisible && _app.MouseReleases.Value == 0)
+    {
+      var entry = Array.Find(MessageEntries, _session.CanEnter);
+      if (entry is not null && _session.Enter(entry))
+      {
+        Bootstrap.Instance.AudioRepo.PlaySfx("phone_note", -13f);
+        OpenDialogue();
+        GetViewport().SetInputAsHandled();
+      }
+    }
+    else if (@event.IsActionPressed(InputBindingStore.Journal) && !DialogueVisible)
     {
       if (JournalVisible)
       {
@@ -119,16 +160,36 @@ public sealed partial class NarrativePanel : CanvasLayer
 
   private void Build()
   {
+    _shade = new ColorRect
+    {
+      MouseFilter = Control.MouseFilterEnum.Ignore,
+      Material = new ShaderMaterial
+      {
+        Shader = new Shader
+        {
+          Code = """
+            shader_type canvas_item;
+            render_mode unshaded;
+            void fragment() {
+              float fade = smoothstep(0.20, 0.96, UV.y);
+              COLOR = vec4(0.028, 0.037, 0.044, fade * 0.94);
+            }
+            """
+        }
+      }
+    };
+    AddChild(_shade);
+    _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     _panel = new PanelContainer
     {
       Visible = false,
       MouseFilter = Control.MouseFilterEnum.Stop,
       GrowVertical = Control.GrowDirection.Begin
     };
-    var shell = Surface(new(0.039f, 0.050f, 0.057f, 0.97f), new(0.27f, 0.31f, 0.32f));
-    shell.BorderWidthTop = 2;
+    var shell = Surface(new Color("0c10138a"), Colors.Transparent);
+    shell.BorderWidthLeft = 0;
     shell.ShadowColor = new(0, 0, 0, 0.57f);
-    shell.ShadowSize = 16;
+    shell.ShadowSize = 0;
     shell.ShadowOffset = new Vector2(0, 6);
     shell.ContentMarginLeft = 25;
     shell.ContentMarginRight = 25;
@@ -142,31 +203,23 @@ public sealed partial class NarrativePanel : CanvasLayer
     _panel.SetAnchor(Side.Bottom, 0.94f);
     _panel.OffsetLeft = 0;
     _panel.OffsetRight = 0;
-    _panel.OffsetTop = -270;
+    _panel.OffsetTop = 0;
     _panel.OffsetBottom = 0;
     var body = new VBoxContainer();
-    body.AddThemeConstantOverride("separation", 11);
+    body.AddThemeConstantOverride("separation", 7);
     _panel.AddChild(body);
     var header = new HBoxContainer();
     header.AddThemeConstantOverride("separation", 12);
     body.AddChild(header);
-    var wave = new TextureRect
-    {
-      Texture = GD.Load<Texture2D>(VOICE_WAVE),
-      ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-      StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-      CustomMinimumSize = new Vector2(44, 25),
-      MouseFilter = Control.MouseFilterEnum.Ignore
-    };
-    header.AddChild(wave);
+    header.AddChild(new ColorRect { Color = Brass, CustomMinimumSize = new Vector2(3, 18) });
     _speaker = new Label { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-    _speaker.AddThemeColorOverride("font_color", Brass);
+    _speaker.AddThemeFontOverride("font", MenuArtwork.Heading);
     _speaker.AddThemeFontSizeOverride("font_size", 21);
     header.AddChild(_speaker);
-    var dismiss = new Label { Text = "ESC  Отложить", VerticalAlignment = VerticalAlignment.Center };
-    dismiss.AddThemeColorOverride("font_color", Muted);
-    dismiss.AddThemeFontSizeOverride("font_size", 14);
-    header.AddChild(dismiss);
+    _hint = new Label { VerticalAlignment = VerticalAlignment.Center };
+    _hint.AddThemeColorOverride("font_color", Muted);
+    _hint.AddThemeFontSizeOverride("font_size", 16);
+    header.AddChild(_hint);
     body.AddChild(new HSeparator { Modulate = new Color(0.75f, 0.62f, 0.48f, 0.55f) });
     _textScroll = new ScrollContainer
     {
@@ -175,7 +228,8 @@ public sealed partial class NarrativePanel : CanvasLayer
     };
     body.AddChild(_textScroll);
     _text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-    _text.AddThemeFontSizeOverride("font_size", 19);
+    _text.AddThemeFontOverride("font", MenuArtwork.Body);
+    _text.AddThemeConstantOverride("line_spacing", 6);
     _text.AddThemeColorOverride("font_color", Ink);
     _textScroll.AddChild(_text);
     _deadline = new ProgressBar
@@ -187,9 +241,15 @@ public sealed partial class NarrativePanel : CanvasLayer
     };
     body.AddChild(_deadline);
     SetProcess(false);
-    _options = new VBoxContainer();
-    _options.AddThemeConstantOverride("separation", 6);
-    body.AddChild(_options);
+    _choices = new ScrollContainer
+    {
+      HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+      FollowFocus = true
+    };
+    body.AddChild(_choices);
+    _options = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+    _options.AddThemeConstantOverride("separation", 2);
+    _choices.AddChild(_options);
   }
 
   private void OpenDialogue() => _overlay.Input(new NarrativeOverlayFlow.ShowDialogue());
@@ -197,6 +257,7 @@ public sealed partial class NarrativePanel : CanvasLayer
   private void OpenJournal()
   {
     _journalPage = -1;
+    _history = _session.CompletedCount > 0;
     _overlay.Input(new NarrativeOverlayFlow.ShowJournal());
   }
 
@@ -237,27 +298,57 @@ public sealed partial class NarrativePanel : CanvasLayer
       return;
     }
 
-    _speaker.Text = Display(view.Speaker);
-    _textScroll.CustomMinimumSize = new Vector2(0, 105);
+    _notebook.Hide();
+    var message = Array.IndexOf(MessageEntries, view.Entry) >= 0;
+    var wide = GetViewport().GetVisibleRect().Size.X >= 1080;
+    _panel.SetAnchor(Side.Left, message && wide ? .55f : wide ? .19f : .06f);
+    _panel.SetAnchor(Side.Right, message && wide ? .94f : wide ? .81f : .94f);
+    _panel.OffsetLeft = _panel.OffsetRight = 0;
+    _shade.Visible = !message;
+    var large = _preferences.BigFont;
+    _text.AddThemeFontSizeOverride("font_size", large ? 27 : 22);
+    _hint.Text = view.Options.Count == 1 ? "Enter    Продолжить      Esc    Отложить"
+      : $"1–{view.Options.Count}    Ответить      Esc    Отложить";
+    _hint.Visible = wide && !message;
+    _speaker.AddThemeColorOverride("font_color", view.InterruptedLine is null ? Brass : new Color("e6a296"));
+    var height = GetViewport().GetVisibleRect().Size.Y;
+    var rowHeight = large ? 54 : 44;
+    _choices.CustomMinimumSize = new Vector2(0, Mathf.Min(rowHeight * view.Options.Count, height * .30f));
+    _choices.ScrollVertical = 0;
+    if (_panel.GetThemeStylebox("panel") is StyleBoxFlat background)
+    {
+      background.BgColor = new Color(.04f, .055f, .062f, message || _preferences.HighContrast ? .97f : .58f);
+    }
+    _speaker.Text = Display(view.Speaker).ToUpperInvariant();
+    _textScroll.CustomMinimumSize = new Vector2(0, Mathf.Min(height * .20f,
+      view.Echoes is { Count: > 0 } || view.BodyReaction is not null ? 150 : large ? 97 : view.Text.Length < 55 ? 46 : 78));
     _textScroll.ScrollVertical = 0;
     var leadingLine = view.InterruptedLine is { } line ? $"Герой: {line}\n" : string.Empty;
     var bodyLine = view.BodyReaction is { } reaction ? $"\n{reaction}" : string.Empty;
     var echoLine = view.Echoes is { Count: > 0 } echoes ? $"\n\n{string.Join("\n", echoes)}" : string.Empty;
     _text.Text = leadingLine + view.Text + bodyLine + echoLine;
-    if (view.DeadlineMs is { } maximum && _session.RemainingMilliseconds is { } remaining)
+    if (!_preferences.RelaxedTimers && view.DeadlineMs is { } maximum && _session.RemainingMilliseconds is { } remaining)
     {
       _deadline.MaxValue = maximum;
       _deadline.Value = remaining;
       _deadline.Show();
     }
     Show();
+    _entrance?.Kill();
+    _panel.Modulate = Colors.White;
+    if (!_panel.Visible && !_preferences.ReducedMotion)
+    {
+      _panel.Modulate = Colors.Transparent;
+      _entrance = CreateTween();
+      _entrance.TweenProperty(_panel, "modulate", Colors.White, .18);
+    }
     _panel.Show();
     foreach (var option in view.Options)
     {
       AddButton(option.Text, () => _session.Choose(view.Revision, option.Id));
     }
 
-    if (view.RevealMs > 0)
+    if (!_preferences.InstantText && view.RevealMs > 0)
     {
       foreach (var button in _buttons)
       {
@@ -300,16 +391,26 @@ public sealed partial class NarrativePanel : CanvasLayer
     FocusFirst();
   }
 
+  private void Reflect()
+  {
+    if (JournalVisible && _session.NotebookPrompt is { } entry && _session.Enter(entry.Id))
+    {
+      OpenDialogue();
+    }
+  }
+
   private void RenderJournal()
   {
     SetProcess(false);
     _deadline.Hide();
     ClearButtons();
     _app.ReleaseMouse(_mouseOwner);
-    _speaker.Text = _session.Profile is { } profile ? $"Личный журнал · {profile.Name}" : "Личный журнал";
-    _textScroll.CustomMinimumSize = new Vector2(0, 240);
-    var entries = _session.Pages.Select(page => (page.Title, page.Text, page.Mood)).ToList();
-    if (_session.Ending is { } ending)
+    _panel.Hide();
+    _shade.Hide();
+    _notebook.OfferReflection(_session.NotebookPrompt?.Prompt);
+    var source = _history ? _session.Recollections(_gameOptions.SoftenLanguage.Value) : _session.Pages;
+    var entries = source.Select(page => (page.Title, page.Text, page.Mood)).ToList();
+    if (!_history && _session.Ending is { } ending)
     {
       entries.Add((ending.Title, ending.Text, null));
       if (ending.Letter is { } letter)
@@ -318,30 +419,31 @@ public sealed partial class NarrativePanel : CanvasLayer
       }
     }
 
-    _textScroll.ScrollVertical = 0;
+    Show();
     if (entries.Count == 0)
     {
-      _text.Text = "Здесь пока пусто.";
+      _journalPage = -1;
+      var empty = _history ? "Здесь останутся разговоры, которые я закончу."
+        : "Запишу, если что-нибудь не будет выходить из головы.";
+      _notebook.Present(_history, "Первая страница", empty, -1, 0);
+      return;
     }
-    else
+
+    _journalPage = _journalPage < 0 ? entries.Count - 1 : Math.Min(_journalPage, entries.Count - 1);
+    var (title, text, entryMood) = entries[_journalPage];
+    var mood = entryMood is { } value ? $" · {value}" : string.Empty;
+    _notebook.Present(_history, Display(title + mood), _history ? text : Display(text), _journalPage, entries.Count);
+  }
+
+  private void ChangeJournalSection(bool history)
+  {
+    if (history == _history)
     {
-      _journalPage = _journalPage < 0 ? entries.Count - 1 : Math.Min(_journalPage, entries.Count - 1);
-      var (title, text, entryMood) = entries[_journalPage];
-      var mood = entryMood is { } value ? $" · {value}" : string.Empty;
-      _text.Text = Display($"{title} · {_journalPage + 1}/{entries.Count}{mood}\n\n{text}");
-      if (_journalPage > 0)
-      {
-        AddButton("Предыдущая запись", () => ChangePage(-1));
-      }
-      if (_journalPage + 1 < entries.Count)
-      {
-        AddButton("Следующая запись", () => ChangePage(1));
-      }
+      return;
     }
-    AddButton("Закрыть", Close);
-    Show();
-    _panel.Show();
-    FocusFirst();
+    _history = history;
+    _journalPage = -1;
+    RenderJournal();
   }
 
   private void ChangePage(int step)
@@ -358,19 +460,20 @@ public sealed partial class NarrativePanel : CanvasLayer
   {
     var button = new Button
     {
-      Text = $"‹  {label}",
+      Text = DialogueVisible ? $"  {_buttons.Count + 1:00}     {label}" : $"  {label}",
       Alignment = HorizontalAlignment.Left,
       AutowrapMode = TextServer.AutowrapMode.WordSmart,
-      CustomMinimumSize = new Vector2(0, 35)
+      CustomMinimumSize = new Vector2(0, _preferences.BigFont ? 52 : 42)
     };
-    button.AddThemeFontSizeOverride("font_size", 17);
+    button.AddThemeFontOverride("font", MenuArtwork.Body);
+    button.AddThemeFontSizeOverride("font_size", _preferences.BigFont ? 24 : 19);
     button.AddThemeColorOverride("font_color", Ink);
     button.AddThemeColorOverride("font_focus_color", new Color(1, 0.91f, 0.76f));
-    button.AddThemeStyleboxOverride("normal", Surface(new(0.082f, 0.106f, 0.119f), new(0.15f, 0.19f, 0.20f)));
-    button.AddThemeStyleboxOverride("hover", Surface(new(0.14f, 0.17f, 0.18f), Brass));
-    button.AddThemeStyleboxOverride("pressed", Surface(new(0.18f, 0.16f, 0.12f), Brass));
-    button.AddThemeStyleboxOverride("disabled", Surface(new(0.067f, 0.075f, 0.079f), new(0.12f, 0.14f, 0.15f)));
-    button.AddThemeStyleboxOverride("focus", Surface(Colors.Transparent, Brass));
+    button.AddThemeStyleboxOverride("normal", Surface(Colors.Transparent, Colors.Transparent));
+    button.AddThemeStyleboxOverride("hover", Surface(new Color("e4bd8424"), Brass));
+    button.AddThemeStyleboxOverride("pressed", Surface(new Color("e4bd8434"), Brass));
+    button.AddThemeStyleboxOverride("disabled", Surface(Colors.Transparent, Colors.Transparent));
+    button.AddThemeStyleboxOverride("focus", Surface(new Color("dfaf6816"), Brass));
     button.Pressed += action;
     _options.AddChild(button);
     _buttons.Add(button);
@@ -382,13 +485,6 @@ public sealed partial class NarrativePanel : CanvasLayer
       BgColor = fill,
       BorderColor = border,
       BorderWidthLeft = 2,
-      BorderWidthRight = 1,
-      BorderWidthTop = 1,
-      BorderWidthBottom = 1,
-      CornerRadiusTopLeft = 5,
-      CornerRadiusTopRight = 5,
-      CornerRadiusBottomLeft = 5,
-      CornerRadiusBottomRight = 5,
       ContentMarginLeft = 12,
       ContentMarginRight = 12,
       ContentMarginTop = 5,
@@ -419,6 +515,8 @@ public sealed partial class NarrativePanel : CanvasLayer
     _view.Value = null;
     Hide();
     _panel.Hide();
+    _shade.Hide();
+    _notebook.Hide();
     CancelReveal();
     _app.CaptureMouse(_mouseOwner);
   }

@@ -2,8 +2,13 @@
 
 [ext_resource type="PackedScene" path="res://src/game/player/Player.tscn" id="1"]
 
+[ext_resource type="PackedScene" uid="uid://d37unk372dhep" path="res://src/game/characters/ChildHero.glb" id="2_child"]
+
 [node name="Child" instance=ExtResource("1")]
 StandHeight = 1.32
 CrouchHeight = 0.84
 WalkSpeed = 2.15
 ExplorationOnly = true
+
+[node name="Visual" parent="." index="2"]
+Skin = ExtResource("2_child")

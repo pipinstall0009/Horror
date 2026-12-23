@@ -39,6 +39,21 @@
   ],
   "pages": [
     {
+      "id": "kitchen.promise",
+      "titleKey": "page.kitchen.promise.title",
+      "textKey": "page.kitchen.promise.text"
+    },
+    {
+      "id": "kitchen.door",
+      "titleKey": "page.kitchen.door.title",
+      "textKey": "page.kitchen.door.text"
+    },
+    {
+      "id": "kitchen.joke",
+      "titleKey": "page.kitchen.joke.title",
+      "textKey": "page.kitchen.joke.text"
+    },
+    {
       "id": "kitchen.boundary",
       "titleKey": "page.kitchen.boundary.title",
       "textKey": "page.kitchen.boundary.text"
@@ -76,6 +91,10 @@
               "kind": "learn",
               "actor": "hero",
               "id": "home.promised_message"
+            },
+            {
+              "kind": "journal",
+              "id": "kitchen.promise"
             }
           ],
           "textKey": "node.kitchen.ask.choice.tell.text"
@@ -117,12 +136,22 @@
               "kind": "learn",
               "actor": "hero",
               "id": "home.deflected_mother"
+            },
+            {
+              "kind": "journal",
+              "id": "kitchen.joke"
             }
           ],
           "textKey": "node.kitchen.ask.choice.joke.text"
         },
         {
           "id": "leave",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "kitchen.door"
+            }
+          ],
           "textKey": "node.kitchen.ask.choice.leave.text"
         }
       ],

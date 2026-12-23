@@ -59,7 +59,7 @@ public partial class GameOverMenu : Control
 
     var card = MenuPresentation.Card(_stage, 400, 240, 480);
     card.AddThemeConstantOverride("separation", 14);
-    card.AddChild(MenuPresentation.Text("Вы погибли", MenuPresentation.Heading));
+    card.AddChild(MenuPresentation.Text("История прервалась", MenuPresentation.Heading));
     _retry = MenuPresentation.NavButton("Повторить с контрольной точки", Button.FocusModeEnum.All);
     _retry.Pressed += () => _logic.Input(new GameOverMenuLogic.Input.OnRetryPressed());
     _leave = MenuPresentation.NavButton("В главное меню", Button.FocusModeEnum.All);

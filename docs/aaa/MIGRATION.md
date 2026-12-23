@@ -45,3 +45,10 @@ Bootstrap читает --autostart один раз, MainMenu пропускае�
 - IAutoProp → IReadOnlyValue. Владельцы публикуют изменения через ObservableValue.
 - Game.tscn хранит ссылки на World, Hud, MainMenu и PauseMenu. При замене узлов назначьте их в инспекторе.
 - Локальная настройка MCP хранится в override.cfg. Для запуска игры плагин не требуется.
+
+## Один вечер
+
+- `src/game/level/home/Child.tscn` → тот же путь с отдельным `src/game/characters/ChildHero.glb`. В `Player.tscn` назначается сцена внешности. Для повторного экспорта четырёх моделей используйте [рецепт Blender](../../art/characters/README.md).
+- `src/ui/MainMenu.cs` → параметры истории перенесены в `Horror.Logic/Menu/MenuModels.cs`, хранение в `src/ui/menu/MenuSettingsStore.cs`, общие подписи слотов в `src/ui/menu/StorySlots.cs`. Запуск новой игры и быстрый старт используют `RunRules.BeginStory`.
+- `src/ui/NarrativePanel.cs` → диалог и переписка остаются в панели, тетрадь оформляет `JournalNotebook.cs`, маршрут показывает `StoryGuide.cs`. Действия ввода регистрируются в `src/framework/InputBindingStore.cs`.
+- `src/game/narrative/content/FriendVisit.json` → встреча и возвращение остаются здесь, осмысление вынесено в `Evening.json` и `locale/ru/Evening.lines.json`. Идентификатор сохранения нарратива сохранён. Подробности в [описании главы](ONE_EVENING.md).

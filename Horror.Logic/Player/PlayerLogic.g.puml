@@ -35,9 +35,9 @@ Horror_Logic_Player_PlayerLogic_State_Enabled : OnCrouch → SetCrouched
 Horror_Logic_Player_PlayerLogic_State_Enabled : OnEnter → SetEnabled
 Horror_Logic_Player_PlayerLogic_State_Enabled : OnPhysicsTick → PlayFootstep
 Horror_Logic_Player_PlayerLogic_State_Enabled : OnToggleFlashlight → SetFlashlight
+Horror_Logic_Player_PlayerLogic_State_Enabled : UpdateWalkingSpeed() → SetSpeedMultiplier
 Horror_Logic_Player_PlayerLogic_State_Enabled_Airborne : OnEnter → SetSpeedMultiplier
 Horror_Logic_Player_PlayerLogic_State_Enabled_Idle : OnEnter → SetSpeedMultiplier
-Horror_Logic_Player_PlayerLogic_State_Enabled_Walking : OnEnter → SetSpeedMultiplier
 
 [*] --> Horror_Logic_Player_PlayerLogic_State_Disabled
 @enduml

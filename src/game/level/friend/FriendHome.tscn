@@ -7,6 +7,18 @@
 [ext_resource type="Script" path="res://src/game/level/LevelRoute.cs" id="5_route"]
 [ext_resource type="Script" path="res://src/ui/NarrativePresence.cs" id="6_presence"]
 
+[ext_resource type="Script" path="res://src/game/characters/ConversationActor.cs" id="actor"]
+[ext_resource type="PackedScene" uid="uid://byp7d3ktofech" path="res://src/game/characters/Friend.glb" id="skin"]
+[ext_resource type="Script" path="res://src/ui/StoryGuide.cs" id="guide"]
+[ext_resource type="PackedScene" uid="uid://c1apmtf0ylu2r" path="res://src/game/level/friend/Interior.glb" id="interior"]
+
+[sub_resource type="CapsuleShape3D" id="actor_body"]
+radius = 0.21
+height = 1.32
+
+[sub_resource type="BoxShape3D" id="actor_focus"]
+size = Vector3(0.8, 1.35, 0.7)
+
 [sub_resource type="StandardMaterial3D" id="Paint"]
 albedo_color = Color(0.43, 0.4, 0.34, 1)
 roughness = 0.78
@@ -51,18 +63,6 @@ roughness = 0.55
 emission_enabled = true
 emission = Color(0.13, 0.46, 0.51, 1)
 emission_energy_multiplier = 0.6
-
-[sub_resource type="StandardMaterial3D" id="Clothing"]
-albedo_color = Color(0.25, 0.33, 0.41, 1)
-roughness = 0.78
-
-[sub_resource type="StandardMaterial3D" id="Face"]
-albedo_color = Color(0.54, 0.39, 0.3, 1)
-roughness = 0.78
-
-[sub_resource type="StandardMaterial3D" id="Hair"]
-albedo_color = Color(0.105, 0.077, 0.064, 1)
-roughness = 0.78
 
 [sub_resource type="Environment" id="RoomEnvironment"]
 background_mode = 1
@@ -229,49 +229,23 @@ size = Vector3(0.17, 0.055, 0.08)
 material = SubResource("RugMat")
 size = Vector3(1.38, 0.02, 0.58)
 
-[sub_resource type="BoxMesh" id="Mesh_FriendBySofaTorso"]
-material = SubResource("Clothing")
-size = Vector3(0.36, 0.54, 0.24)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendBySofaHead"]
-material = SubResource("Face")
-size = Vector3(0.22, 0.26, 0.23)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendBySofaHair"]
-material = SubResource("Hair")
-size = Vector3(0.23, 0.095, 0.25)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendBySofaLegA"]
-material = SubResource("Metal")
-size = Vector3(0.144, 0.8, 0.19)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendBySofaLegB"]
-material = SubResource("Metal")
-size = Vector3(0.144, 0.8, 0.19)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendByWindowTorso"]
-material = SubResource("Clothing")
-size = Vector3(0.36, 0.54, 0.24)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendByWindowHead"]
-material = SubResource("Face")
-size = Vector3(0.22, 0.26, 0.23)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendByWindowHair"]
-material = SubResource("Hair")
-size = Vector3(0.23, 0.095, 0.25)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendByWindowLegA"]
-material = SubResource("Metal")
-size = Vector3(0.144, 0.8, 0.19)
-
-[sub_resource type="BoxMesh" id="Mesh_FriendByWindowLegB"]
-material = SubResource("Metal")
-size = Vector3(0.144, 0.8, 0.19)
-
 [node name="FriendHome" type="Node3D"]
 script = ExtResource("1_level")
 PlayerTemplate = ExtResource("2_player")
+
+[node name="LivingRoom" parent="." instance=ExtResource("interior")]
+
+[node name="ReadingLight" type="OmniLight3D" parent="."]
+position = Vector3(-1.36, 1.51, -2.69)
+light_color = Color(1, 0.57, 0.27, 1)
+light_energy = 1.75
+omni_range = 3.2
+
+[node name="LampStand" type="StaticBody3D" parent="."]
+position = Vector3(-1.36, 0.66, -2.69)
+
+[node name="Shape" type="CollisionShape3D" parent="LampStand"]
+shape = SubResource("actor_body")
 
 [node name="RoomEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("RoomEnvironment")
@@ -281,6 +255,7 @@ position = Vector3(0, 0.03, 2.45)
 
 [node name="NarrativePanel" type="CanvasLayer" parent="."]
 script = ExtResource("4_panel")
+MessageEntries = PackedStringArray("visit.phone")
 
 [node name="Floor" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.12, 0)
@@ -467,56 +442,16 @@ position = Vector3(0, 0.02, 2.77)
 mesh = SubResource("Mesh_ThresholdMat")
 
 [node name="FriendBySofa" type="Node3D" parent="."]
-position = Vector3(-1.75, 0, -1.86)
+position = Vector3(-1.07, 0, -1.83)
 script = ExtResource("6_presence")
 Fact = "visit.window_invited"
 Inverted = true
-
-[node name="FriendBySofaTorso" type="MeshInstance3D" parent="FriendBySofa"]
-position = Vector3(0, 1.02, 0)
-mesh = SubResource("Mesh_FriendBySofaTorso")
-
-[node name="FriendBySofaHead" type="MeshInstance3D" parent="FriendBySofa"]
-position = Vector3(0, 1.45, 0)
-mesh = SubResource("Mesh_FriendBySofaHead")
-
-[node name="FriendBySofaHair" type="MeshInstance3D" parent="FriendBySofa"]
-position = Vector3(0, 1.59, -0.025)
-mesh = SubResource("Mesh_FriendBySofaHair")
-
-[node name="FriendBySofaLegA" type="MeshInstance3D" parent="FriendBySofa"]
-position = Vector3(-0.095, 0.42, 0)
-mesh = SubResource("Mesh_FriendBySofaLegA")
-
-[node name="FriendBySofaLegB" type="MeshInstance3D" parent="FriendBySofa"]
-position = Vector3(0.095, 0.42, 0)
-mesh = SubResource("Mesh_FriendBySofaLegB")
 
 [node name="FriendByWindow" type="Node3D" parent="."]
 position = Vector3(0.22, 0, -2.62)
 script = ExtResource("6_presence")
 Fact = "visit.window_invited"
 Inverted = false
-
-[node name="FriendByWindowTorso" type="MeshInstance3D" parent="FriendByWindow"]
-position = Vector3(0, 1.02, 0)
-mesh = SubResource("Mesh_FriendByWindowTorso")
-
-[node name="FriendByWindowHead" type="MeshInstance3D" parent="FriendByWindow"]
-position = Vector3(0, 1.45, 0)
-mesh = SubResource("Mesh_FriendByWindowHead")
-
-[node name="FriendByWindowHair" type="MeshInstance3D" parent="FriendByWindow"]
-position = Vector3(0, 1.59, -0.025)
-mesh = SubResource("Mesh_FriendByWindowHair")
-
-[node name="FriendByWindowLegA" type="MeshInstance3D" parent="FriendByWindow"]
-position = Vector3(-0.095, 0.42, 0)
-mesh = SubResource("Mesh_FriendByWindowLegA")
-
-[node name="FriendByWindowLegB" type="MeshInstance3D" parent="FriendByWindow"]
-position = Vector3(0.095, 0.42, 0)
-mesh = SubResource("Mesh_FriendByWindowLegB")
 
 [node name="Lamp" type="OmniLight3D" parent="."]
 position = Vector3(-1.85, 2.28, -0.35)
@@ -527,7 +462,7 @@ omni_range = 5.75
 [node name="WindowFill" type="OmniLight3D" parent="."]
 position = Vector3(0, 1.72, -2.8)
 light_color = Color(0.42, 0.6, 1, 1)
-light_energy = 0.26
+light_energy = 0.76
 omni_range = 4.6
 
 [node name="TvFill" type="OmniLight3D" parent="."]
@@ -537,7 +472,7 @@ light_energy = 0.18
 omni_range = 2.35
 
 [node name="GreetFriend" type="Area3D" parent="."]
-position = Vector3(-1.75, 1.06, -1.86)
+position = Vector3(-1.07, 0.99, -1.83)
 collision_layer = 4
 collision_mask = 0
 monitoring = false
@@ -546,7 +481,7 @@ script = ExtResource("3_story")
 EntryId = "visit.arrival"
 
 [node name="Focus" type="CollisionShape3D" parent="GreetFriend"]
-shape = SubResource("Shape_Focus")
+shape = SubResource("actor_focus")
 
 [node name="ConsoleActivity" type="Area3D" parent="."]
 position = Vector3(-0.8, 0.79, -0.43)
@@ -570,7 +505,7 @@ script = ExtResource("3_story")
 EntryId = "visit.window"
 
 [node name="Focus" type="CollisionShape3D" parent="WindowActivity"]
-shape = SubResource("Shape_Focus")
+shape = SubResource("actor_focus")
 
 [node name="ReturnHome" type="Area3D" parent="."]
 position = Vector3(0, 1.04, 2.93)
@@ -585,3 +520,29 @@ Action = "вернуться домой"
 
 [node name="Focus" type="CollisionShape3D" parent="ReturnHome"]
 shape = SubResource("Shape_Exit")
+
+[node name="FriendActor" type="Node3D" parent="." node_paths=PackedStringArray("Destination")]
+position = Vector3(-1.07, 0, -1.83)
+rotation = Vector3(0, 0.35, 0)
+script = ExtResource("actor")
+Entries = PackedStringArray("visit.arrival", "visit.console", "visit.window")
+Destination = NodePath("../FriendByWindow")
+MoveFact = "visit.window_invited"
+
+[node name="Model" parent="FriendActor" instance=ExtResource("skin")]
+scale = Vector3(0.82, 0.82, 0.82)
+
+[node name="Body" type="AnimatableBody3D" parent="FriendActor"]
+sync_to_physics = false
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="FriendActor/Body"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("actor_body")
+
+[node name="StoryGuide" type="CanvasLayer" parent="."]
+script = ExtResource("guide")
+MessageEntries = PackedStringArray("visit.phone")
+Chapter = "У друга"
+Steps = PackedStringArray("GreetFriend", "ConsoleActivity", "WindowActivity", "ReturnHome")

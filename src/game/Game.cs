@@ -72,7 +72,7 @@ public partial class Game : Node, IStateInfo
     services.Register<IPlayerRepo>(_playerRepo);
     services.Register<ISaveSystem>(_saveSystem);
     _narrative = new(services.Get<Horror.Gameplay.Narrative.NarrativeModule>().Catalog, Bootstrap.Instance.Events,
-      () => (uint)System.Random.Shared.NextInt64(1, (long)uint.MaxValue + 1));
+      () => _sessionChunk.Rules.Setup.Seed);
     services.RegisterScene(_narrative);
 
     // Session systems: created here so every child scene can resolve them, and
@@ -215,6 +215,7 @@ public partial class Game : Node, IStateInfo
   {
     Bootstrap.Instance.QuickSaves.Clear();
     _checkpoint = null;
+    _sessionChunk.Rules.BeginStory((uint)System.Random.Shared.NextInt64(1, (long)uint.MaxValue + 1));
     _saveSystem.ResetForNewGame();
     ConfigureWeapons();
   }

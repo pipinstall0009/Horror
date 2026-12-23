@@ -147,12 +147,97 @@
               "id": "home.apologised"
             }
           ]
+        },
+        {
+          "id": "waiting",
+          "salience": 5,
+          "node": "visit.waiting",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "hero",
+              "id": "visit.promised_return"
+            },
+            {
+              "kind": "not",
+              "conditions": [
+                {
+                  "kind": "knows",
+                  "actor": "mother",
+                  "id": "visit.sent_return"
+                }
+              ]
+            },
+            {
+              "kind": "not",
+              "conditions": [
+                {
+                  "kind": "knows",
+                  "actor": "hero",
+                  "id": "visit.checked_the_sound"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "supper",
+          "salience": 5,
+          "node": "visit.supper",
+          "when": [
+            {
+              "kind": "knows",
+              "actor": "mother",
+              "id": "visit.sent_return"
+            },
+            {
+              "kind": "meter",
+              "id": "mother_trust",
+              "value": 5
+            },
+            {
+              "kind": "not",
+              "conditions": [
+                {
+                  "kind": "knows",
+                  "actor": "hero",
+                  "id": "visit.checked_the_sound"
+                }
+              ]
+            }
+          ]
         }
       ],
       "promptKey": "entry.home.after_visit.prompt"
+    },
+    {
+      "id": "visit.phone",
+      "start": "visit.inbox",
+      "promptKey": "entry.visit.phone.prompt",
+      "when": [
+        {
+          "kind": "knows",
+          "actor": "hero",
+          "id": "visit.promised_return"
+        },
+        {
+          "kind": "completed",
+          "id": "visit.arrival"
+        }
+      ]
     }
   ],
   "pages": [
+    {
+      "id": "visit.sent",
+      "titleKey": "page.visit.sent.title",
+      "textKey": "page.visit.sent.text"
+    },
+    {
+      "id": "visit.delayed",
+      "titleKey": "page.visit.delayed.title",
+      "textKey": "page.visit.delayed.text"
+    },
     {
       "id": "visit.game_memory",
       "titleKey": "page.visit.game_memory.title",
@@ -167,6 +252,31 @@
       "id": "visit.home_memory",
       "titleKey": "page.visit.home_memory.title",
       "textKey": "page.visit.home_memory.text"
+    },
+    {
+      "id": "visit.wrote_back",
+      "titleKey": "page.visit.wrote_back.title",
+      "textKey": "page.visit.wrote_back.text"
+    },
+    {
+      "id": "visit.unanswered",
+      "titleKey": "page.visit.unanswered.title",
+      "textKey": "page.visit.unanswered.text"
+    },
+    {
+      "id": "home.supper",
+      "titleKey": "page.home.supper.title",
+      "textKey": "page.home.supper.text"
+    },
+    {
+      "id": "home.space",
+      "titleKey": "page.home.space.title",
+      "textKey": "page.home.space.text"
+    },
+    {
+      "id": "home.together",
+      "titleKey": "page.home.together.title",
+      "textKey": "page.home.together.text"
     }
   ],
   "nodes": [
@@ -215,6 +325,15 @@
               "kind": "learn",
               "actor": "mother",
               "id": "visit.checked_in"
+            },
+            {
+              "kind": "journal",
+              "id": "visit.sent"
+            },
+            {
+              "kind": "adjust",
+              "id": "mother_trust",
+              "value": 4
             }
           ],
           "textKey": "node.visit.checkin.choice.send.text"
@@ -222,6 +341,17 @@
         {
           "id": "later",
           "next": "visit.choose_activity",
+          "effects": [
+            {
+              "kind": "journal",
+              "id": "visit.delayed"
+            },
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "visit.promised_return"
+            }
+          ],
           "textKey": "node.visit.checkin.choice.later.text"
         }
       ],
@@ -291,6 +421,11 @@
               "kind": "adjust",
               "id": "tension",
               "value": -6
+            },
+            {
+              "kind": "adjust",
+              "id": "friend_trust",
+              "value": 3
             }
           ],
           "textKey": "node.visit.game.choice.stay.text"
@@ -347,6 +482,11 @@
               "kind": "learn",
               "actor": "hero",
               "id": "visit.checked_the_sound"
+            },
+            {
+              "kind": "adjust",
+              "id": "friend_trust",
+              "value": 6
             }
           ],
           "textKey": "node.visit.listen.choice.finish.text"
@@ -432,6 +572,124 @@
         }
       ],
       "textKey": "node.visit.message_apology.text"
+    },
+    {
+      "id": "visit.inbox",
+      "textKey": "node.visit.inbox.text",
+      "choices": [
+        {
+          "id": "send_return",
+          "textKey": "node.visit.inbox.choice.send_return.text",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "mother",
+              "id": "visit.sent_return"
+            },
+            {
+              "kind": "adjust",
+              "id": "mother_trust",
+              "value": 6
+            },
+            {
+              "kind": "journal",
+              "id": "visit.wrote_back"
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "textKey": "node.visit.inbox.choice.ignore.text",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "hero",
+              "id": "visit.ignored_message"
+            },
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "visit.unanswered"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visit.waiting",
+      "textKey": "node.visit.waiting.text",
+      "choices": [
+        {
+          "id": "admit",
+          "textKey": "node.visit.waiting.choice.admit.text",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "mother",
+              "id": "home.missed_message"
+            },
+            {
+              "kind": "adjust",
+              "id": "self_blame",
+              "value": 4
+            },
+            {
+              "kind": "journal",
+              "id": "home.supper"
+            }
+          ]
+        },
+        {
+          "id": "space",
+          "textKey": "node.visit.waiting.choice.space.text",
+          "effects": [
+            {
+              "kind": "learn",
+              "actor": "mother",
+              "id": "home.missed_message"
+            },
+            {
+              "kind": "adjust",
+              "id": "assertiveness",
+              "value": 4
+            },
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": 3
+            },
+            {
+              "kind": "journal",
+              "id": "home.space"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "visit.supper",
+      "textKey": "node.visit.supper.text",
+      "choices": [
+        {
+          "id": "sit",
+          "textKey": "node.visit.supper.choice.sit.text",
+          "effects": [
+            {
+              "kind": "adjust",
+              "id": "tension",
+              "value": -5
+            },
+            {
+              "kind": "journal",
+              "id": "home.together"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

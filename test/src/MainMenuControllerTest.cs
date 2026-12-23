@@ -15,6 +15,29 @@ public sealed class MainMenuControllerTest : TestClass
   }
 
   [Test]
+  public void StoryPreferencesSurviveCopyAndRejectInvalidMode()
+  {
+    var original = new MenuSettings { Guidance = GuidanceMode.Assisted, InstantText = true, RelaxedTimers = true };
+    var copy = new MenuSettings();
+    copy.CopyFrom(original);
+    Check(copy.Guidance == GuidanceMode.Assisted && copy.InstantText && copy.RelaxedTimers, "story preferences lost");
+    copy.Guidance = (GuidanceMode)42;
+    copy.Clamp();
+    Check(copy.Guidance == GuidanceMode.Standard, "invalid guidance did not fall back");
+  }
+
+  [Test]
+  public void StartingAStoryResetsLegacyRulesAndUsesOneSeed()
+  {
+    var rules = new Horror.Logic.Session.RunRules();
+    rules.Begin(new NewGameSetup { Difficulty = Difficulty.Nightmare, Permadeath = true, LimitedSaves = true }, 1);
+    Check(!rules.CanSave, "test requires exhausted legacy saves");
+    rules.BeginStory(101);
+    Check(rules.Setup.Difficulty == Difficulty.Story && !rules.Setup.Permadeath, "stale survival rules");
+    Check(rules.Setup.Seed == 101 && rules.SavesUsed == 0 && rules.CanSave && !rules.Setup.LimitedSaves, "stale progress");
+  }
+
+  [Test]
   public void NavigationWraps()
   {
     var c = new MainMenuController();

@@ -13,13 +13,7 @@ public partial class PlayerLogic
       {
         public Walking()
         {
-          this.OnEnter(() =>
-          {
-            var data = Get<Data>();
-            Output(new Output.SetSpeedMultiplier(
-              data.WantsToCrouch ? 0.45f : data.WantsToSprint ? 1.7f : 1f
-            ));
-          });
+          this.OnEnter(UpdateWalkingSpeed);
         }
       }
     }

@@ -258,6 +258,9 @@ public sealed partial class NarrativeCatalog
     return new Content.ContentIndex<T>(section, entries.Values, key);
   }
 
+  internal IEnumerable<NarrativeEntry> Tagged(string tag)
+    => _entryOrder.Where(entry => entry.Tags is { } tags && Array.IndexOf(tags, tag) >= 0);
+
   public NarrativeEntry? Entry(string id) => _entries.Find(new(id));
   public NarrativeNode? Node(string id) => _nodes.Find(new(id));
   public NarrativePage? Page(string id) => _pages.Find(new(id));

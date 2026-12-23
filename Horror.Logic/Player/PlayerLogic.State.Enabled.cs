@@ -45,7 +45,15 @@ public partial class PlayerLogic
 
       public Transition On(in Input.Sprint input)
       {
-        Get<Data>().WantsToSprint = input.Wants;
+        var data = Get<Data>();
+        if (data.WantsToSprint != input.Wants)
+        {
+          data.WantsToSprint = input.Wants;
+          if (this is Walking)
+          {
+            UpdateWalkingSpeed();
+          }
+        }
         return ToSelf();
       }
 
@@ -54,7 +62,17 @@ public partial class PlayerLogic
         var data = Get<Data>();
         data.WantsToCrouch = input.Wants;
         Output(new Output.SetCrouched(input.Wants));
+        if (this is Walking)
+        {
+          UpdateWalkingSpeed();
+        }
         return ToSelf();
+      }
+
+      protected void UpdateWalkingSpeed()
+      {
+        var data = Get<Data>();
+        Output(new Output.SetSpeedMultiplier(data.WantsToCrouch ? 0.45f : data.WantsToSprint ? 1.7f : 1f));
       }
 
       public Transition On(in Input.OnGrounded input)

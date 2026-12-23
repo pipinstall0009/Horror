@@ -67,6 +67,36 @@ public sealed class NarrativeSession(NarrativeCatalog catalog, Events.IEventBus 
   public NarrativeEnding? Ending => _state.Ending is { } id ? _catalog.Ending(id) : null;
   public NarrativeEnding? PreviewEnding() => _catalog.OrderedEndings.FirstOrDefault(ending => Matches(ending.When));
   public IReadOnlyList<NarrativeDecision> Decisions => _state.Decisions.AsReadOnly();
+  public int CompletedCount => _state.Completed.Count;
+  public int PageCount => _state.Pages.Count;
+  public bool Completed(string entry) => _state.Completed.Contains(entry);
+
+  // Rebuild from the same decisions as saves and replays. Suspended scenes stay private.
+  public IEnumerable<NarrativePage> Recollections(bool softened)
+  {
+    var decisions = _state.Decisions.ToLookup(decision => decision.Entry, StringComparer.Ordinal);
+    foreach (var entry in _state.Completed)
+    {
+      var lines = new List<string>();
+      foreach (var decision in decisions[entry])
+      {
+        if (_catalog.Node(decision.Node) is not { } node)
+        {
+          continue;
+        }
+        var speaker = node.TextKey is { } key ? _catalog.Line(key).Speaker ?? node.Speaker : node.Speaker;
+        lines.Add($"{speaker}  ·  {Present(node.Text, node.TextKey, softened, node.Delivery)}");
+        if (decision.Performed is { Length: > 0 } performed)
+        {
+          lines.Add($"Я  ·  {(softened ? Language.Soften(performed) : performed)}");
+        }
+      }
+      if (lines.Count > 0 && Prompt(entry) is { Length: > 0 } title)
+      {
+        yield return new(entry, char.ToUpperInvariant(title[0]) + title[1..], string.Join("\n\n", lines));
+      }
+    }
+  }
   public IEnumerable<NarrativePage> Pages
     => _state.Pages.Select(ProjectPage).OfType<NarrativePage>();
 
@@ -80,6 +110,8 @@ public sealed class NarrativeSession(NarrativeCatalog catalog, Events.IEventBus 
   }
 
   public NarrativeLanguage Language => _catalog.Language;
+  public NarrativeEntry? NotebookPrompt => _catalog.Tagged("notebook").FirstOrDefault(entry => CanEnter(entry.Id));
+
   public string? Prompt(string id) => _catalog.Entry(id)?.Prompt;
   public NarrativeView? View => GetView();
   public NarrativeView? GetView(bool softened = false)

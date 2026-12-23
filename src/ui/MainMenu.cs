@@ -36,11 +36,12 @@ public partial class MainMenu : Control
   private readonly List<Button> _mainButtons = new();
   private PanelContainer _loadPanel = null!, _creditsPanel = null!, _setupPanel = null!, _confirmPanel = null!, _toast = null!;
   private VBoxContainer _loadRows = null!;
-  private Label _confirmText = null!, _toastText = null!, _setupDesc = null!, _setupStats = null!, _perf = null!, _caption = null!;
+  private Label _confirmText = null!, _toastText = null!, _perf = null!, _caption = null!;
   private Button _confirmYes = null!, _confirmNo = null!, _muteBtn = null!, _toastAction = null!;
-  private OptionButton _difficulty = null!;
-  private LineEdit _seedEdit = null!;
-  private CheckButton _permadeath = null!, _limitedSaves = null!;
+  private readonly OptionButton _guidance = new();
+  private readonly CheckButton _timers = new() { Text = "Ответы без таймера" };
+  private readonly CheckButton _instant = new() { Text = "Показывать реплики сразу" };
+  private readonly CheckButton _language = new() { Text = "Смягчить лексику" };
   private MenuPanel _shownPanel = MenuPanel.Main;
   private bool _introActive;
   private double _t, _toastTimer, _captionTimer;
@@ -143,15 +144,16 @@ public partial class MainMenu : Control
     _chrome = new Control { MouseFilter = MouseFilterEnum.Ignore, Size = MenuStage.DesignSize };
     _stage.AddChild(_chrome);
 
+    MenuPresentation.Place(_chrome, MenuPresentation.Text("01     /     ОДИН ВЕЧЕР", MenuPresentation.Eyebrow), 86, 82);
     _wordmark = MenuPresentation.Place(_chrome, MenuPresentation.Wordmark("HORROR", 116, 5), 80, 108);
     MenuPresentation.Rule(_chrome, 86, 268, 294);
-    _detail = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 86, 567, 385);
-    _saveSummary = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 86, 598, 385);
+    _detail = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 86, 582, 385);
+    _saveSummary = MenuPresentation.Place(_chrome, MenuPresentation.Text("", MenuPresentation.Muted), 86, 608, 385);
     _saveSummary.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
 
     _mainList = MenuPresentation.Place(_chrome, new VBoxContainer { MouseFilter = MouseFilterEnum.Pass }, 68, 289);
     _mainList.AddThemeConstantOverride("separation", 4);
-    string[] labels = { "Продолжить", "Новая игра", "Загрузить", "Настройки", "Авторы", "Выход" };
+    string[] labels = { "Продолжить", "Новая история", "Загрузить", "Настройки", "Авторы", "Выход" };
     MenuIcon[] icons = [MenuIcon.Resume, MenuIcon.Play, MenuIcon.Folder, MenuIcon.Gear, MenuIcon.People, MenuIcon.Exit];
     for (var i = 0; i < labels.Length; i++)
     {
@@ -177,7 +179,7 @@ public partial class MainMenu : Control
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
 
-    _setupPanel = MenuPresentation.Panel(_chrome, "Новая игра", "Выберите условия прохождения.", new Vector2(470, 160), new Vector2(733, 428));
+    _setupPanel = MenuPresentation.Panel(_chrome, "Новая история", "Глава 01   /   Один вечер", new Vector2(470, 160), new Vector2(733, 376));
     var setupScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     var setupBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     setupScroll.AddChild(setupBox);
@@ -190,7 +192,7 @@ public partial class MainMenu : Control
       BbcodeEnabled = true,
       SizeFlagsVertical = SizeFlags.ExpandFill,
       ScrollActive = true,
-      Text = "[b]Horror[/b]\nХоррор от первого лица для ПК.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft\n\n[b]Лицензии сторонних компонентов[/b]\nGodot Engine — MIT · godotengine.org/license\nInter и Oswald — SIL Open Font License 1.1."
+      Text = "[b]Horror[/b]\nПсихологический триллер от первого лица.\n\n[b]Технологии[/b]\nGodot Engine · .NET · Chickensoft\n\n[b]Лицензии сторонних компонентов[/b]\nGodot Engine — MIT · godotengine.org/license\nInter и Oswald — SIL Open Font License 1.1."
     };
     (_creditsPanel.GetChild(0) as VBoxContainer)!.AddChild(rt);
 
@@ -257,59 +259,28 @@ public partial class MainMenu : Control
 
   private void BuildSetup(VBoxContainer v)
   {
-    var dh = new HBoxContainer();
-    dh.AddChild(new Label { Text = "Сложность", CustomMinimumSize = new Vector2(178, 0) });
-    _difficulty = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    _difficulty.AddItem("История");
-    _difficulty.AddItem("Обычный");
-    _difficulty.AddItem("Кошмар");
-    _difficulty.Selected = (int)S.NewGame.Difficulty;
-    _difficulty.ItemSelected += i => { S.NewGame.Difficulty = (Difficulty)i; UpdateSetupPreview(); _settings.Refresh(); _autosave.MarkDirty(); };
-    _difficulty.MouseEntered += () => _sound.Play("menu_hover");
-    dh.AddChild(_difficulty);
-    v.AddChild(dh);
-
-    _setupDesc = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(340, 44) };
-    _setupDesc.AddThemeColorOverride("font_color", MenuTheme.TextDim);
-    v.AddChild(_setupDesc);
-    _setupStats = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(340, 64) };
-    _setupStats.AddThemeFontSizeOverride("font_size", 14);
-    v.AddChild(_setupStats);
-
-    var sh = new HBoxContainer();
-    sh.AddChild(new Label { Text = "Код прохождения", CustomMinimumSize = new Vector2(178, 0) });
-    _seedEdit = new LineEdit { Text = S.NewGame.Seed == 0 ? "" : S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture), PlaceholderText = "случайный", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    _seedEdit.TextChanged += t => { S.NewGame.Seed = uint.TryParse(t, out var v2) ? v2 : 0u; _autosave.MarkDirty(); };
-    sh.AddChild(_seedEdit);
-    var rnd = new Button { Text = "Случайный" };
-    rnd.Pressed += () => { S.NewGame.Seed = (uint)Random.Shared.NextInt64(1, (long)uint.MaxValue + 1); _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture); _autosave.MarkDirty(); _sound.Play("menu_hover"); };
-    rnd.MouseEntered += () => _sound.Play("menu_hover");
-    sh.AddChild(rnd);
-    v.AddChild(sh);
-
-    var modifiers = new HBoxContainer();
-    _permadeath = new CheckButton { Text = "Пермасмерть", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    _limitedSaves = new CheckButton { Text = "Лимит сохранений", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    _permadeath.Toggled += enabled =>
+    v.AddThemeConstantOverride("separation", 10);
+    var row = new HBoxContainer();
+    row.AddChild(new Label { Text = "Подсказки", SizeFlagsHorizontal = SizeFlags.ExpandFill });
+    foreach (var label in SettingsPanel.GuidanceLabels)
     {
-      S.NewGame.Permadeath = enabled;
-      SetupChanged();
-    };
-    _limitedSaves.Toggled += enabled =>
-    {
-      S.NewGame.LimitedSaves = enabled;
-      SetupChanged();
-    };
-    _permadeath.SetPressedNoSignal(S.NewGame.Permadeath);
-    _limitedSaves.SetPressedNoSignal(S.NewGame.LimitedSaves);
-    modifiers.AddChild(_permadeath);
-    modifiers.AddChild(_limitedSaves);
-    v.AddChild(modifiers);
+      _guidance.AddItem(label);
+    }
+    _guidance.ItemSelected += index => { S.Guidance = (GuidanceMode)index; _autosave.MarkDirty(); };
+    row.AddChild(_guidance);
+    v.AddChild(row);
+    _instant.Toggled += value => { S.InstantText = value; _autosave.MarkDirty(); };
+    _timers.Toggled += value => { S.RelaxedTimers = value; _autosave.MarkDirty(); };
+    _language.Toggled += Bootstrap.Instance.Options.SetSoftenLanguage;
+    v.AddChild(_instant);
+    v.AddChild(_timers);
+    v.AddChild(_language);
+    v.AddChild(new HSeparator());
 
     var bh = new HBoxContainer();
     var start = new Button
     {
-      Text = "Начать",
+      Text = "Начать историю",
       SizeFlagsHorizontal = SizeFlags.ExpandFill,
       ThemeTypeVariation = MenuPresentation.Primary
     };
@@ -321,31 +292,14 @@ public partial class MainMenu : Control
     bh.AddChild(start);
     bh.AddChild(back);
     v.AddChild(bh);
-    UpdateSetupPreview();
-  }
-
-  private void SetupChanged()
-  {
-    UpdateSetupPreview();
-    _settings.Refresh();
-    _autosave.MarkDirty();
-  }
-
-  private void UpdateSetupPreview()
-  {
-    var p = DifficultyProfiles.Get(S.NewGame.Difficulty);
-    _setupDesc.Text = p.Description;
-    var lim = S.NewGame.EffectiveSaveLimit();
-    _setupStats.Text = $"Урон врагов ×{p.EnemyDamageMul:0.##} · обзор ×{p.EnemySightMul:0.##}\nПатроны ×{p.AmmoMul:0.##} · сохранения: {(lim < 0 ? "без ограничений" : lim.ToString(System.Globalization.CultureInfo.InvariantCulture))}" + (S.NewGame.Permadeath ? " · пермасмерть" : "");
   }
 
   private void SyncSetupControls()
   {
-    _difficulty.Select((int)S.NewGame.Difficulty);
-    _permadeath.SetPressedNoSignal(S.NewGame.Permadeath);
-    _limitedSaves.SetPressedNoSignal(S.NewGame.LimitedSaves);
-    _seedEdit.Text = S.NewGame.Seed == 0 ? "" : S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    UpdateSetupPreview();
+    _guidance.Select((int)S.Guidance);
+    _instant.SetPressedNoSignal(S.InstantText);
+    _timers.SetPressedNoSignal(S.RelaxedTimers);
+    _language.SetPressedNoSignal(Bootstrap.Instance.Options.SoftenLanguage.Value);
   }
 
   private void StartNewGame()
@@ -363,10 +317,7 @@ public partial class MainMenu : Control
 
   private void LaunchNewGame()
   {
-    S.NewGame.Seed = S.NewGame.ResolveSeed((uint)DateTime.UtcNow.Ticks);
-    _seedEdit.Text = S.NewGame.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
     _autosave.Flush();
-    Bootstrap.Instance.Services.Get<Horror.Logic.Session.RunRules>().Begin(S.NewGame);
     _bridge.NewGame();
   }
 
@@ -384,7 +335,7 @@ public partial class MainMenu : Control
     foreach (var slot in _repo.Slots)
     {
       var row = new HBoxContainer();
-      var info = new Button { Text = $"{slot.SlotId} · {slot.LevelId} · {TimeSpan.FromSeconds(slot.PlaytimeSeconds):hh\\:mm}", Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ExpandFill, Disabled = !slot.IsValid };
+      var info = new Button { Text = StorySlots.Caption(slot), Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ExpandFill, Disabled = !slot.IsValid };
       var id = slot.SlotId;
       info.Pressed += () => { _sound.Play("menu_select"); _autosave.Flush(); _bridge.Load(id); };
       var del = new Button { Text = "✕" };
@@ -410,11 +361,11 @@ public partial class MainMenu : Control
   {
     var deleted = DeletedSlot.TryDelete(id);
     if (deleted == null)
-    { _sound.Play("menu_error"); ShowToast("Не удалось удалить слот."); return; }
+    { _sound.Play("menu_error"); ShowToast("Не удалось удалить запись."); return; }
     _undo?.Dispose();
     _undo = deleted;
     RefreshSlots();
-    ShowToast($"Слот «{id}» удалён.", true);
+    ShowToast("Запись удалена.", true);
     _sound.Play("menu_back");
   }
 
@@ -436,7 +387,7 @@ public partial class MainMenu : Control
     _toast.Visible = false;
     RefreshSlots();
     _sound.Play("menu_open");
-    ShowToast("Слот восстановлен.");
+    ShowToast("Запись восстановлена.");
   }
 
   private void ShowToast(string msg, bool withUndo = false)
@@ -480,7 +431,7 @@ public partial class MainMenu : Control
       _detail.Text = index switch
       {
         0 => "Вернуться к последней записи.",
-        1 => "Выбрать сложность и начать прохождение.",
+        1 => "Начать историю с первой главы.",
         2 => "Просмотреть и открыть сохранения.",
         3 => "Настроить звук, графику и доступность.",
         4 => "Команда и технологии проекта.",
@@ -515,7 +466,7 @@ public partial class MainMenu : Control
 
     if (p == MenuPanel.NewGameConfirm)
     {
-      _confirmText.Text = "Начать заново? Текущий прогресс будет потерян.";
+      _confirmText.Text = "Начать историю заново? Автосохранение может быть заменено.";
     }
 
     _mainList.Visible = p == MenuPanel.Main;
@@ -523,7 +474,7 @@ public partial class MainMenu : Control
     _saveSummary.Visible = _mainList.Visible;
     _cameraButton.Visible = p == MenuPanel.Main;
     _wordmark.Visible = p == MenuPanel.Main;
-    _back.Visible = p != MenuPanel.Main && !confirm;
+    _back.Visible = p is not (MenuPanel.Main or MenuPanel.NewGameSetup) && !confirm;
     _post.SetShaderParameter("dim", p == MenuPanel.Main ? 0f : 0.31f);
     if (p == MenuPanel.Load)
     {
@@ -568,13 +519,14 @@ public partial class MainMenu : Control
 
   private void UpdateSlotsUi()
   {
+    _post.SetShaderParameter("late_evening", _repo.ContinueAvailable);
     _nav.SetContinueEnabled(_repo.ContinueAvailable);
     _mainButtons[0].Disabled = !_repo.ContinueAvailable;
     foreach (var slot in _repo.Slots)
     {
       if (slot.IsValid)
       {
-        _saveSummary.Text = $"Последняя запись   /   {slot.LevelId}";
+        _saveSummary.Text = $"Последняя запись   /   {StorySlots.Place(slot.LevelId)}";
         return;
       }
     }

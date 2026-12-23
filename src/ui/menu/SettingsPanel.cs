@@ -139,7 +139,7 @@ public partial class SettingsPanel : PanelContainer
   private static readonly string[] VsyncModes = new[] { "Выкл", "Вкл", "Mailbox" };
   private static readonly string[] FrameLimits = new[] { "Без лимита", "30", "60", "120", "144", "240" };
   private static readonly string[] SampleCounts = new[] { "Выкл", "2x", "4x", "8x" };
-  private static readonly string[] Difficulties = new[] { "История", "Обычный", "Кошмар" };
+  internal static readonly string[] GuidanceLabels = ["Погружение", "Обычные", "С направлением"];
   private static readonly string[] BackgroundLimits = new[] { "10", "30", "60" };
   private static readonly string[] WindowModes = new[] { "Оконный", "Без рамки", "Полный экран" };
 
@@ -214,8 +214,13 @@ public partial class SettingsPanel : PanelContainer
     Sl(grid, c, "Чувствительность мыши", 0.1f, 4f, 0.05f, "0.00", () => _gameOptions.MouseSensitivity.Value, _gameOptions.SetMouseSensitivity, defaults.MouseSensitivity);
     Toggle(grid, c, "Инвертировать вертикальный обзор", () => _gameOptions.InvertYAxis.Value, _gameOptions.SetInvertYAxis, () => _gameOptions.SetInvertYAxis(defaults.InvertYAxis));
 
-    string[] labels = ["Вперёд", "Назад", "Влево", "Вправо", "Прыжок", "Бег", "Присесть", "Взаимодействовать", "Фонарик", "Перезарядить", "Ближняя атака", "Сильная атака", "Следующее оружие"];
-    foreach (var (action, label) in InputBindingStore.RebindableActions.Zip(labels))
+    (string Action, string Label)[] actions = [
+      ("move_forward", "Вперёд"), ("move_back", "Назад"), ("move_left", "Влево"), ("move_right", "Вправо"),
+      ("jump", "Прыжок"), ("sprint", "Бег"), ("crouch", "Присесть"), ("interact", "Взаимодействовать"),
+      (InputBindingStore.Journal, "Тетрадь"), (InputBindingStore.Messages, "Сообщения"),
+      (InputBindingStore.Guidance, "Показать направление")
+    ];
+    foreach (var (action, label) in actions)
     {
       var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
       row.AddChild(new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -248,6 +253,17 @@ public partial class SettingsPanel : PanelContainer
 
     if (key.PhysicalKeycode != Key.None)
     {
+      var conflict = InputBindingStore.RebindableActions.Any(other => other != action
+        && other is not ("reload" or "weapon_next" or "melee" or "heavy")
+        && _bindings.GetBoundKey(other) == key.PhysicalKeycode);
+      if (conflict || _bindings.GetBoundKey("quicksave") == key.PhysicalKeycode
+        || _bindings.GetBoundKey("quickload") == key.PhysicalKeycode)
+      {
+        _bindingButton!.Text = "Занято · другая клавиша или Esc";
+        SoundRequested?.Invoke("menu_error");
+        return true;
+      }
+
       _bindings.Rebind(action, key.PhysicalKeycode);
       CancelBinding();
       SoundRequested?.Invoke("menu_select");
@@ -320,16 +336,16 @@ public partial class SettingsPanel : PanelContainer
     const string c = "scene";
     var d = new MenuSettings();
     string[] palettes = ["Тёплый вечер", "Красная", "Медная", "Холодная", "Сине-янтарная"];
+    Select(g, c, "Подсказки", GuidanceLabels, () => (int)_s.Guidance, i => _s.Guidance = (GuidanceMode)i, () => _s.Guidance = d.Guidance);
+    Toggle(g, c, "Показывать реплики сразу", () => _s.InstantText, x => _s.InstantText = x, () => _s.InstantText = d.InstantText);
+    Toggle(g, c, "Ответы без таймера", () => _s.RelaxedTimers, x => _s.RelaxedTimers = x, () => _s.RelaxedTimers = d.RelaxedTimers);
     Select(g, c, "Палитра интерфейса", palettes, () => (int)_s.Atmosphere.Palette, i => _s.Atmosphere.Palette = (MenuPalette)i, () => _s.Atmosphere.Palette = d.Atmosphere.Palette);
     Sl(g, c, "Яркость фона меню", 0.5f, 1.6f, 0.05f, "0.00", () => _s.Atmosphere.Exposure, x => _s.Atmosphere.Exposure = x, d.Atmosphere.Exposure);
     Sl(g, c, "Зерно фона меню", 0, 0.2f, 0.01f, "0.00", () => _s.Atmosphere.Grain, x => _s.Atmosphere.Grain = x, d.Atmosphere.Grain);
-    Select(g, c, "Сложность по умолчанию", Difficulties, () => (int)_s.NewGame.Difficulty, i => _s.NewGame.Difficulty = (Difficulty)i, () => _s.NewGame.Difficulty = d.NewGame.Difficulty);
     Select(g, c, "FPS в фоне", BackgroundLimits, () => _s.BackgroundFps switch { 10 => 0, 60 => 2, _ => 1 }, i => _s.BackgroundFps = i switch { 0 => 10, 2 => 60, _ => 30 }, () => _s.BackgroundFps = d.BackgroundFps);
     Toggle(g, c, "Движение фона меню", () => _s.Drift, x => _s.Drift = x, () => _s.Drift = d.Drift);
     Toggle(g, c, "Вступление при запуске", () => _s.PlayIntro, x => _s.PlayIntro = x, () => _s.PlayIntro = d.PlayIntro);
     Toggle(g, c, "Автопауза при потере фокуса", () => _s.AutoPauseOnFocusLoss, x => _s.AutoPauseOnFocusLoss = x, () => _s.AutoPauseOnFocusLoss = d.AutoPauseOnFocusLoss);
-    Toggle(g, c, "Одна жизнь", () => _s.NewGame.Permadeath, x => _s.NewGame.Permadeath = x, () => _s.NewGame.Permadeath = d.NewGame.Permadeath);
-    Toggle(g, c, "Ограниченные сохранения", () => _s.NewGame.LimitedSaves, x => _s.NewGame.LimitedSaves = x, () => _s.NewGame.LimitedSaves = d.NewGame.LimitedSaves);
   }
 
   private void Sl(GridContainer g, string cat, string label, float min, float max, float step, string fmt, Func<float> get, Action<float> set, float def)

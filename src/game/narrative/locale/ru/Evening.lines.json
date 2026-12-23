@@ -1,0 +1,86 @@
+{
+  "locale": "ru",
+  "lines": {
+    "entry.evening.reflect.prompt": {
+      "text": "Осмыслить вечер"
+    },
+    "node.evening.thought.text": {
+      "text": "Я уже закрыл тетрадь. И опять прокручиваю весь вечер с самого начала.",
+      "speaker": "Мысль"
+    },
+    "node.evening.friend.text": {
+      "text": "У окна мы оба молчали. Я всё ждал, когда он снова начнёт смеяться.",
+      "speaker": "Мысль"
+    },
+    "node.evening.supper.text": {
+      "text": "Я сказал, что мне нужно время. Почему теперь хочется пойти и извиниться?",
+      "speaker": "Мысль"
+    },
+    "page.evening.silence.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.silence.text": {
+      "text": "Написал первую строчку и закрыл тетрадь. Слышно, как на кухне вода капает в раковину."
+    },
+    "evening.choice.silence": {
+      "text": "Оставлю это при себе."
+    },
+    "page.evening.anger.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.anger.text": {
+      "text": "Ручка прорвала лист. На следующей странице теперь тоже видно каждое слово."
+    },
+    "evening.choice.anger": {
+      "text": "Почему я вообще должен оправдываться?"
+    },
+    "page.evening.pleasing.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.pleasing.text": {
+      "text": "Составил список на завтра. Прочитал ещё раз. Ни одного дела, которое я сам хотел бы сделать."
+    },
+    "evening.choice.pleasing": {
+      "text": "Завтра всё сделаю заранее. Тогда никто не расстроится."
+    },
+    "page.evening.irony.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.irony.text": {
+      "text": "Придумал, что смешного рассказать завтра. А что я на самом деле хотел сказать, так и не записал."
+    },
+    "evening.choice.irony": {
+      "text": "Хорошо хоть про ужин можно пошутить."
+    },
+    "page.evening.denial.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.denial.text": {
+      "text": "Я решил, что завтра всё забуду. Потом зачем-то ещё раз проверил, заперта ли дверь."
+    },
+    "evening.choice.denial": {
+      "text": "Да обычный вечер. Ничего не случилось."
+    },
+    "page.evening.analysis.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.analysis.text": {
+      "text": "Разделил лист пополам. Слева — что мне сказали. Справа — что я сам за них додумал. Справа кончилось место."
+    },
+    "evening.choice.analysis": {
+      "text": "Попробую вспомнить, что было сказано вслух."
+    },
+    "page.evening.blame.title": {
+      "text": "Перед сном"
+    },
+    "page.evening.blame.text": {
+      "text": "Привычно начал с «прости». Только я один в комнате. У кого я прошу прощения?"
+    },
+    "evening.choice.blame": {
+      "text": "Может, со мной и правда трудно."
+    },
+    "evening.choice.later": {
+      "text": "Закрыть тетрадь. Подумаю потом."
+    }
+  }
+}

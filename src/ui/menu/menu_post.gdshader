@@ -7,6 +7,7 @@ uniform float ca = 0.0016;
 uniform float dim = 0.0;
 uniform float motion = 1.0;
 uniform float exposure = 1.0;
+uniform bool late_evening = false;
 uniform bool cinematic = false;
 uniform bool pause_view = false;
 uniform bool camera_feed = false;
@@ -66,6 +67,12 @@ void fragment() {
   col = mix(col, ink, 1.0 - (1.0 - shadow) * (1.0 - floor_shade));
   col = mix(col, ink, dim);
   if (cinematic) {
+    // Keep the warm kitchen as a landmark when the sky darkens.
+    float warmth = smoothstep(0.02, 0.24, col.r - col.b);
+    float evening = late_evening ? 1.0 : 0.0;
+    col *= mix(vec3(1.0), vec3(0.67, 0.76, 0.94), evening * (1.0 - warmth));
+    float cloud = sin(screen.x * 9.0 + screen.y * 13.0 + time * 0.14);
+    col *= 1.0 + cloud * motion * 0.055 * (1.0 - smoothstep(0.02, 0.29, screen.y));
     float light = window_glow(screen) * (0.018 + sin(time * 0.82) * motion * 0.006);
     col += vec3(1.0, 0.65, 0.31) * light;
   }

@@ -6,6 +6,7 @@ public enum MenuQuality { Low, Medium, High }
 public enum MenuWindowMode { Windowed, Borderless, Fullscreen }
 public enum MenuVSync { Off, On, Mailbox }
 public enum MenuMsaa { Off, X2, X4, X8 }
+public enum GuidanceMode { Immersive, Standard, Assisted }
 public enum Difficulty { Story, Normal, Nightmare }
 
 /// <summary>New-game setup carried from menu to game launch.</summary>
@@ -101,6 +102,9 @@ public sealed class MenuSettings
   public bool HighContrast { get; set; }
   public float PanelOpacity { get; set; } = 0.94f;
   public float UiSpeed { get; set; } = 1f;
+  public GuidanceMode Guidance { get; set; } = GuidanceMode.Standard;
+  public bool InstantText { get; set; }
+  public bool RelaxedTimers { get; set; }
   public bool ReducedMotion { get; set; }
   public bool SoundCaptions { get; set; }
   public float ToastSeconds { get; set; } = 3.5f;
@@ -150,6 +154,11 @@ public sealed class MenuSettings
       Quality = MenuQuality.Medium;
     }
 
+    if (!Enum.IsDefined(Guidance))
+    {
+      Guidance = GuidanceMode.Standard;
+    }
+
     Atmosphere.Clamp();
     NewGame.Clamp();
   }
@@ -177,6 +186,9 @@ public sealed class MenuSettings
     HighContrast = o.HighContrast;
     PanelOpacity = o.PanelOpacity;
     UiSpeed = o.UiSpeed;
+    Guidance = o.Guidance;
+    InstantText = o.InstantText;
+    RelaxedTimers = o.RelaxedTimers;
     ReducedMotion = o.ReducedMotion;
     SoundCaptions = o.SoundCaptions;
     ToastSeconds = o.ToastSeconds;

@@ -29,6 +29,113 @@ public sealed class NarrativeProgressionTest
   }
 
   [Test]
+  public void SocialProfileCanReflectThroughIronyAfterTheVisit()
+  {
+    using var events = new EventBus();
+    var session = new NarrativeSession(LoadGameContent(), events);
+    session.Enter("home.profile").ShouldBeTrue();
+    Select(session, "@profile.social");
+    session.Enter("home.kitchen").ShouldBeTrue();
+    Select(session, "joke");
+    Select(session, "done");
+    session.Enter("visit.arrival").ShouldBeTrue();
+    Select(session, "answer");
+    Select(session, "play");
+    session.Enter("visit.console").ShouldBeTrue();
+    Select(session, "stay");
+    session.NotebookPrompt.ShouldBeNull();
+    session.Enter("home.after_visit").ShouldBeTrue();
+    Select(session, "end");
+    session.Enter(session.NotebookPrompt!.Id).ShouldBeTrue();
+    session.View!.Options[0].Id.ShouldBe("irony");
+    Select(session, "irony");
+    session.Pages.Last().Id.ShouldBe("evening.irony");
+    session.NotebookPrompt.ShouldBeNull();
+  }
+
+  [TestCase("send_return", "sit", "home.together")]
+  [TestCase("ignore", "space", "home.space")]
+  [TestCase("ignore", "admit", "home.supper")]
+  public void MessageChangesSupperAfterReload(string response, string reply, string note)
+  {
+    using var events = new EventBus();
+    var catalog = LoadGameContent();
+    var session = new NarrativeSession(catalog, events);
+    session.CanEnter("visit.phone").ShouldBeFalse();
+    session.Enter("home.kitchen").ShouldBeTrue();
+    Select(session, "tell");
+    Select(session, "done");
+    session.Enter("visit.arrival").ShouldBeTrue();
+    Select(session, "later");
+    Select(session, "play");
+    session.Enter("visit.console").ShouldBeTrue();
+    Select(session, "stay");
+    session.Enter("visit.phone").ShouldBeTrue();
+    Select(session, response);
+    var document = new SaveDocument();
+    session.Capture(document);
+    var restored = new NarrativeSession(catalog, events);
+    restored.Restore(document);
+    restored.CanEnter("visit.phone").ShouldBeFalse();
+    restored.Knows("mother", "visit.sent_return").ShouldBe(response == "send_return");
+    restored.Knows("mother", "visit.ignored_message").ShouldBeFalse();
+    restored.Meter("friend_trust").ShouldBe(3);
+    restored.Enter("home.after_visit").ShouldBeTrue();
+    Select(restored, reply);
+    restored.Pages.Select(page => page.Id).ShouldContain(note);
+    restored.NotebookPrompt!.Id.ShouldBe("evening.reflect");
+    restored.Enter("evening.reflect").ShouldBeTrue();
+    Select(restored, "analysis");
+    restored.Beliefs("analysis").ShouldBe(1);
+    restored.NotebookPrompt.ShouldBeNull();
+    restored.Pages.Last().Id.ShouldBe("evening.analysis");
+  }
+
+  [Test]
+  public void JournalRecallsOnlyFinishedConversationsAndWhatWasActuallySaid()
+  {
+    using var events = new EventBus();
+    var catalog = LoadGameContent();
+    var session = new NarrativeSession(catalog, events);
+    session.Enter("home.kitchen").ShouldBeTrue();
+    Select(session, "boundary");
+    session.Suspend().ShouldBeTrue();
+    session.Recollections(false).ShouldBeEmpty();
+    session.Enter("home.yard").ShouldBeTrue();
+    Select(session, "keep_walking");
+    session.Enter("home.kitchen").ShouldBeTrue();
+    Select(session, "take_time");
+    var save = new SaveDocument();
+    session.Capture(save);
+    var restored = new NarrativeSession(catalog, events);
+    restored.Restore(save);
+    var memories = restored.Recollections(false).ToArray();
+    memories.Select(page => page.Id).ShouldBe(["home.yard", "home.kitchen"]);
+    memories[1].Text.ShouldContain("Мам, я…");
+    memories[1].Text.ShouldNotContain("сам решу");
+    memories[1].Text.ShouldContain("Дай мне минуту");
+    restored.ResetForNewGame();
+    restored.Recollections(false).ShouldBeEmpty();
+    restored.PageCount.ShouldBe(0);
+  }
+
+  [TestCase("send", "visit.sent")]
+  [TestCase("later", "visit.delayed")]
+  public void JournalFollowsThePromise(string answer, string expected)
+  {
+    using var events = new EventBus();
+    var session = new NarrativeSession(LoadGameContent(), events);
+    session.Enter("home.kitchen").ShouldBeTrue();
+    Select(session, "tell");
+    Select(session, "done");
+    session.Enter("visit.arrival").ShouldBeTrue();
+    Select(session, answer);
+    Select(session, "play");
+    session.Pages.Select(page => page.Id).ShouldBe(["kitchen.promise", expected]);
+    session.CompletedCount.ShouldBe(2);
+  }
+
+  [Test]
   public void ProfilesComeFromContentAndAffectAvailableReplies()
   {
     using var events = new EventBus();

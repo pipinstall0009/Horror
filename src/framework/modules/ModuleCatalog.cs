@@ -26,6 +26,7 @@ public static class ModuleCatalog
     new GameplayCommandModule(),
 #if RUN_TESTS
     new Horror.Tests.SessionSmokeModule(),
+    new Horror.Tests.CharacterLabModule(),
 #endif
   };
 }

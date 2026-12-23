@@ -111,11 +111,24 @@ public partial class Hud : Control
 
     BuildVitals();
 
-    _prompt = Ui.Label(string.Empty, 16, new Color(0.95f, 0.95f, 0.8f));
+    _prompt = Ui.Label(string.Empty, 18, new Color("fff3df"));
+    _prompt.AddThemeConstantOverride("outline_size", 2);
+    _prompt.AddThemeStyleboxOverride("normal", new StyleBoxFlat
+    {
+      BgColor = new Color("101518d9"),
+      ContentMarginLeft = 16,
+      ContentMarginRight = 16,
+      ContentMarginTop = 7,
+      ContentMarginBottom = 7,
+      BorderWidthLeft = 2,
+      BorderColor = new Color("cfa774")
+    });
+    _prompt.GrowHorizontal = GrowDirection.Both;
+    _prompt.AddThemeColorOverride("font_outline_color", new Color("090e11d9"));
     _prompt.HorizontalAlignment = HorizontalAlignment.Center;
     _prompt.SetAnchorsPreset(LayoutPreset.Center);
-    _prompt.OffsetLeft = -280;
-    _prompt.OffsetRight = 280;
+    _prompt.OffsetLeft = 0;
+    _prompt.OffsetRight = 0;
     _prompt.OffsetTop = 44;
     _prompt.OffsetBottom = 76;
     AddChild(_prompt);
@@ -214,7 +227,14 @@ public partial class Hud : Control
     _batteryLabel.Text = $"ФОНАРЬ {percent:0}%";
   }
 
-  private void RefreshPrompt() => _prompt.Text = _interaction.Prompt.Value;
+  private void RefreshPrompt()
+  {
+    _prompt.Text = _interaction.Prompt.Value;
+    _prompt.Visible = !string.IsNullOrWhiteSpace(_prompt.Text);
+    _prompt.OffsetLeft = _prompt.OffsetRight = 0;
+    _prompt.ResetSize();
+    _prompt.Position = new Vector2((Size.X - _prompt.Size.X) / 2, (Size.Y / 2) + 44);
+  }
 
   private void RefreshInventory()
   {

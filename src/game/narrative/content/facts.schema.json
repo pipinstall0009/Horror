@@ -12,7 +12,9 @@
     "grounding",
     "helplessness",
     "self_blame",
-    "tension"
+    "tension",
+    "mother_trust",
+    "friend_trust"
   ],
   "facts": [
     "ending.avoided_promise",
@@ -39,6 +41,10 @@
     "visit.console_invited",
     "visit.window_invited",
     "yard.heard_voice",
-    "yard.visited"
+    "yard.visited",
+    "visit.promised_return",
+    "visit.ignored_message",
+    "visit.sent_return",
+    "home.missed_message"
   ]
 }
