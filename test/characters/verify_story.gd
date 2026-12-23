@@ -109,9 +109,13 @@ func run():
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--scenario="):
 			scenario = int(argument.get_slice("=", 1))
+	if scenario > 0 and "--autostart" in OS.get_cmdline_user_args():
+		push_error("Scenario profiles are selected in the new story menu. Run without --autostart.")
+		quit(1)
+		return
 	var play := "--story-console" in OS.get_cmdline_user_args() or scenario in [3, 4, 5, 7]
 	change_scene_to_file("res://src/Main.tscn")
-	if scenario == 1:
+	if scenario > 0:
 		for i in 1500:
 			await process_frame
 			if root.find_child("MainMenu", true, false):
@@ -121,7 +125,14 @@ func run():
 		await shot("main")
 		await click_menu(menu, "Новая история")
 		await shot("setup")
-		await click_menu(menu, "Начать историю")
+		await click_menu(menu, "Начать путешествие")
+		for option in menu.find_children("*", "OptionButton", true, false):
+			if option.is_visible_in_tree() and option.item_count == 12:
+				var profile_index := [1, 3, 9, 8, 10, 1, 0][clampi(scenario - 1, 0, 6)]
+				option.select(profile_index)
+				option.item_selected.emit(profile_index)
+				break
+		await click_menu(menu, "Войти в историю")
 	await load_level("FamilyHome")
 	var visual := body.get_node("Visual")
 	var first := visual.find_child("FirstPersonBody*", true, false) as MeshInstance3D
@@ -135,9 +146,6 @@ func run():
 		await shot("body")
 		body.Pitch = 0.0
 		body.get_node("Head").rotation.x = 0.0
-	if scenario in [1, 2, 3, 4, 5, 6]:
-		await interact("ProfileReflection")
-		await reply(KEY_1 + (scenario - 1) % 5, true)
 	if scenario == 6:
 		await interact("ReadingNote")
 		await reply(KEY_1, true)

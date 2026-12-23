@@ -43,6 +43,21 @@ public sealed class NarrativeSession(NarrativeCatalog catalog, Events.IEventBus 
 {
   private NarrativeSave _state = FreshState(runSeed);
   private NarrativeCatalog _catalog = catalog;
+  private string? _nextProfile;
+  public IReadOnlyList<NarrativeProfile> Profiles => _catalog.Profiles;
+  public IReadOnlyList<NarrativeProfile> MenuProfiles => _catalog.Profiles.Where(profile => profile.Selectable).ToArray();
+
+  public bool SetNextProfile(string id)
+  {
+    if (_catalog.Profile(id) is null)
+    {
+      return false;
+    }
+    _nextProfile = id;
+    return true;
+  }
+
+  public void SetDefaultNextProfile() => _nextProfile ??= _catalog.Profile("quiet")?.Id ?? (Profiles.Count > 0 ? Profiles[0].Id : null);
 
   public string ChunkId => "narrative";
   public int Order => 65;
@@ -639,6 +654,11 @@ public sealed class NarrativeSession(NarrativeCatalog catalog, Events.IEventBus 
   public void ResetForNewGame()
   {
     _state = FreshState(runSeed);
+    if (_nextProfile is { } profile)
+    {
+      ApplyProfile(profile);
+      _nextProfile = null;
+    }
     Notify();
   }
 

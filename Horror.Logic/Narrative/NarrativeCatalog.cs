@@ -20,7 +20,8 @@ public sealed record NarrativeAttempt(string Resource, int Minimum, string OnFum
   string? PerformedKey = null, string? InterruptedKey = null);
 public sealed record NarrativeRisk(int BasePercent, string Stress, int StressWeight, string Skill, int SkillWeight);
 public sealed record NarrativeProfile(string Id, string Name, string Description, Dictionary<string, int>? Meters = null,
-  Dictionary<string, int>? VoiceBias = null, string? NameKey = null, string? DescriptionKey = null);
+  Dictionary<string, int>? VoiceBias = null, string? NameKey = null, string? DescriptionKey = null,
+  bool Selectable = false, string? Quote = null, string? Icon = null);
 public sealed record NarrativeVoice(string Id, string Name, string? NameKey = null);
 public sealed record NarrativeEnding(string Id, string Title, string Text, int Priority,
   NarrativeCondition[]? When = null, string? Letter = null, string? TitleKey = null, string? TextKey = null, string? LetterKey = null);
@@ -265,6 +266,7 @@ public sealed partial class NarrativeCatalog
   public NarrativeNode? Node(string id) => _nodes.Find(new(id));
   public NarrativePage? Page(string id) => _pages.Find(new(id));
   public NarrativeProfile? Profile(string id) => _profiles.Find(new(id));
+  public IReadOnlyList<NarrativeProfile> Profiles => Array.AsReadOnly(_profileOrder);
   public NarrativeVoice? Voice(string id) => _voices.Find(new(id));
   public NarrativeEnding? Ending(string id) => _endings.Find(new(id));
 

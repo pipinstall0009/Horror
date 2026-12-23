@@ -10,6 +10,42 @@ using Shouldly;
 
 public sealed class NarrativeProgressionTest
 {
+  [Test]
+  public void EveryMenuProfileCanStartTheHomeConversation()
+  {
+    using var events = new EventBus();
+    var catalog = LoadGameContent();
+    var session = new NarrativeSession(catalog, events);
+    session.MenuProfiles.Count.ShouldBe(12);
+    session.MenuProfiles.Select(profile => profile.Icon).Distinct().Count().ShouldBe(12);
+    foreach (var profile in session.MenuProfiles)
+    {
+      session.SetNextProfile(profile.Id).ShouldBeTrue();
+      session.ResetForNewGame();
+      session.Profile!.Id.ShouldBe(profile.Id);
+      session.CanEnter("home.profile").ShouldBeFalse();
+      session.Enter("home.kitchen").ShouldBeTrue();
+      session.View!.Options.Count.ShouldBeGreaterThan(0);
+    }
+  }
+  [Test]
+  public void SelectedProfileIsAppliedOnceWhenStartingAndRestoredFromSave()
+  {
+    using var events = new EventBus();
+    var catalog = LoadGameContent();
+    var session = new NarrativeSession(catalog, events);
+    session.SetNextProfile("missing").ShouldBeFalse();
+    session.SetNextProfile("social").ShouldBeTrue();
+    session.SetDefaultNextProfile();
+    session.ResetForNewGame();
+    session.Profile!.Id.ShouldBe("social");
+    session.CanEnter("home.profile").ShouldBeFalse();
+    var document = new SaveDocument();
+    session.Capture(document);
+    var restored = new NarrativeSession(catalog, events);
+    restored.Restore(document);
+    restored.Profile!.Id.ShouldBe("social");
+  }
   private static NarrativeCatalog LoadGameContent(params (string Name, Stream Data)[] additional)
   {
     var assembly = typeof(NarrativeProgressionTest).Assembly;

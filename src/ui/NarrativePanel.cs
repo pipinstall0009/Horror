@@ -271,6 +271,10 @@ public sealed partial class NarrativePanel : CanvasLayer
 
   private void Refresh()
   {
+    if (_session.Ending is { } ending && StoryAfterwordStore.MarkComplete(ending.Id) != Error.Ok)
+    {
+      GD.PushWarning("Не удалось сохранить отметку о завершении истории.");
+    }
     if (DialogueVisible)
     {
       _view.Value = _session.GetView(_gameOptions.SoftenLanguage.Value);

@@ -1,8 +1,19 @@
 # Project rules (agents and contributors)
 
+Start with the [documentation map](docs/README.md). For feature work, read the
+task in [production/backlog](docs/production/backlog/README.md) and its linked
+design and engineering documents. For narrative self-description and behavior,
+see [character development](docs/design/character-development/README.md).
+After EVERY task, review and update the [readiness register](docs/readiness/README.md)
+and affected subsystem pages before reporting completion. Record what is
+implemented, what remains, evidence and checks run or not run. If the task
+does not change readiness, verify the affected entries and leave their statuses
+unchanged. Never mark a mechanic VERIFIED without tests and an in-game check.
+Keep implemented behavior and proposed design clearly distinguished.
+
 A first-person horror game on Godot 4.8 + C# (.NET 10). Architecture, boot path
-and extension points are documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md);
-step-by-step recipes are in [`docs/ADD_A_SYSTEM.md`](docs/ADD_A_SYSTEM.md).
+and extension points are documented in [architecture](docs/engineering/architecture/OVERVIEW.md);
+step-by-step recipes are in [adding a system](docs/engineering/integration/ADD_A_SYSTEM.md).
 
 ## Hard rules
 

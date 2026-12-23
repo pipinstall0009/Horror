@@ -216,6 +216,7 @@ public partial class Game : Node, IStateInfo
     Bootstrap.Instance.QuickSaves.Clear();
     _checkpoint = null;
     _sessionChunk.Rules.BeginStory((uint)System.Random.Shared.NextInt64(1, (long)uint.MaxValue + 1));
+    _narrative.SetDefaultNextProfile();
     _saveSystem.ResetForNewGame();
     ConfigureWeapons();
   }

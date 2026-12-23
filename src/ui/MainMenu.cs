@@ -8,6 +8,7 @@ using Horror.Game.Menu;
 using Horror.Logic;
 using Horror.Logic.Game;
 using Horror.Logic.Menu;
+using Horror.Logic.Narrative;
 using Horror.UI.Menu;
 
 public partial class MainMenu : Control
@@ -35,6 +36,19 @@ public partial class MainMenu : Control
   private VBoxContainer _mainList = null!;
   private readonly List<Button> _mainButtons = new();
   private PanelContainer _loadPanel = null!, _creditsPanel = null!, _setupPanel = null!, _confirmPanel = null!, _toast = null!;
+  private VBoxContainer _welcome = null!;
+  private ScrollContainer _setupScroll = null!;
+  private Button _welcomeNext = null!;
+  private Button _afterwordButton = null!;
+  private ConfirmationDialog _afterwordDialog = null!;
+  private OptionButton _relation = null!;
+  private LineEdit _person = null!;
+  private OptionButton _profiles = null!;
+  private Label _profileDescription = null!;
+  private Label _profileQuote = null!;
+  private TextureRect _profileIcon = null!;
+  private NarrativeSession _narrative = null!;
+  private bool _showingWelcome;
   private VBoxContainer _loadRows = null!;
   private Label _confirmText = null!, _toastText = null!, _perf = null!, _caption = null!;
   private Button _confirmYes = null!, _confirmNo = null!, _muteBtn = null!, _toastAction = null!;
@@ -59,6 +73,7 @@ public partial class MainMenu : Control
     MouseFilter = MouseFilterEnum.Ignore;
     SetProcessInput(true);
     _repo = Bootstrap.Instance.Services.Get<MainMenuRepo>();
+    _narrative = Bootstrap.Instance.Services.Get<NarrativeSession>();
     _autosave = Bootstrap.Instance.Services.Get<SettingsAutosave>();
     _sound = new MenuSoundBank();
     _sound.Init(this);
@@ -179,11 +194,53 @@ public partial class MainMenu : Control
     _settings.Applied += ApplySettings;
     _settings.SoundRequested += s => _sound.Play(s);
 
-    _setupPanel = MenuPresentation.Panel(_chrome, "Новая история", "Глава 01   /   Один вечер", new Vector2(470, 160), new Vector2(733, 376));
-    var setupScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    _setupPanel = MenuPresentation.Panel(_chrome, "Новая история", "Глава 01   /   Один вечер", new Vector2(470, 100), new Vector2(733, 520));
+    _welcome = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+    _welcome.AddThemeConstantOverride("separation", 12);
+    (_setupPanel.GetChild(0) as VBoxContainer)!.AddChild(_welcome);
+    var dedication = MenuPresentation.Text("ОБРАЩЕНИЕ К ИГРОКУ", MenuPresentation.Eyebrow);
+    _welcome.AddChild(dedication);
+    _welcome.AddChild(new HSeparator());
+    var welcomeScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    var welcomeText = new Label
+    {
+      Text = """
+        У каждой истории есть герой. У этой героя два.
+
+        Один из них — персонаж, чью жизнь вам предстоит прожить. Второй — вы сами.
+
+        Мы создали эту игру как возможность заглянуть в себя. В привычных разговорах, трудных решениях и мгновениях страха вы можете заметить в себе то, о чём прежде редко задумывались.
+
+        Когда придёт время выбирать, прислушайтесь к своему искреннему ответу. Кого вы готовы защитить? О чём промолчите? Сможете ли признаться в собственном страхе? Что сделаете, когда никто не увидит вашего поступка?
+
+        Возможно, вы обнаружите в себе неожиданную смелость. Возможно, узнаете, как сильно вам хочется быть понятым, услышанным или принятым. У каждого человека есть свои уязвимости, надежды и способы справляться со страхом.
+
+        Позвольте себе ошибаться, сомневаться и чувствовать.
+
+        В конце этой истории вы поймёте, почему для нас так важен каждый ваш выбор. И, возможно, взглянете на некоторые свои решения совсем иначе.
+
+        Спасибо, что доверили этой истории немного себя.
+        """,
+      AutowrapMode = TextServer.AutowrapMode.WordSmart,
+      SizeFlagsHorizontal = SizeFlags.ExpandFill
+    };
+    welcomeText.AddThemeFontSizeOverride("font_size", 19);
+    welcomeScroll.AddChild(welcomeText);
+    _welcome.AddChild(welcomeScroll);
+    var welcomeActions = new HBoxContainer();
+    _welcomeNext = new Button { Text = "Начать путешествие", ThemeTypeVariation = MenuPresentation.Primary, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    _welcomeNext.Pressed += ShowSetup;
+    var welcomeBack = new Button { Text = "Назад" };
+    welcomeBack.Pressed += _nav.Back;
+    welcomeActions.AddChild(_welcomeNext);
+    welcomeActions.AddChild(welcomeBack);
+    var invitation = MenuPresentation.Text("Будьте предельно честны с собой.", MenuPresentation.Heading);
+    _welcome.AddChild(invitation);
+    _welcome.AddChild(welcomeActions);
+    _setupScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     var setupBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-    setupScroll.AddChild(setupBox);
-    (_setupPanel.GetChild(0) as VBoxContainer)!.AddChild(setupScroll);
+    _setupScroll.AddChild(setupBox);
+    (_setupPanel.GetChild(0) as VBoxContainer)!.AddChild(_setupScroll);
     BuildSetup(setupBox);
 
     _creditsPanel = MenuPresentation.Panel(_chrome, "Авторы", "", new Vector2(470, 160), new Vector2(733, 360));
@@ -234,6 +291,23 @@ public partial class MainMenu : Control
     MenuPresentation.Rule(_chrome, 78, 645, 1125);
     _cameraButton = MenuPresentation.Place(_chrome, MenuPresentation.Utility("Осмотреть двор", MenuIcon.Eye), 1007, 650, 196, 40);
     _cameraButton.Pressed += OpenCamera;
+    _afterwordButton = MenuPresentation.Place(_chrome, MenuPresentation.Utility("Послесловие", MenuIcon.Eye), 1007, 594, 196, 40);
+    _afterwordButton.Visible = StoryAfterwordStore.Read(out _, out _, out _);
+    _afterwordButton.Pressed += OpenAfterword;
+    _afterwordDialog = new ConfirmationDialog { Title = "Личное послесловие", OkButtonText = "Сохранить", CancelButtonText = "Закрыть" };
+    var afterwordBody = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
+    afterwordBody.AddChild(new Label { Text = "На кого из близких вам похож друг героя?" });
+    _relation = new OptionButton();
+    foreach (var label in new[] { "Друг", "Подруга", "Родственник", "Другой близкий человек", "Оставить без имени" })
+    {
+      _relation.AddItem(label);
+    }
+    afterwordBody.AddChild(_relation);
+    _person = new LineEdit { PlaceholderText = "Имя, если хотите", MaxLength = 64 };
+    afterwordBody.AddChild(_person);
+    _afterwordDialog.AddChild(afterwordBody);
+    AddChild(_afterwordDialog);
+    _afterwordDialog.Confirmed += SaveAfterword;
     MenuPresentation.ControlsHint(_chrome);
 
     _camera = new MenuCameraOverlay { Visible = false };
@@ -260,6 +334,48 @@ public partial class MainMenu : Control
   private void BuildSetup(VBoxContainer v)
   {
     v.AddThemeConstantOverride("separation", 10);
+    v.AddChild(MenuPresentation.Text("На кого вы больше похожи?", MenuPresentation.Heading));
+    _profiles = new OptionButton();
+    foreach (var profile in _narrative.MenuProfiles)
+    {
+      _profiles.AddIconItem(ProfileIcon(profile), profile.Name);
+    }
+    _profiles.Select(-1);
+    v.AddChild(_profiles);
+    var header = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+    _profileIcon = new TextureRect
+    {
+      CustomMinimumSize = new Vector2(64, 64),
+      ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+      StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+      Visible = false
+    };
+    _profileQuote = new Label
+    {
+      AutowrapMode = TextServer.AutowrapMode.WordSmart,
+      SizeFlagsHorizontal = SizeFlags.ExpandFill,
+      SizeFlagsVertical = SizeFlags.ShrinkCenter
+    };
+    _profileQuote.AddThemeFontSizeOverride("font_size", 22);
+    _profileQuote.AddThemeColorOverride("font_color", MenuTheme.Accent);
+    header.AddChild(_profileIcon);
+    header.AddChild(_profileQuote);
+    v.AddChild(header);
+    _profileDescription = new Label
+    {
+      Text = "Выберите описание, которое вам ближе всего.",
+      AutowrapMode = TextServer.AutowrapMode.WordSmart,
+      SizeFlagsHorizontal = SizeFlags.ExpandFill
+    };
+    v.AddChild(_profileDescription);
+    _profiles.ItemSelected += index =>
+    {
+      var profile = _narrative.MenuProfiles[(int)index];
+      _profileDescription.Text = profile.Description;
+      _profileQuote.Text = profile.Quote ?? "";
+      _profileIcon.Texture = ProfileIcon(profile);
+      _profileIcon.Show();
+    };
     var row = new HBoxContainer();
     row.AddChild(new Label { Text = "Подсказки", SizeFlagsHorizontal = SizeFlags.ExpandFill });
     foreach (var label in SettingsPanel.GuidanceLabels)
@@ -280,11 +396,20 @@ public partial class MainMenu : Control
     var bh = new HBoxContainer();
     var start = new Button
     {
-      Text = "Начать историю",
+      Text = "Войти в историю",
       SizeFlagsHorizontal = SizeFlags.ExpandFill,
       ThemeTypeVariation = MenuPresentation.Primary
     };
-    start.Pressed += StartNewGame;
+    start.Pressed += () =>
+    {
+      if (_profiles.Selected < 0)
+      {
+        _profiles.GrabFocus();
+        return;
+      }
+      _narrative.SetNextProfile(_narrative.MenuProfiles[_profiles.Selected].Id);
+      StartNewGame();
+    };
     start.MouseEntered += () => _sound.Play("menu_hover");
     var back = new Button { Text = "Назад" };
     back.Pressed += () => _nav.Back();
@@ -292,6 +417,49 @@ public partial class MainMenu : Control
     bh.AddChild(start);
     bh.AddChild(back);
     v.AddChild(bh);
+  }
+
+  private static Texture2D? ProfileIcon(NarrativeProfile profile)
+    => profile.Icon is { Length: > 0 } icon ? GD.Load<Texture2D>($"res://assets/ui/profiles/{icon}.svg") : null;
+
+  private void ShowSetup()
+  {
+    _showingWelcome = false;
+    _welcome.Hide();
+    _setupScroll.Show();
+    _profiles.GrabFocus();
+    _sound.Play("menu_select");
+  }
+
+  private void OpenAfterword()
+  {
+    if (!StoryAfterwordStore.Read(out _, out var relation, out var name))
+    {
+      return;
+    }
+    _relation.Select(Math.Max(0, Array.IndexOf(AfterwordRelations, relation)));
+    _person.Text = name;
+    _afterwordDialog.PopupCentered();
+  }
+
+  private static readonly string[] AfterwordRelations = ["friend", "friend_female", "relative", "close", "anonymous"];
+
+  private void SaveAfterword()
+  {
+    var result = StoryAfterwordStore.SaveChoice(AfterwordRelations[_relation.Selected], _person.Text.Trim());
+    ShowToast(result == Error.Ok ? "Послесловие сохранено." : "Не удалось сохранить послесловие.");
+  }
+
+  private void ShowWelcome()
+  {
+    _showingWelcome = true;
+    _profiles.Select(-1);
+    _profileDescription.Text = "Выберите описание, которое вам ближе всего.";
+    _profileQuote.Text = "";
+    _profileIcon.Hide();
+    _setupScroll.Hide();
+    _welcome.Show();
+    _welcomeNext.GrabFocus();
   }
 
   private void SyncSetupControls()
@@ -473,6 +641,7 @@ public partial class MainMenu : Control
     _detail.Visible = _mainList.Visible;
     _saveSummary.Visible = _mainList.Visible;
     _cameraButton.Visible = p == MenuPanel.Main;
+    _afterwordButton.Visible = p == MenuPanel.Main && StoryAfterwordStore.Read(out _, out _, out _);
     _wordmark.Visible = p == MenuPanel.Main;
     _back.Visible = p is not (MenuPanel.Main or MenuPanel.NewGameSetup) && !confirm;
     _post.SetShaderParameter("dim", p == MenuPanel.Main ? 0f : 0.31f);
@@ -484,6 +653,15 @@ public partial class MainMenu : Control
     if (p == MenuPanel.NewGameSetup)
     {
       SyncSetupControls();
+      if (_showingWelcome)
+      {
+        ShowWelcome();
+      }
+      else
+      {
+        _welcome.Hide();
+        _setupScroll.Show();
+      }
     }
 
     if (p == MenuPanel.Settings)
@@ -502,6 +680,7 @@ public partial class MainMenu : Control
         _bridge.Continue(_slots.LatestSlotId);
         break;
       case MenuAction.NewGame:
+        _showingWelcome = true;
         _nav.OpenNewGameSetup();
         break;
       case MenuAction.ConfirmNewGame:
@@ -760,6 +939,7 @@ public partial class MainMenu : Control
   {
     if (IsVisibleInTree())
     {
+      _afterwordButton.Visible = _shownPanel == MenuPanel.Main && StoryAfterwordStore.Read(out _, out _, out _);
       RefreshSlots();
       SyncSetupControls();
       _settings.Refresh();
